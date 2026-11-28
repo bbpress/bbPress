@@ -1882,23 +1882,21 @@ function bbp_admin_repair_tool_load_checkpoint( $tool_id, $validator = 'bbp_admi
 	if ( false === $state ) {
 		return array( true, false, false );
 	}
-	if ( ! is_array( $state ) ) {
-		return array( true, false, true );
+
+	$valid = is_array( $state )
+		&& bbp_admin_repair_tool_is_valid_checkpoint( $state )
+		&& bbp_admin_repair_tool_is_valid_preview_state( $state );
+	if ( $valid && ( null !== $batch ) ) {
+		$valid = bbp_admin_repair_tool_is_valid_preview_totals( $state, $batch );
 	}
-	if ( ! bbp_admin_repair_tool_is_valid_checkpoint( $state ) ) {
-		return array( true, false, true );
+	if ( $valid ) {
+		$valid = (bool) call_user_func( $validator, $state, $context );
 	}
-	if ( ! bbp_admin_repair_tool_is_valid_preview_state( $state ) ) {
-		return array( true, false, true );
-	}
-	if ( null !== $batch && ! bbp_admin_repair_tool_is_valid_preview_totals( $state, $batch ) ) {
-		return array( true, false, true );
-	}
-	if ( ! call_user_func( $validator, $state, $context ) ) {
-		return array( true, false, true );
+	if ( ! $valid ) {
+		$state = false;
 	}
 
-	return array( true, $state, false );
+	return array( true, $state, ! $valid );
 }
 
 /**
