@@ -323,11 +323,19 @@ class BBP_Admin {
 		$hidden       = get_user_option( '_bbp_hidden_pending_tool_notices', get_current_user_id() );
 		$hidden       = is_array( $hidden ) ? $hidden : array();
 		$is_hidden    = static function ( $type, $ids ) use ( $hidden ) {
-			return isset( $hidden[ $type ]['pending'], $hidden[ $type ]['until'] )
-				&& is_array( $hidden[ $type ]['pending'] )
-				&& is_int( $hidden[ $type ]['until'] )
-				&& ( $hidden[ $type ]['until'] > time() )
-				&& ! array_diff( $ids, $hidden[ $type ]['pending'] );
+			$notice = $hidden[ $type ] ?? null;
+			if ( ! is_array( $notice ) ) {
+				return false;
+			}
+
+			$pending = $notice['pending'] ?? null;
+			$until   = $notice['until'] ?? null;
+			if ( ! is_array( $pending ) || ! is_int( $until ) ) {
+				return false;
+			}
+
+			$pending = bbp_get_string_array_values( $pending );
+			return ( $until > time() ) && ! array_diff( $ids, $pending );
 		};
 
 		foreach ( $pending_by_type as $type => $ids ) {
@@ -863,6 +871,20 @@ class BBP_Admin {
 
 		// Loop through sections
 		foreach ( (array) $sections as $section_id => $section ) {
+			if ( ! is_string( $section_id ) || ! is_array( $section ) ) {
+				continue;
+			}
+
+			$title    = $section['title'] ?? null;
+			$callback = $section['callback'] ?? null;
+			$location = $section['page'] ?? null;
+
+			if ( ! is_string( $title ) || ! is_callable( $callback ) ) {
+				continue;
+			}
+			if ( ( null !== $location ) && ! is_string( $location ) ) {
+				continue;
+			}
 
 			// Only proceed if current user can see this section
 			if ( ! current_user_can( $section_id ) ) {
@@ -876,30 +898,54 @@ class BBP_Admin {
 			}
 
 			// Overload the converter page
-			if ( ! empty( $section['page'] ) && ( ( 'converter' === $section['page'] ) || ( 'deep' === $settings_integration ) ) ) {
-				$page = $section['page'];
+			if ( ! empty( $location ) && ( ( 'converter' === $location ) || ( 'deep' === $settings_integration ) ) ) {
+				$page = $location;
 			} else {
 				$page = 'bbpress';
 			}
 
 			// Add the section
-			add_settings_section( $section_id, $section['title'], $section['callback'], $page );
+			add_settings_section( $section_id, $title, $callback, $page );
 
 			// Loop through fields for this section
 			foreach ( (array) $fields as $field_id => $field ) {
+				if ( ! is_string( $field_id ) || ! is_array( $field ) ) {
+					continue;
+				}
+
+				$capability = $field['capability'] ?? null;
+				if ( ( null !== $capability ) && ! is_string( $capability ) ) {
+					continue;
+				}
 
 				// Skip field if user is not capable
-				if ( ! empty( $field['capability'] ) && ! current_user_can( $field['capability'] ) ) {
+				if ( ! empty( $capability ) && ! current_user_can( $capability ) ) {
 					continue;
 				}
 
 				// Add the field
-				if ( ! empty( $field['callback'] ) && ! empty( $field['title'] ) ) {
-					add_settings_field( $field_id, $field['title'], $field['callback'], $page, $section_id, $field['args'] );
+				$title    = $field['title'] ?? null;
+				$callback = $field['callback'] ?? null;
+				$args     = $field['args'] ?? array();
+				if ( is_array( $args ) ) {
+					if ( array_key_exists( 'label_for', $args ) && ! is_string( $args['label_for'] ) ) {
+						unset( $args['label_for'] );
+					}
+					if ( array_key_exists( 'class', $args ) && ! is_string( $args['class'] ) ) {
+						unset( $args['class'] );
+					}
+				}
+				if ( ! empty( $title ) && is_string( $title ) && is_callable( $callback ) && is_array( $args ) ) {
+					add_settings_field( $field_id, $title, $callback, $page, $section_id, $args );
 				}
 
 				// Register the setting
-				register_setting( $page, $field_id, $field['sanitize_callback'] );
+				$sanitize_callback = $field['sanitize_callback'] ?? null;
+				$setting_args      = array();
+				if ( is_callable( $sanitize_callback ) ) {
+					$setting_args['sanitize_callback'] = $sanitize_callback;
+				}
+				register_setting( $page, $field_id, $setting_args );
 			}
 		}
 
@@ -1353,9 +1399,11 @@ class BBP_Admin {
 	public function suggest_topic() {
 
 		// Do some very basic request checking
-		$request = ! empty( $_REQUEST['q'] )
-			? trim( $_REQUEST['q'] )
-			: '';
+		$request = $_REQUEST['q'] ?? '';
+		if ( ! is_string( $request ) ) {
+			$request = '';
+		}
+		$request = trim( $request );
 
 		// Bail early if empty request
 		if ( empty( $request ) ) {
@@ -1418,9 +1466,11 @@ class BBP_Admin {
 	public function suggest_user() {
 
 		// Do some very basic request checking
-		$request = ! empty( $_REQUEST['q'] )
-			? trim( $_REQUEST['q'] )
-			: '';
+		$request = $_REQUEST['q'] ?? '';
+		if ( ! is_string( $request ) ) {
+			$request = '';
+		}
+		$request = trim( $request );
 
 		// Bail early if empty request
 		if ( empty( $request ) ) {
@@ -1835,7 +1885,8 @@ class BBP_Admin {
 				check_admin_referer( 'bbpress-update' );
 
 				// Site counter
-				$n = isset( $_GET['n'] ) ? intval( $_GET['n'] ) : 0;
+				$offset = $_GET['n'] ?? 0;
+				$n      = bbp_parse_int( $offset );
 
 				// Get blogs 5 at a time
 				$blogs = $bbp_db->get_results( "SELECT * FROM {$bbp_db->blogs} WHERE site_id = '{$bbp_db->siteid}' AND spam = '0' AND deleted = '0' AND archived = '0' ORDER BY registered DESC LIMIT {$n}, 5", ARRAY_A );
@@ -1861,10 +1912,19 @@ class BBP_Admin {
 					<ul>
 
 						<?php foreach ( (array) $blogs as $details ) :
+							$site_id = 0;
+							if ( is_array( $details ) ) {
+								$blog_id = $details['blog_id'] ?? 0;
+								$site_id = bbp_parse_int( $blog_id );
+							}
+							$has_site = ( $site_id > 0 );
+							if ( ! $has_site ) {
+								continue;
+							}
 
 							// Get site URLs
-							$site_url   = get_site_url( $details['blog_id'] );
-							$admin_url  = get_site_url( $details['blog_id'], 'wp-admin.php', 'admin' );
+							$site_url   = get_site_url( $site_id );
+							$admin_url  = get_site_url( $site_id, 'wp-admin.php', 'admin' );
 							$remote_url = add_query_arg(
 								array(
 									'page'   => 'bbp-update',
@@ -1899,7 +1959,7 @@ class BBP_Admin {
 							}
 
 							// Switch to the new site
-							bbp_switch_to_site( $details['blog_id'] );
+							bbp_switch_to_site( $site_id );
 
 							$basename = bbpress()->basename;
 
@@ -1927,7 +1987,7 @@ class BBP_Admin {
 							 *
 							 * @param int $blog_id The network site ID.
 							 */
-							do_action( 'bbp_upgrade_site',      $details['blog_id'] );
+							do_action( 'bbp_upgrade_site',      $site_id );
 
 						endforeach; ?>
 

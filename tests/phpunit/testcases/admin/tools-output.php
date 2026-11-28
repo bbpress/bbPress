@@ -7,6 +7,58 @@
  */
 class BBP_Tests_Admin_Tools_Output extends BBP_UnitTestCase {
 
+	/**
+	 * @covers ::bbp_get_tools_admin_pages
+	 * @covers ::bbp_get_tools_admin_tabs
+	 * @covers ::bbp_admin_tools_box
+	 */
+	public function test_malformed_filtered_tool_pages_are_skipped() {
+		$user_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+
+		$filter = static function( $pages ) {
+			$pages[] = false;
+			$pages[] = array(
+				'page' => 'bbp-invalid-name',
+				'func' => '__return_null',
+				'cap'  => 'bbp_tools_page',
+				'name' => array( 'Invalid' )
+			);
+			$pages[] = array(
+				'page' => 'bbp-invalid-callback',
+				'func' => 'bbp_missing_tool_callback',
+				'cap'  => 'bbp_tools_page',
+				'name' => 'Invalid callback'
+			);
+			$pages[] = array(
+				'page' => 'bbp-external-handler',
+				'func' => '',
+				'cap'  => 'bbp_tools_page',
+				'name' => 'External handler'
+			);
+			return $pages;
+		};
+		add_filter( 'bbp_tools_admin_tabs', $filter );
+
+		try {
+			$this->assertCount( 5, bbp_get_tools_admin_pages() );
+			$tabs = bbp_get_tools_admin_tabs();
+			ob_start();
+			bbp_admin_tools_box();
+			$box = ob_get_clean();
+
+			$this->assertStringContainsString( 'bbp-repair', $tabs );
+			$this->assertStringContainsString( 'bbp-external-handler', $tabs );
+			$this->assertStringNotContainsString( 'bbp-invalid-name', $tabs );
+			$this->assertStringNotContainsString( 'bbp-invalid-callback', $tabs );
+			$this->assertStringNotContainsString( 'bbp-invalid-name', $box );
+			$this->assertStringNotContainsString( 'bbp-invalid-callback', $box );
+		} finally {
+			remove_filter( 'bbp_tools_admin_tabs', $filter );
+		}
+	}
+
 	public function test_filtered_tool_name_preserves_safe_markup() {
 		require_once BBP_PLUGIN_DIR . 'includes/admin/actions.php';
 

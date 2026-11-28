@@ -116,7 +116,7 @@ function bbp_register_repair_tool( $args = array() ) {
 	foreach ( $callbacks as $action => $callback ) {
 		$action = sanitize_key( $action );
 
-		if ( ! empty( $action ) && ! empty( $callback ) ) {
+		if ( is_string( $action ) && ( '' !== $action ) && ! empty( $callback ) ) {
 			$normalized_callbacks[ $action ] = $callback;
 		}
 	}
@@ -823,7 +823,7 @@ function bbp_get_tools_admin_tabs( $active_tab = '' ) {
  *
  * @since 2.6.0 bbPress (r6274)
  *
- * @return array<array-key, array<string, mixed>>
+ * @return array<array-key, array{page:string, func:callable|'', cap:string, name:string, href?:mixed}>
  */
 function bbp_get_tools_admin_pages() {
 
@@ -837,7 +837,7 @@ function bbp_get_tools_admin_pages() {
 	 *
 	 * @param array $pages The default array of tools pages.
 	 */
-	return (array) apply_filters(
+	$pages = (array) apply_filters(
 		'bbp_tools_admin_tabs',
 		array(
 			array(
@@ -878,4 +878,25 @@ function bbp_get_tools_admin_pages() {
 			)
 		)
 	);
+
+	// Keep malformed filtered pages out of menus, tabs, and the tools box.
+	foreach ( $pages as $key => $page ) {
+		if ( ! is_array( $page ) ) {
+			unset( $pages[ $key ] );
+			continue;
+		}
+
+		$name     = $page['name'] ?? null;
+		$cap      = $page['cap'] ?? null;
+		$slug     = $page['page'] ?? null;
+		$callback = $page['func'] ?? null;
+
+		$has_details  = is_string( $name ) && is_string( $cap ) && is_string( $slug );
+		$has_callback = ( '' === $callback ) || is_callable( $callback );
+		if ( ! $has_details || ! $has_callback ) {
+			unset( $pages[ $key ] );
+		}
+	}
+
+	return $pages;
 }

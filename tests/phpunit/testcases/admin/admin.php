@@ -1021,6 +1021,72 @@ class BBP_Tests_Admin_Admin extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_Admin::register_admin_settings
+	 * @ticket 3794
+	 */
+	public function test_admin_settings_skip_malformed_filtered_entries() {
+		$globals = array( 'wp_settings_sections', 'wp_settings_fields', 'wp_registered_settings', 'new_allowed_options', 'new_whitelist_options' );
+		$before  = array();
+		foreach ( $globals as $global ) {
+			$before[ $global ]  = isset( $GLOBALS[ $global ] ) ? $GLOBALS[ $global ] : null;
+			$GLOBALS[ $global ] = array();
+		}
+
+		$sections_filter = static function( $sections ) {
+			$sections['bbp_settings_status']['title'] = array( 'Invalid' );
+			return $sections;
+		};
+		$fields_filter = static function( $fields, $section_id ) {
+			if ( 'bbp_settings_users' === $section_id ) {
+				$fields['_bbp_test_invalid'] = array(
+					'title'             => array( 'Invalid' ),
+					'callback'          => '__return_null',
+					'sanitize_callback' => 'intval',
+					'args'              => array()
+				);
+				$fields['_bbp_test_valid'] = array(
+					'title'             => 'Test field',
+					'callback'          => '__return_null',
+					'sanitize_callback' => 'intval',
+					'args'              => array(
+						'label_for' => array( 'Invalid' ),
+						'class'     => array( 'Invalid' ),
+						'custom'    => 'Keep this'
+					)
+				);
+			}
+			return $fields;
+		};
+
+		$this->create_administrator();
+		add_filter( 'bbp_admin_get_settings_sections', $sections_filter );
+		add_filter( 'bbp_admin_get_settings_fields_for_section', $fields_filter, 10, 2 );
+
+		try {
+			BBP_Admin::register_admin_settings();
+			$this->assertArrayNotHasKey( 'bbp_settings_status', $GLOBALS['wp_settings_sections']['bbpress'] );
+			$this->assertArrayHasKey( 'bbp_settings_users', $GLOBALS['wp_settings_sections']['bbpress'] );
+			$this->assertArrayNotHasKey( '_bbp_test_invalid', $GLOBALS['wp_settings_fields']['bbpress']['bbp_settings_users'] );
+			$this->assertArrayHasKey( '_bbp_test_valid', $GLOBALS['wp_settings_fields']['bbpress']['bbp_settings_users'] );
+			$this->assertSame(
+				array( 'custom' => 'Keep this' ),
+				$GLOBALS['wp_settings_fields']['bbpress']['bbp_settings_users']['_bbp_test_valid']['args']
+			);
+			$this->assertContains( '_bbp_test_valid', $GLOBALS['new_allowed_options']['bbpress'] );
+		} finally {
+			remove_filter( 'bbp_admin_get_settings_sections', $sections_filter );
+			remove_filter( 'bbp_admin_get_settings_fields_for_section', $fields_filter, 10 );
+			foreach ( $globals as $global ) {
+				if ( is_null( $before[ $global ] ) ) {
+					unset( $GLOBALS[ $global ] );
+				} else {
+					$GLOBALS[ $global ] = $before[ $global ];
+				}
+			}
+		}
+	}
+
+	/**
 	 * @covers BBP_Admin::modify_plugin_action_links
 	 * @covers BBP_Admin::option_page_capability_bbpress
 	 * @ticket 3706
@@ -1334,6 +1400,10 @@ class BBP_Tests_Admin_Admin extends BBP_UnitTestCase {
 				$user_id . " - needle-user\n",
 				$this->capture_wp_die_output( array( $admin, 'suggest_user' ) )
 			);
+
+			$_REQUEST = array( 'q' => array( 'Needle' ) );
+			$this->assertSame( '', $this->capture_wp_die_output( array( $admin, 'suggest_topic' ) ) );
+			$this->assertSame( '', $this->capture_wp_die_output( array( $admin, 'suggest_user' ) ) );
 		} finally {
 			remove_filter( 'wp_doing_ajax', '__return_true' );
 			remove_filter( 'wp_die_ajax_handler', $handler );
@@ -1447,6 +1517,14 @@ class BBP_Tests_Admin_Admin extends BBP_UnitTestCase {
 			$db->last_error = 'query failed';
 			$output = $this->capture( array( 'BBP_Admin', 'network_update_screen' ) );
 			$this->assertStringContainsString( 'Could not read sites for the forum update.', $output );
+			$this->assertStringNotContainsString( 'All done!', $output );
+
+			$db->result     = array( array( 'blog_id' => array( 1 ) ) );
+			$db->last_error = '';
+			$_GET['n']      = array( 5 );
+			$_REQUEST       = $_GET;
+			$output         = $this->capture( array( 'BBP_Admin', 'network_update_screen' ) );
+			$this->assertStringNotContainsString( '<li>', $output );
 			$this->assertStringNotContainsString( 'All done!', $output );
 		} finally {
 			remove_filter( 'bbp_get_global_object', $filter, 10 );
