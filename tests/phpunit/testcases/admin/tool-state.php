@@ -86,6 +86,21 @@ class BBP_Tests_Admin_Tool_State extends BBP_UnitTestCase {
 		$this->assertTrue( bbp_admin_repair_tool_save_option( '_bbp_test_native_option', $value ) );
 	}
 
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_admin_repair_option_matches
+	 */
+	public function test_option_verification_rejects_a_resource_value() {
+		add_option( '_bbp_test_native_option', 'previous' );
+		$resource = fopen( 'php://memory', 'r' );
+		$this->assertIsResource( $resource );
+		try {
+			$this->assertFalse( bbp_admin_repair_option_matches( '_bbp_test_native_option', $resource ) );
+		} finally {
+			fclose( $resource );
+		}
+	}
+
 	public function test_stale_negative_cache_does_not_hide_an_existing_checkpoint() {
 		$tool  = 'bbp-test-checkpoint';
 		$name  = bbp_admin_repair_tool_batch_option_name( $tool );
@@ -112,6 +127,31 @@ class BBP_Tests_Admin_Tool_State extends BBP_UnitTestCase {
 		$this->assertSame( array( true, $second ), bbp_admin_repair_tool_get_checkpoint( 'bbp-second' ) );
 		$this->assertTrue( bbp_admin_repair_tool_save_checkpoint( 'bbp-first', $first, true ) );
 		$this->assertSame( array( true, $second, false ), bbp_admin_repair_tool_load_checkpoint( 'bbp-second' ) );
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_admin_repair_tool_load_checkpoint
+	 */
+	public function test_checkpoint_loader_rejects_non_array_values_before_custom_validation() {
+		$option = bbp_admin_repair_tool_batch_option_name( 'bbp-malformed-checkpoint' );
+		$called = false;
+		$allow  = static function() use ( &$called ) {
+			$called = true;
+			return true;
+		};
+		$value  = static function() {
+			return 'malformed';
+		};
+
+		add_filter( "pre_option_{$option}", $value );
+		try {
+			$loaded = bbp_admin_repair_tool_load_checkpoint( 'bbp-malformed-checkpoint', $allow );
+			$this->assertSame( array( true, false, true ), $loaded );
+			$this->assertFalse( $called );
+		} finally {
+			remove_filter( "pre_option_{$option}", $value );
+		}
 	}
 
 	public function test_procedural_batch_lifecycle_loads_saves_and_completes_shared_state() {

@@ -18,9 +18,11 @@ defined( 'ABSPATH' ) || exit;
  * @return string
  */
 function bbp_get_admin_repair_tool_page() {
-	return isset( $_GET['page'] )
-		? sanitize_key( wp_unslash( $_GET['page'] ) )
-		: '';
+	if ( ! isset( $_GET['page'] ) || ! is_string( $_GET['page'] ) ) {
+		return '';
+	}
+
+	return sanitize_key( wp_unslash( $_GET['page'] ) );
 }
 
 /**
@@ -205,10 +207,13 @@ function bbp_get_admin_repair_tool_callbacks( $tool = array() ) {
 function bbp_get_admin_repair_tool_callback( $tool = array(), $action = 'run' ) {
 	$callbacks = bbp_get_admin_repair_tool_callbacks( $tool );
 	$action    = sanitize_key( $action );
+	$callback  = isset( $callbacks[ $action ] ) ? $callbacks[ $action ] : false;
 
-	return isset( $callbacks[ $action ] )
-		? $callbacks[ $action ]
-		: false;
+	if ( ! is_callable( $callback ) ) {
+		return false;
+	}
+
+	return $callback;
 }
 
 /**
@@ -318,6 +323,16 @@ function bbp_admin_repair_tool_bulk_actions( $tools = array() ) {
  * @return void
  */
 function bbp_admin_repair_tool_row_actions( $tool = array() ) {
+	if ( ! isset( $tool['id'], $tool['title'], $tool['type'] ) ) {
+		return;
+	}
+	if ( ! is_string( $tool['id'] ) || ! is_string( $tool['title'] ) || ! is_string( $tool['type'] ) ) {
+		return;
+	}
+	if ( '' === $tool['id'] ) {
+		return;
+	}
+
 	$links = array();
 
 	foreach ( array_keys( bbp_get_admin_repair_tool_callbacks( $tool ) ) as $action ) {
@@ -491,8 +506,27 @@ function bbp_admin_repair_tool_batch_message( $details, $complete, $dry_run = fa
  * @return array{0:int, 1:string, success?:bool, complete?:bool, batches?:int, error?:string} Tool result and completion flag.
  */
 function bbp_admin_repair_tool_batch_result( $batch, $statement, $detail = '', $dry_run = false ) {
-	if ( $batch['code'] ) {
-		$error  = isset( $batch['error'] ) ? $batch['error'] : '';
+	$valid_code = isset( $batch['code'] ) && is_int( $batch['code'] );
+	$code       = BBP_Admin_Batch_Worker::RESULT_FAILED;
+	$error      = 'progress';
+	$complete   = false;
+	$batches    = 0;
+
+	if ( $valid_code ) {
+		$code  = $batch['code'];
+		$error = '';
+	}
+	if ( isset( $batch['error'] ) && is_string( $batch['error'] ) ) {
+		$error = $batch['error'];
+	}
+	if ( isset( $batch['complete'] ) && is_bool( $batch['complete'] ) ) {
+		$complete = $batch['complete'];
+	}
+	if ( isset( $batch['batches'] ) && is_int( $batch['batches'] ) && ( $batch['batches'] >= 0 ) ) {
+		$batches = $batch['batches'];
+	}
+
+	if ( $code ) {
 		if ( 'progress' === $error ) {
 			$result = esc_html__( 'Failed! Progress could not be saved. Run the tool again to retry.', 'bbpress' );
 		} elseif ( 'source-limit' === $error ) {
@@ -503,7 +537,7 @@ function bbp_admin_repair_tool_batch_result( $batch, $statement, $detail = '', $
 			$result = esc_html__( 'Failed!', 'bbpress' );
 		}
 		return array(
-			$batch['code'],
+			$code,
 			sprintf( $statement, $result ),
 			'success'  => false,
 			'complete' => false,
@@ -512,9 +546,9 @@ function bbp_admin_repair_tool_batch_result( $batch, $statement, $detail = '', $
 	}
 	return array(
 		0,
-		sprintf( $statement, bbp_admin_repair_tool_batch_message( $detail, $batch['complete'], $dry_run ) ),
-		'complete' => $batch['complete'],
-		'batches'  => isset( $batch['batches'] ) ? $batch['batches'] : 0,
+		sprintf( $statement, bbp_admin_repair_tool_batch_message( $detail, $complete, $dry_run ) ),
+		'complete' => $complete,
+		'batches'  => $batches,
 		'error'    => '',
 	);
 }
@@ -543,12 +577,17 @@ function bbp_admin_repair_tool_present_batch( $batch, $statement, $detail = '', 
 	if ( ! empty( $batch['code'] ) ) {
 		return bbp_admin_repair_tool_batch_result( $batch, $statement );
 	}
-	if ( $no_changes && ! empty( $batch['complete'] ) ) {
+	$complete = isset( $batch['complete'] ) && ( true === $batch['complete'] );
+	if ( $no_changes && $complete ) {
+		$batches = 0;
+		if ( isset( $batch['batches'] ) && is_int( $batch['batches'] ) && ( $batch['batches'] >= 0 ) ) {
+			$batches = $batch['batches'];
+		}
 		return array(
 			1,
 			sprintf( $statement, $no_change_text ),
 			'complete' => true,
-			'batches'  => isset( $batch['batches'] ) ? $batch['batches'] : 0,
+			'batches'  => $batches,
 		);
 	}
 
@@ -608,7 +647,7 @@ function bbp_admin_repair_get_users_batch( $args, $cursor, $upper_id, $size, &$m
 		$matched  = count( $ids );
 		$previous = $cursor;
 		foreach ( $ids as $id ) {
-			$id = absint( $id );
+			$id = abs( bbp_parse_int( $id ) );
 			if ( $id <= $cursor || $id < $previous || $id > $upper_id ) {
 				return false;
 			}
@@ -742,6 +781,10 @@ function bbp_admin_repair_metadata_status( $meta_type, $key, $expected ) {
 	$cases  = array();
 	$args   = array( $key );
 	foreach ( $expected as $id => $value ) {
+		$valid_value = ( null === $value ) || is_scalar( $value ) || is_array( $value );
+		if ( ! $valid_value ) {
+			return false;
+		}
 		$cases[] = null === $value ? 'WHEN %d THEN NULL' : 'WHEN %d THEN %s';
 		$args[]  = $id;
 		if ( null !== $value ) {
@@ -1153,7 +1196,15 @@ function bbp_admin_repair_option_matches( $option, $value ) {
 	if ( ! empty( $db->last_error ) ) {
 		return false;
 	}
-	return null === $value ? ! $row : is_object( $row ) && (string) maybe_serialize( $value ) === $row->option_value;
+	if ( null === $value ) {
+		return ! $row;
+	}
+	$serialized = maybe_serialize( $value );
+	if ( ! is_object( $row ) || ! is_scalar( $serialized ) ) {
+		return false;
+	}
+
+	return (string) $serialized === $row->option_value;
 }
 
 /**
@@ -1282,7 +1333,15 @@ function bbp_admin_repair_tool_scratch_prefix( $tool_id, $token, $collection ) {
  */
 function bbp_admin_repair_tool_scratch_option_name( $tool_id, $token, $collection, $key ) {
 	$prefix = bbp_admin_repair_tool_scratch_prefix( $tool_id, $token, $collection );
-	return $prefix ? $prefix . md5( maybe_serialize( $key ) ) : '';
+	if ( ! $prefix ) {
+		return '';
+	}
+	$serialized = maybe_serialize( $key );
+	if ( ! is_scalar( $serialized ) ) {
+		return '';
+	}
+
+	return $prefix . md5( (string) $serialized );
 }
 
 /**
@@ -1442,26 +1501,32 @@ function bbp_admin_repair_tool_scratch_chunks( $tool_id, $token, $collection, $f
 	if ( false === $chunks || $end < 0 ) {
 		return false;
 	}
+	$ordered = array();
 	foreach ( $chunks as $chunk ) {
 		if ( ! is_array( $chunk ) || array_keys( $chunk ) !== array( 'offset', 'next', $field )
 			|| ! is_int( $chunk['offset'] ) || ! is_int( $chunk['next'] ) || $chunk['offset'] < 0
 			|| $chunk['next'] <= $chunk['offset'] || ! is_array( $chunk[ $field ] ) ) {
 			return false;
 		}
+		$ordered[] = array(
+			'offset' => $chunk['offset'],
+			'next'   => $chunk['next'],
+			'values' => $chunk[ $field ],
+		);
 	}
 	usort(
-		$chunks,
+		$ordered,
 		static function ( $left, $right ) {
 			return $left['offset'] <=> $right['offset'];
 		}
 	);
 	$values = array();
 	$next   = 0;
-	foreach ( $chunks as $chunk ) {
+	foreach ( $ordered as $chunk ) {
 		if ( $chunk['offset'] !== $next ) {
 			return false;
 		}
-		foreach ( $chunk[ $field ] as $value ) {
+		foreach ( $chunk['values'] as $value ) {
 			$values[] = $value;
 		}
 		$next = $chunk['next'];
@@ -1590,7 +1655,10 @@ function bbp_admin_repair_tool_batch_status( $fields = array() ) {
  * @return false Always false after recording the failure.
  */
 function bbp_admin_repair_tool_batch_fail( &$batch, $reason ) {
-	$error = isset( $batch['error'] ) ? $batch['error'] : '';
+	$error = '';
+	if ( isset( $batch['error'] ) && is_string( $batch['error'] ) ) {
+		$error = $batch['error'];
+	}
 	BBP_Admin_Batch_Worker::record_failure( $error, $reason );
 	$batch = array_merge( $batch, BBP_Admin_Batch_Worker::result_fields( $error, false ) );
 
@@ -1721,7 +1789,7 @@ function bbp_admin_repair_tool_batch_continue( $batch, $dry_run = false ) {
  * @param array<string, mixed> $state Saved worker checkpoint.
  * @param array<string, mixed> $batch Current worker result.
  * @param list<string> $fields Aggregate result fields to restore.
- * @return array<string, mixed> Worker-local simulation data.
+ * @return array<array-key, mixed> Worker-local simulation data.
  */
 function bbp_admin_repair_tool_restore_preview( $state, &$batch, $fields = array() ) {
 	if ( ! bbp_admin_repair_tool_is_async_dry_run() || empty( $state['_preview_state'] )
@@ -1801,17 +1869,36 @@ function bbp_admin_repair_tool_get_checkpoint( $tool_id, $dry_run = false ) {
  * @param mixed    $context   Validator context or extra integer field names.
  * @param bool     $dry_run   Whether to start a fresh, read-only preview.
  * @param array<string, mixed>|null $batch Initial procedural worker result fields.
- * @return array{bool, mixed, bool} Read success, usable checkpoint or false, and restart flag.
+ * @return array{bool, array<string, mixed>|false, bool} Read success, usable checkpoint or false, and restart flag.
  */
 function bbp_admin_repair_tool_load_checkpoint( $tool_id, $validator = 'bbp_admin_repair_tool_is_valid_checkpoint', $context = array(), $dry_run = false, $batch = null ) {
 	if ( ! is_callable( $validator ) ) {
 		return array( false, false, false );
 	}
 	list( $read, $state ) = bbp_admin_repair_tool_get_checkpoint( $tool_id, $dry_run );
-	$preview_valid = bbp_admin_repair_tool_is_valid_preview_state( $state )
-		&& ( null === $batch || bbp_admin_repair_tool_is_valid_preview_totals( $state, $batch ) );
-	$restarted = $read && false !== $state && ( ! $preview_valid || ! call_user_func( $validator, $state, $context ) );
-	return array( $read, $restarted ? false : $state, $restarted );
+	if ( ! $read ) {
+		return array( false, false, false );
+	}
+	if ( false === $state ) {
+		return array( true, false, false );
+	}
+	if ( ! is_array( $state ) ) {
+		return array( true, false, true );
+	}
+	if ( ! bbp_admin_repair_tool_is_valid_checkpoint( $state ) ) {
+		return array( true, false, true );
+	}
+	if ( ! bbp_admin_repair_tool_is_valid_preview_state( $state ) ) {
+		return array( true, false, true );
+	}
+	if ( null !== $batch && ! bbp_admin_repair_tool_is_valid_preview_totals( $state, $batch ) ) {
+		return array( true, false, true );
+	}
+	if ( ! call_user_func( $validator, $state, $context ) ) {
+		return array( true, false, true );
+	}
+
+	return array( true, $state, false );
 }
 
 /**
@@ -1866,6 +1953,9 @@ function bbp_admin_repair_tool_is_valid_preview_totals( $state, $batch ) {
  * @return bool Whether the aggregate preview state is valid.
  */
 function bbp_admin_repair_tool_is_valid_preview_state( $state, $integer_fields = array(), $boolean_fields = array(), $array_fields = array() ) {
+	if ( ! is_array( $state ) ) {
+		return false === $state;
+	}
 	if ( ! isset( $state['_preview_state'] ) ) {
 		return true;
 	}
@@ -2331,9 +2421,10 @@ function bbp_admin_repair_tool_restart_statement( $statement, $restarted = false
  * @return string Formatted HTML notice.
  */
 function bbp_admin_repair_tool_notice_message( $tool = array(), $message = '' ) {
-	$title   = isset( $tool['title'] )
-		? bbp_admin_repair_tool_result_message( $tool['title'] )
-		: '';
+	$title = '';
+	if ( isset( $tool['title'] ) && ( is_string( $tool['title'] ) || ( $tool['title'] instanceof WP_Error ) ) ) {
+		$title = bbp_admin_repair_tool_result_message( $tool['title'] );
+	}
 	$message = nl2br( bbp_admin_repair_tool_result_detail( $message ), false );
 
 	if ( empty( $title ) ) {
@@ -2702,39 +2793,48 @@ function bbp_admin_repair_list( $type = 'repair' ) {
 	$pending = bbp_get_pending_upgrades();
 
 	// Search
-	$search = ! empty( $_GET['s'] )
-		? stripslashes( $_GET['s'] )
-		: '';
+	$search = '';
+	if ( ! empty( $_GET['s'] ) && is_string( $_GET['s'] ) ) {
+		$search = stripslashes( $_GET['s'] );
+	}
 
 	// Status
-	$status = ! empty( $_GET['status'] )
-		? sanitize_key( $_GET['status'] )
-		: '';
+	$status = '';
+	if ( ! empty( $_GET['status'] ) && is_string( $_GET['status'] ) ) {
+		$status = sanitize_key( $_GET['status'] );
+	}
 
 	// Overhead
-	$overhead = ! empty( $_GET['overhead'] )
-		? sanitize_key( $_GET['overhead'] )
-		: '';
+	$overhead = '';
+	if ( ! empty( $_GET['overhead'] ) && is_string( $_GET['overhead'] ) ) {
+		$overhead = sanitize_key( $_GET['overhead'] );
+	}
 
 	// Component
-	$component = ! empty( $_GET['components'] )
-		? sanitize_key( $_GET['components'] )
-		: '';
+	$component = '';
+	if ( ! empty( $_GET['components'] ) && is_string( $_GET['components'] ) ) {
+		$component = sanitize_key( $_GET['components'] );
+	}
 
 	// Version
-	$version = ! empty( $_GET['version'] )
-		? sanitize_text_field( $_GET['version'] )
-		: '';
+	$version = '';
+	if ( ! empty( $_GET['version'] ) && is_string( $_GET['version'] ) ) {
+		$version = sanitize_text_field( $_GET['version'] );
+	}
 
 	// Orderby
-	$orderby = ! empty( $_GET['orderby'] )
-		? sanitize_key( $_GET['orderby'] )
-		: 'priority';
+	$orderby = 'priority';
+	if ( ! empty( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ) {
+		$orderby = sanitize_key( $_GET['orderby'] );
+	}
 
 	// Order
-	$order = ! empty( $_GET['order'] ) && ( 'desc' === strtolower( $_GET['order'] ) )
-		? 'DESC'
-		: 'ASC';
+	$order = 'ASC';
+	if ( ! empty( $_GET['order'] ) && is_string( $_GET['order'] ) ) {
+		if ( 'desc' === strtolower( $_GET['order'] ) ) {
+			$order = 'DESC';
+		}
+	}
 
 	// Overhead filter
 	if ( ! empty( $overhead ) ) {
@@ -2829,7 +2929,7 @@ function bbp_get_admin_repair_tool_components( $item = array() ) {
 	// Define links array
 	$links      = array();
 	$components = ! empty( $item['components'] )
-		? (array) $item['components']
+		? bbp_get_string_array_values( $item['components'] )
 		: array();
 
 	// Loop through tool components and build links
@@ -2873,7 +2973,7 @@ function bbp_get_admin_repair_tool_version( $item = array() ) {
 	// Define links array
 	$links    = array();
 	$versions = ! empty( $item['version'] )
-		? (array) $item['version']
+		? bbp_get_string_array_values( $item['version'] )
 		: array();
 
 	// Loop through tool versions and build links
@@ -2917,7 +3017,7 @@ function bbp_get_admin_repair_tool_overhead( $item = array() ) {
 	// Define links array
 	$links     = array();
 	$overheads = ! empty( $item['overhead'] )
-		? (array) $item['overhead']
+		? bbp_get_string_array_values( $item['overhead'] )
 		: array();
 
 	// Loop through tool overhead and build links

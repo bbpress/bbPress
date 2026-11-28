@@ -780,35 +780,40 @@ function bbp_admin_repair_tool_run_status_ajax_handler() {
 		wp_send_json_error( array( 'message' => esc_html__( 'Invalid request method.', 'bbpress' ) ), 405 );
 	}
 
-	$type = isset( $_POST['type'] )
-		? sanitize_key( wp_unslash( $_POST['type'] ) )
-		: '';
+	$type = '';
+	if ( isset( $_POST['type'] ) && is_string( $_POST['type'] ) ) {
+		$type = sanitize_key( wp_unslash( $_POST['type'] ) );
+	}
 
 	if ( ! in_array( $type, array( 'repair', 'upgrade' ), true ) || ! current_user_can( 'bbp_tools_' . $type . '_page' ) ) {
 		wp_send_json_error( array( 'message' => esc_html__( 'You are not allowed to update this tool run.', 'bbpress' ) ), 403 );
 	}
 
-	$nonce = isset( $_POST['nonce'] )
-		? sanitize_text_field( wp_unslash( $_POST['nonce'] ) )
-		: '';
+	$nonce = '';
+	if ( isset( $_POST['nonce'] ) && is_string( $_POST['nonce'] ) ) {
+		$nonce = sanitize_text_field( wp_unslash( $_POST['nonce'] ) );
+	}
 
 	if ( ! wp_verify_nonce( $nonce, 'bbpress-tools-run-status' ) ) {
 		wp_send_json_error( array( 'message' => esc_html__( 'The request could not be verified.', 'bbpress' ) ), 403 );
 	}
 
-	$run_id = isset( $_POST['run'] )
-		? sanitize_text_field( wp_unslash( $_POST['run'] ) )
-		: '';
-	$action = isset( $_POST['toolAction'] )
-		? sanitize_key( wp_unslash( $_POST['toolAction'] ) )
-		: 'run';
+	$run_id = '';
+	$action = 'run';
+	if ( isset( $_POST['run'] ) && is_string( $_POST['run'] ) ) {
+		$run_id = sanitize_text_field( wp_unslash( $_POST['run'] ) );
+	}
+	if ( isset( $_POST['toolAction'] ) && is_string( $_POST['toolAction'] ) ) {
+		$action = sanitize_key( wp_unslash( $_POST['toolAction'] ) );
+	}
 
 	if ( ! in_array( $action, array( 'run', 'dry-run' ), true ) ) {
 		wp_send_json_error( array( 'message' => esc_html__( 'Invalid tool action.', 'bbpress' ) ), 400 );
 	}
-	$status = isset( $_POST['status'] )
-		? sanitize_key( wp_unslash( $_POST['status'] ) )
-		: '';
+	$status = '';
+	if ( isset( $_POST['status'] ) && is_string( $_POST['status'] ) ) {
+		$status = sanitize_key( wp_unslash( $_POST['status'] ) );
+	}
 
 	if ( ! in_array( $status, array( 'running', 'paused', 'discarded' ), true ) ) {
 		wp_send_json_error( array( 'message' => esc_html__( 'Invalid tool run status.', 'bbpress' ) ), 400 );
@@ -1095,22 +1100,32 @@ function bbp_admin_repair_handler() {
 	}
 
 	// Bail on an ambiguous bulk-action request
-	if ( ! empty( $_GET['doaction'] ) && ! empty( $_GET['doaction2'] ) ) {
+	$first_button  = ! empty( $_GET['doaction'] );
+	$second_button = ! empty( $_GET['doaction2'] );
+	if ( $first_button && $second_button ) {
 		return;
 	}
 
 	// Get the action belonging to the clicked button, or a row-action URL
-	if ( ! empty( $_GET['doaction2'] ) && ! empty( $_GET['action2'] ) ) {
-		$action = sanitize_key( $_GET['action2'] );
-	} elseif ( ! empty( $_GET['doaction'] ) && ! empty( $_GET['action'] ) ) {
-		$action = sanitize_key( $_GET['action'] );
-	} elseif ( empty( $_GET['doaction'] ) && empty( $_GET['doaction2'] ) && ! empty( $_GET['action'] ) ) {
-		$action = sanitize_key( $_GET['action'] );
-	} elseif ( empty( $_GET['doaction'] ) && empty( $_GET['doaction2'] ) && ! empty( $_GET['action2'] ) ) {
-		$action = sanitize_key( $_GET['action2'] );
+	$first_action  = '';
+	$second_action = '';
+	if ( ! empty( $_GET['action'] ) && is_string( $_GET['action'] ) ) {
+		$first_action = $_GET['action'];
+	}
+	if ( ! empty( $_GET['action2'] ) && is_string( $_GET['action2'] ) ) {
+		$second_action = $_GET['action2'];
+	}
+	if ( $second_button ) {
+		$action = $second_action;
+	} elseif ( $first_button || ( '' !== $first_action ) ) {
+		$action = $first_action;
 	} else {
+		$action = $second_action;
+	}
+	if ( '' === $action ) {
 		return;
 	}
+	$action = sanitize_key( $action );
 
 	// Bail if no tools were selected
 	if ( empty( $_GET['checked'] ) ) {
@@ -1126,14 +1141,16 @@ function bbp_admin_repair_handler() {
 	}
 
 	// Parse list of checked repairs
-	$selected_tool_ids = array_values( array_map( 'sanitize_key', (array) $_GET['checked'] ) );
+	$checked_ids       = bbp_get_string_array_values( $_GET['checked'] );
+	$selected_tool_ids = array_values( array_map( 'sanitize_key', $checked_ids ) );
 
 	// Get only the tools registered for this page
 	$registered_tools = bbp_get_admin_repair_tools( $type );
 
-	$run_id = isset( $_GET['bbp-tools-run'] )
-		? sanitize_text_field( wp_unslash( $_GET['bbp-tools-run'] ) )
-		: '';
+	$run_id = '';
+	if ( isset( $_GET['bbp-tools-run'] ) && is_string( $_GET['bbp-tools-run'] ) ) {
+		$run_id = sanitize_text_field( wp_unslash( $_GET['bbp-tools-run'] ) );
+	}
 	if ( in_array( $action, array( 'run', 'dry-run' ), true ) ) {
 		bbp_admin_repair_tool_start_browser_run( $type, $action, $selected_tool_ids, $registered_tools, $run_id );
 		return;
@@ -1151,26 +1168,43 @@ function bbp_admin_repair_handler() {
 		$tool['callback']  = isset( $callbacks['run'] ) ? $callbacks['run'] : false;
 		$tool['callbacks'] = $callbacks;
 		$callback          = isset( $callbacks[ $action ] ) ? $callbacks[ $action ] : false;
+		$tool_title        = '';
+		if ( isset( $tool['title'] ) && is_string( $tool['title'] ) ) {
+			$tool_title = $tool['title'];
+		}
 		unset( $tool['_registered_callback'] );
 
 		if ( ! is_callable( $callback ) ) {
 			/* translators: %1$s: Repair tool title; %2$s: Action label */
 			$message    = esc_html__( '%1$s does not support the %2$s action.', 'bbpress' );
-			$messages[] = array( 1, sprintf( $message, $tool['title'], bbp_admin_repair_tool_action_label( $action ) ) );
+			$messages[] = array( 1, sprintf( $message, $tool_title, bbp_admin_repair_tool_action_label( $action ) ) );
 			continue;
 		}
 
-		$result = bbp_admin_repair_tool_invoke_callback( $callback, $action, $tool );
+		$result     = bbp_admin_repair_tool_invoke_callback( $callback, $action, $tool );
 		$normalized = bbp_admin_repair_tool_normalize_result( $result );
 		if ( false === $normalized ) {
 			/* translators: %1$s: Repair tool title; %2$s: Action label */
 			$message    = esc_html__( '%1$s did not return a valid result for the %2$s action.', 'bbpress' );
-			$messages[] = array( 1, sprintf( $message, $tool['title'], bbp_admin_repair_tool_action_label( $action ) ) );
+			$messages[] = array( 1, sprintf( $message, $tool_title, bbp_admin_repair_tool_action_label( $action ) ) );
 			continue;
 		}
 
-		$result[1]  = bbp_admin_repair_tool_notice_message( $tool, $normalized['message'] );
-		$messages[] = $result;
+		$notice_class = false;
+		$dismissible  = true;
+		if ( is_array( $result ) ) {
+			if ( isset( $result['class'] ) && is_string( $result['class'] ) ) {
+				$notice_class = $result['class'];
+			}
+			if ( isset( $result['dismissible'] ) && is_bool( $result['dismissible'] ) ) {
+				$dismissible = $result['dismissible'];
+			}
+		}
+		$messages[] = array(
+			1             => bbp_admin_repair_tool_notice_message( $tool, $normalized['message'] ),
+			'class'       => $notice_class,
+			'dismissible' => $dismissible,
+		);
 	}
 
 	// Feedback
@@ -1195,9 +1229,10 @@ function bbp_admin_repair_ajax_handler() {
 		wp_send_json_error( array( 'message' => esc_html__( 'Invalid request method.', 'bbpress' ) ), 405 );
 	}
 
-	$type = isset( $_POST['type'] )
-		? sanitize_key( wp_unslash( $_POST['type'] ) )
-		: '';
+	$type = '';
+	if ( isset( $_POST['type'] ) && is_string( $_POST['type'] ) ) {
+		$type = sanitize_key( wp_unslash( $_POST['type'] ) );
+	}
 
 	if ( ! in_array( $type, array( 'repair', 'upgrade' ), true ) ) {
 		wp_send_json_error( array( 'message' => esc_html__( 'Invalid tool type.', 'bbpress' ) ), 400 );
@@ -1207,23 +1242,27 @@ function bbp_admin_repair_ajax_handler() {
 		wp_send_json_error( array( 'message' => esc_html__( 'You are not allowed to run this tool.', 'bbpress' ) ), 403 );
 	}
 
-	$nonce = isset( $_POST['nonce'] )
-		? sanitize_text_field( wp_unslash( $_POST['nonce'] ) )
-		: '';
+	$nonce = '';
+	if ( isset( $_POST['nonce'] ) && is_string( $_POST['nonce'] ) ) {
+		$nonce = sanitize_text_field( wp_unslash( $_POST['nonce'] ) );
+	}
 
 	if ( ! wp_verify_nonce( $nonce, 'bbpress-tools-process' ) ) {
 		wp_send_json_error( array( 'message' => esc_html__( 'The request could not be verified.', 'bbpress' ) ), 403 );
 	}
 
-	$tool_id = isset( $_POST['tool'] )
-		? sanitize_key( wp_unslash( $_POST['tool'] ) )
-		: '';
-	$run_id  = isset( $_POST['run'] )
-		? sanitize_text_field( wp_unslash( $_POST['run'] ) )
-		: '';
-	$action  = isset( $_POST['toolAction'] )
-		? sanitize_key( wp_unslash( $_POST['toolAction'] ) )
-		: 'run';
+	$tool_id = '';
+	$run_id  = '';
+	$action  = 'run';
+	if ( isset( $_POST['tool'] ) && is_string( $_POST['tool'] ) ) {
+		$tool_id = sanitize_key( wp_unslash( $_POST['tool'] ) );
+	}
+	if ( isset( $_POST['run'] ) && is_string( $_POST['run'] ) ) {
+		$run_id = sanitize_text_field( wp_unslash( $_POST['run'] ) );
+	}
+	if ( isset( $_POST['toolAction'] ) && is_string( $_POST['toolAction'] ) ) {
+		$action = sanitize_key( wp_unslash( $_POST['toolAction'] ) );
+	}
 
 	if ( ! in_array( $action, array( 'run', 'dry-run' ), true ) ) {
 		wp_send_json_error( array( 'message' => esc_html__( 'Invalid tool action.', 'bbpress' ) ), 400 );
@@ -1231,7 +1270,11 @@ function bbp_admin_repair_ajax_handler() {
 
 	$response = bbp_admin_repair_tool_process_batch( $type, $action, $tool_id, $run_id );
 	if ( ! $response['success'] ) {
-		wp_send_json_error( $response['data'], $response['status'] );
+		$status = 500;
+		if ( isset( $response['status'] ) && is_int( $response['status'] ) ) {
+			$status = $response['status'];
+		}
+		wp_send_json_error( $response['data'], $status );
 	}
 
 	wp_send_json_success( $response['data'] );
@@ -1356,10 +1399,14 @@ function bbp_admin_repair_tool_process_batch( $type, $action, $tool_id, $run_id 
 			bbp_admin_repair_tool_update_run_status( $type, $run_id, 'error', $action );
 			$error = array( 'message' => esc_html__( 'The tool did not return a valid result.', 'bbpress' ) );
 		} else {
-			$title   = bbp_admin_repair_tool_result_message( $tool['title'] );
-			$title   = wp_specialchars_decode( $title, ENT_QUOTES );
-			$message = bbp_admin_repair_tool_result_detail( $normalized['message'] );
-			$message = wp_specialchars_decode( $message, ENT_QUOTES );
+			$tool_title = '';
+			if ( isset( $tool['title'] ) && ( is_string( $tool['title'] ) || is_wp_error( $tool['title'] ) ) ) {
+				$tool_title = $tool['title'];
+			}
+			$title      = bbp_admin_repair_tool_result_message( $tool_title );
+			$title      = wp_specialchars_decode( $title, ENT_QUOTES );
+			$message    = bbp_admin_repair_tool_result_detail( $normalized['message'] );
+			$message    = wp_specialchars_decode( $message, ENT_QUOTES );
 			if ( 'dry-run' === $action ) {
 				$message     = bbp_admin_repair_tool_dry_run_message(
 					$message,

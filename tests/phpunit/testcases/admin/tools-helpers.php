@@ -268,6 +268,38 @@ class BBP_Tests_Admin_Tools_Helpers extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_admin_repair_tool_batch_result
+	 * @covers ::bbp_admin_repair_tool_batch_fail
+	 */
+	public function test_malformed_batch_status_reports_a_progress_failure() {
+		$batch = array(
+			'code'     => array( 'invalid' ),
+			'error'    => array( 'invalid' ),
+			'complete' => array( 'invalid' ),
+			'batches'  => array( 'invalid' ),
+		);
+		$result = bbp_admin_repair_tool_batch_result( $batch, '%s' );
+
+		$this->assertSame( BBP_Admin_Batch_Worker::RESULT_FAILED, $result[0] );
+		$this->assertFalse( $result['complete'] );
+		$this->assertSame( 'progress', $result['error'] );
+		$no_changes = bbp_admin_repair_tool_present_batch(
+			array( 'code' => 0, 'complete' => array( 'invalid' ), 'batches' => 1 ),
+			'%s',
+			'',
+			false,
+			true,
+			'No changes.'
+		);
+		$this->assertFalse( $no_changes['complete'] );
+		$this->assertNotSame( 'No changes.', $no_changes[1] );
+
+		$this->assertFalse( bbp_admin_repair_tool_batch_fail( $batch, 'progress' ) );
+		$this->assertSame( 'progress', $batch['error'] );
+	}
+
+	/**
 	 * @covers ::bbp_get_admin_repair_tools
 	 * @covers ::bbp_register_default_repair_tools
 	 * @covers ::bbp_register_repair_tool
@@ -430,6 +462,32 @@ class BBP_Tests_Admin_Tools_Helpers extends BBP_UnitTestCase {
 		$callbacks_override['callbacks']['run']             = '__return_false';
 		$this->assertSame( '__return_false', bbp_get_admin_repair_tool_callback( $callbacks_override, 'run' ) );
 		$this->assertSame( '__return_empty_array', bbp_get_admin_repair_tool_callback( $callbacks_override, 'dry-run' ) );
+		$missing_callback = $this->tool( array( 'callback' => 'bbp_missing_callback' ) );
+		$this->assertFalse( bbp_get_admin_repair_tool_callback( $missing_callback ) );
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_admin_repair_tool_row_actions
+	 */
+	public function test_malformed_tool_registration_has_no_row_actions() {
+		$tool = $this->tool( array( 'id' => array( 'invalid' ) ) );
+
+		ob_start();
+		bbp_admin_repair_tool_row_actions( $tool );
+		$this->assertSame( '', ob_get_clean() );
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_admin_repair_tool_row_actions
+	 */
+	public function test_custom_tool_types_keep_their_row_actions() {
+		$tool = $this->tool( array( 'id' => 'custom-tool', 'type' => 'custom' ) );
+
+		ob_start();
+		bbp_admin_repair_tool_row_actions( $tool );
+		$this->assertStringContainsString( 'id="custom-tool"', ob_get_clean() );
 	}
 
 	/**
@@ -1061,6 +1119,45 @@ class BBP_Tests_Admin_Tools_Helpers extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_get_admin_repair_tool_page
+	 * @covers ::bbp_admin_repair_list
+	 */
+	public function test_malformed_tool_list_query_values_are_ignored() {
+		$_GET     = array();
+		$expected = array_keys( bbp_admin_repair_list() );
+		$_GET     = array_fill_keys(
+			array( 'page', 's', 'status', 'overhead', 'components', 'version', 'orderby', 'order' ),
+			array( 'invalid' )
+		);
+
+		$this->assertSame( '', bbp_get_admin_repair_tool_page() );
+		$this->assertSame( $expected, array_keys( bbp_admin_repair_list() ) );
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_get_admin_repair_tool_components
+	 * @covers ::bbp_get_admin_repair_tool_overhead
+	 * @covers ::bbp_get_admin_repair_tool_version
+	 */
+	public function test_malformed_tool_filter_values_are_ignored() {
+		$_GET['page'] = 'bbp-repair';
+		$values       = array( 'valid', array( 'invalid' ) );
+		$invalid      = array( array( 'invalid' ) );
+
+		$this->assertCount( 1, bbp_get_admin_repair_tool_components( array( 'components' => $values ) ) );
+		$this->assertCount( 1, bbp_get_admin_repair_tool_version( array( 'version' => $values ) ) );
+		$this->assertCount( 1, bbp_get_admin_repair_tool_overhead( array( 'overhead' => $values ) ) );
+		$components = bbp_get_admin_repair_tool_components( array( 'components' => $invalid ) );
+		$versions   = bbp_get_admin_repair_tool_version( array( 'version' => $invalid ) );
+		$overheads  = bbp_get_admin_repair_tool_overhead( array( 'overhead' => $invalid ) );
+		$this->assertSame( array( '&mdash;' ), $components );
+		$this->assertSame( array( '&mdash;' ), $versions );
+		$this->assertSame( array( '&mdash;' ), $overheads );
+	}
+
+	/**
 	 * @covers ::bbp_admin_repair_tool_overhead_filters
 	 * @covers ::bbp_admin_repair_tool_status_filters
 	 * @covers ::bbp_admin_repair_tool_filter_args
@@ -1186,6 +1283,7 @@ class BBP_Tests_Admin_Tools_Helpers extends BBP_UnitTestCase {
 		$this->assertLessThanOrEqual( 191, strlen( $first ) );
 		$this->assertSame( strlen( $first ), strlen( $second ) );
 		$this->assertNotSame( $first, $second );
+		$this->assertSame( '', bbp_admin_repair_tool_scratch_option_name( $tool, $token, $collection, null ) );
 	}
 
 	/**

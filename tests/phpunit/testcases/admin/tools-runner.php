@@ -33,6 +33,22 @@ class BBP_Tests_Admin_Tools_Runner extends BBP_UnitTestCase {
 	private $registration_calls = 0;
 	private $calls = array();
 
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_admin_repair_ajax_handler
+	 * @covers ::bbp_admin_repair_tool_run_status_ajax_handler
+	 */
+	public function test_ajax_handlers_reject_array_request_fields() {
+		$process_nonce = wp_create_nonce( 'bbpress-tools-process' );
+		$status_nonce  = wp_create_nonce( 'bbpress-tools-run-status' );
+
+		$this->assertFalse( $this->ajax( array( 'repair' ), 'tool', $process_nonce )['success'] );
+		$this->assertFalse( $this->ajax( 'repair', 'tool', array( $process_nonce ) )['success'] );
+		$this->assertFalse( $this->ajax( 'repair', 'tool', $process_nonce, 'POST', '', array( 'run' ) )['success'] );
+		$this->assertFalse( $this->ajax_status( array( 'repair' ), '', 'running', $status_nonce )['success'] );
+		$this->assertFalse( $this->ajax_status( 'repair', '', array( 'running' ), $status_nonce )['success'] );
+	}
+
 	public function test_run_state_reader_rejects_malformed_saved_values() {
 		$option = bbp_admin_repair_tool_run_state_option_name( 'upgrade' );
 		update_option( $option, array( 'id' => array( 'bad' ), 'tools' => array( 'bbp-test-batch-one' ) ) );
