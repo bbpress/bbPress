@@ -77,6 +77,25 @@ class BBP_Tests_Common_Functions_Query extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket BBP3794
+	 * @covers ::bbp_get_public_child_last_id
+	 */
+	public function test_bbp_get_public_child_last_id_accepts_filtered_post_objects() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$filter   = function( $child_id ) {
+			return get_post( $child_id );
+		};
+
+		add_filter( 'bbp_get_public_child_last_id', $filter );
+		try {
+			$this->assertSame( $topic_id, bbp_get_public_child_last_id( $forum_id, bbp_get_topic_post_type() ) );
+		} finally {
+			remove_filter( 'bbp_get_public_child_last_id', $filter );
+		}
+	}
+
+	/**
 	 * @group  counts
 	 * @covers ::bbp_get_public_child_count
 	 */

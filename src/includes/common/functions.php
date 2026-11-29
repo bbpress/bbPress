@@ -1760,7 +1760,8 @@ function bbp_check_for_duplicate( $post_data = array() ) {
 	);
 
 	// No duplicate checks for those who can throttle
-	if ( user_can( (int) $r['post_author'], 'throttle' ) ) {
+	$author_id = bbp_parse_int( $r['post_author'] );
+	if ( user_can( $author_id, 'throttle' ) ) {
 		return true;
 	}
 
@@ -3996,7 +3997,12 @@ function bbp_get_public_child_last_id( $parent_id = 0, $post_type = 'post' ) {
 	 * @param int $parent_id Parent id.
 	 * @param string $post_type Post type. Defaults to 'post'.
 	 */
-	return (int) apply_filters( 'bbp_get_public_child_last_id', $child_id, $parent_id, $post_type );
+	$child_id = apply_filters( 'bbp_get_public_child_last_id', $child_id, $parent_id, $post_type );
+	if ( $child_id instanceof WP_Post ) {
+		return $child_id->ID;
+	}
+
+	return bbp_parse_int( $child_id );
 }
 
 /**
@@ -5276,7 +5282,7 @@ function bbp_reset_404_query( $query ) {
  *
  * @since 2.6.23 bbPress (r8664)
  *
- * @param WP_Query $query Query to reset.
+ * @param WP_Query|null $query Query to reset.
  * @return void
  */
 function bbp_reset_post_query_flags( $query ) {

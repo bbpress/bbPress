@@ -9,6 +9,31 @@
 class BBP_Tests_Common_Structural_Form_Permissions extends BBP_UnitTestCase {
 
 	/**
+	 * @ticket BBP3794
+	 * @covers ::bbp_split_topic_form_fields
+	 * @covers ::bbp_move_reply_form_fields
+	 */
+	public function test_structural_forms_reject_array_reply_ids() {
+		$old_get          = $_GET;
+		$_GET['reply_id'] = array( 'invalid' );
+		$level            = ob_get_level();
+
+		try {
+			foreach ( array( 'bbp_split_topic_form_fields', 'bbp_move_reply_form_fields' ) as $form ) {
+				ob_start();
+				$form();
+				$html = ob_get_clean();
+				$this->assertMatchesRegularExpression( '/name="bbp_reply_id"[^>]*value="0"/', $html );
+			}
+		} finally {
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+			$_GET = $old_get;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_current_user_can_access_topic_moderation
 	 * @covers ::bbp_get_topic_merge_link
 	 * @covers ::bbp_get_topic_split_link

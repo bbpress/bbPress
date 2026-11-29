@@ -864,7 +864,7 @@ function bbp_admin_sanitize_moderation_notification_recipient_types( $types ) {
  */
 function bbp_admin_sanitize_subscription_subtypes( $subtypes ) {
 	if ( ! is_array( $subtypes ) ) {
-		return intval( $subtypes );
+		return bbp_parse_int( $subtypes );
 	}
 
 	$available = array_keys( bbp_get_subscription_subtype_labels() );

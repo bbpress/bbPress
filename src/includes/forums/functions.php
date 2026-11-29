@@ -3583,7 +3583,8 @@ function bbp_pre_get_posts_normalize_forum_visibility( $posts_query = null ) {
 	}
 
 	// An unlocked forum or topic still needs its own child loop.
-	$parent_id = absint( $posts_query->get( 'post_parent' ) );
+	$parent_id = bbp_parse_int( $posts_query->get( 'post_parent' ) );
+	$parent_id = absint( $parent_id );
 	if ( $password_listing && $parent_id && ! empty( $password_forum_ids ) ) {
 		$parent_type     = get_post_type( $parent_id );
 		$parent_forum_id = 0;
@@ -3688,12 +3689,11 @@ function bbp_pre_get_posts_normalize_forum_visibility( $posts_query = null ) {
 			 * queried. Replace an inaccessible forum ID with an impossible
 			 * inclusion so the restricted forum is not loaded into the query.
 			 */
-			$explicit_ids = array(
-				absint( $posts_query->get( 'p' ) ),
-				absint( $posts_query->get( 'page_id' ) ),
-				absint( $posts_query->get( 'attachment_id' ) ),
-				absint( $posts_query->get( 'subpost_id' ) ),
-			);
+			$explicit_ids = array();
+			foreach ( array( 'p', 'page_id', 'attachment_id', 'subpost_id' ) as $query_var ) {
+				$query_id       = bbp_parse_int( $posts_query->get( $query_var ) );
+				$explicit_ids[] = absint( $query_id );
+			}
 			$explicit_ids = array_filter( $explicit_ids );
 			if ( array_intersect( $explicit_ids, $forum_ids ) ) {
 				$posts_query->set( 'p', 0 );

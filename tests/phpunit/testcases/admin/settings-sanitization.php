@@ -272,6 +272,7 @@ class BBP_Tests_Admin_Settings_Sanitization extends BBP_UnitTestCase {
 		$this->assertSame( 0, bbp_admin_sanitize_subscription_subtypes( 'post:' . bbp_get_forum_post_type() ) );
 		$this->assertSame( 0, bbp_admin_sanitize_subscription_subtypes( 0 ) );
 		$this->assertSame( 1, bbp_admin_sanitize_subscription_subtypes( 1 ) );
+		$this->assertSame( 0, bbp_admin_sanitize_subscription_subtypes( new stdClass() ) );
 		$this->assertSame(
 			array( 'post:' . bbp_get_forum_post_type(), 'term:' . bbp_get_topic_tag_tax_id() ),
 			bbp_admin_sanitize_subscription_subtypes(

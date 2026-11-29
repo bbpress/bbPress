@@ -589,7 +589,8 @@ function bbp_subscription_unsubscribe_handler() {
 	}
 
 	$token       = sanitize_text_field( wp_unslash( $_GET['bbp_subscription_token'] ) );
-	$object_id   = absint( $_GET['object_id'] );
+	$object_id   = bbp_parse_int( $_GET['object_id'] );
+	$object_id   = absint( $object_id );
 	$object_type = ! empty( $_GET['object_type'] ) && is_string( $_GET['object_type'] )
 		? sanitize_key( $_GET['object_type'] )
 		: 'post';
@@ -745,7 +746,8 @@ function bbp_subscriptions_handler( $action = '' ) {
 	$user_id     = bbp_is_subscriptions()
 		? bbp_get_displayed_user_id()
 		: bbp_get_current_user_id();
-	$object_id   = absint( $_GET['object_id'] );
+	$object_id   = bbp_parse_int( $_GET['object_id'] );
+	$object_id   = absint( $object_id );
 	$object_type = 'post';
 	if ( ! empty( $_GET['object_type'] ) ) {
 		$object_type = is_string( $_GET['object_type'] ) ? sanitize_key( $_GET['object_type'] ) : '';

@@ -2363,10 +2363,11 @@ function bbp_merge_topic_form_fields() {
  * @return void
  */
 function bbp_split_topic_form_fields() {
+	$reply_id = isset( $_GET['reply_id'] ) ? bbp_parse_int( $_GET['reply_id'] ) : 0;
 ?>
 
 	<input type="hidden" name="action"       id="bbp_post_action" value="bbp-split-topic" />
-	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo intval( $_GET['reply_id'] ); ?>" />
+	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo esc_attr( $reply_id ); ?>" />
 
 	<?php wp_nonce_field( 'bbp-split-topic_' . bbp_get_topic_id() );
 }
@@ -2381,10 +2382,11 @@ function bbp_split_topic_form_fields() {
  * @return void
  */
 function bbp_move_reply_form_fields() {
+	$reply_id = isset( $_GET['reply_id'] ) ? bbp_parse_int( $_GET['reply_id'] ) : 0;
 ?>
 
 	<input type="hidden" name="action"       id="bbp_post_action" value="bbp-move-reply" />
-	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo intval( $_GET['reply_id'] ); ?>" />
+	<input type="hidden" name="bbp_reply_id" id="bbp_reply_id"    value="<?php echo esc_attr( $reply_id ); ?>" />
 
 	<?php wp_nonce_field( 'bbp-move-reply_' . bbp_get_reply_id() );
 }

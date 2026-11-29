@@ -284,14 +284,14 @@ class BBP_Default extends BBP_Theme_Compat {
 
 		// Get user and topic data
 		$user_id = bbp_get_current_user_id();
-		$id      = ! empty( $_POST['id']   ) ? intval( $_POST['id'] ) : 0;
+		$id      = ! empty( $_POST['id'] ) ? bbp_parse_int( $_POST['id'] ) : 0;
 		$type    = 'post';
 		if ( ! empty( $_POST['type'] ) ) {
 			$type = is_string( $_POST['type'] ) ? sanitize_key( $_POST['type'] ) : '';
 		}
 
 		// Get the object
-		$object = get_post( $id );
+		$object = bbp_get_post_by_id( $id );
 
 		// Validate the object before checking its favorite state
 		if ( empty( $object ) || ! bbp_current_user_can_toggle_engagement( $object->ID, $type, 'favorite', 'remove', $user_id ) ) {
@@ -352,7 +352,7 @@ class BBP_Default extends BBP_Theme_Compat {
 
 		// Get user and topic data
 		$user_id = bbp_get_current_user_id();
-		$id      = ! empty( $_POST['id']   ) ? intval( $_POST['id'] ) : 0;
+		$id      = ! empty( $_POST['id'] ) ? bbp_parse_int( $_POST['id'] ) : 0;
 		$type    = 'post';
 		if ( ! empty( $_POST['type'] ) ) {
 			$type = is_string( $_POST['type'] ) ? sanitize_key( $_POST['type'] ) : '';

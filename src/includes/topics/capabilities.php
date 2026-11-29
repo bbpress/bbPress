@@ -396,9 +396,8 @@ function bbp_map_topic_tag_meta_caps( $caps, $cap, $user_id, $args ) {
 			$topic_id = ! empty( $args[0] )
 				? bbp_get_topic_id( $args[0] )
 				: 0;
-			$tag_id   = ! empty( $args[1] )
-				? absint( $args[1] )
-				: 0;
+			$tag_id   = ! empty( $args[1] ) ? bbp_parse_int( $args[1] ) : 0;
+			$tag_id   = absint( $tag_id );
 
 			// Do not allow invalid topic-tag relationships
 			if ( empty( $topic_id ) || empty( $tag_id ) || ! has_term( $tag_id, bbp_get_topic_tag_tax_id(), $topic_id ) ) {

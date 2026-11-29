@@ -1387,8 +1387,10 @@ function bbp_user_can_move_reply_to_topic( $reply, $topic_id, $forum_id ) {
  * @return void
  */
 function bbp_ajax_reply_topic_forum() {
-	$reply_id = isset( $_POST['reply_id'] ) ? absint( wp_unslash( $_POST['reply_id'] ) ) : 0;
-	$topic_id = isset( $_POST['topic_id'] ) ? absint( wp_unslash( $_POST['topic_id'] ) ) : 0;
+	$reply_id = isset( $_POST['reply_id'] ) ? bbp_parse_int( wp_unslash( $_POST['reply_id'] ) ) : 0;
+	$topic_id = isset( $_POST['topic_id'] ) ? bbp_parse_int( wp_unslash( $_POST['topic_id'] ) ) : 0;
+	$reply_id = absint( $reply_id );
+	$topic_id = absint( $topic_id );
 
 	if ( ! bbp_is_post_request() || ! bbp_is_reply( $reply_id ) ) {
 		wp_send_json_error( array( 'message' => __( 'The reply is not available.', 'bbpress' ) ), 400 );
