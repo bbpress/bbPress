@@ -630,6 +630,13 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 
 					$this->assertTrue( $query->is_404() );
 					$this->assertTrue( $query->bbp_is_404 );
+					$this->assertFalse( $query->is_singular() );
+					$this->assertFalse( $query->is_embed() );
+					$this->assertSame( array(), $query->posts );
+					$this->assertNull( $query->post );
+					$this->assertSame( 0, $query->post_count );
+					$this->assertNull( $query->queried_object );
+					$this->assertSame( 0, $query->queried_object_id );
 					$this->assertFalse( bbp_is_edit() );
 					$this->assertFalse( bbp_is_forum_edit() );
 					$this->assertSame( '/404.php', bbp_template_include_theme_supports( '/404.php' ) );
