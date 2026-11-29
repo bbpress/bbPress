@@ -976,13 +976,21 @@ function bbp_get_reply_revision_log( $reply_id = 0 ) {
 
 	// Loop through revisions
 	foreach ( (array) $revisions as $revision ) {
+		if ( ! $revision instanceof WP_Post ) {
+			continue;
+		}
 
-		if ( empty( $revision_log[ $revision->ID ] ) ) {
+		$entry = $revision_log[ $revision->ID ] ?? null;
+		if ( ! is_array( $entry ) ) {
 			$author_id = $revision->post_author;
 			$reason    = '';
 		} else {
-			$author_id = bbp_parse_int( $revision_log[ $revision->ID ]['author'] );
-			$reason    = $revision_log[ $revision->ID ]['reason'];
+			$author    = $entry['author'] ?? 0;
+			$author_id = bbp_parse_int( $author );
+			$reason    = $entry['reason'] ?? '';
+			if ( ! is_string( $reason ) ) {
+				$reason = '';
+			}
 
 			if ( empty( $author_id ) ) {
 				$author_id = $revision->post_author;
@@ -1035,9 +1043,9 @@ function bbp_get_reply_revision_log( $reply_id = 0 ) {
 function bbp_get_reply_raw_revision_log( $reply_id = 0 ) {
 	$reply_id     = bbp_get_reply_id( $reply_id );
 	$revision_log = get_post_meta( $reply_id, '_bbp_revision_log', true );
-	$revision_log = ! empty( $revision_log )
-		? $revision_log
-		: array();
+	if ( ! is_array( $revision_log ) ) {
+		$revision_log = array();
+	}
 
 	/**
 	 * Filters the raw revision log of the reply.
@@ -3262,7 +3270,8 @@ function bbp_get_form_reply_content() {
 
 	// Get _POST data
 	if ( bbp_is_reply_form_post_request() && isset( $_POST['bbp_reply_content'] ) ) {
-		$reply_content = wp_unslash( $_POST['bbp_reply_content'] );
+		$reply_content = bbp_get_string_arg( $_POST, 'bbp_reply_content' );
+		$reply_content = wp_unslash( $reply_content );
 
 	// Get edit data
 	} elseif ( bbp_is_reply_edit() ) {
@@ -3311,7 +3320,8 @@ function bbp_get_form_reply_to() {
 
 	// Get $_REQUEST data
 	if ( isset( $_REQUEST['bbp_reply_to'] ) ) {
-		$reply_to = bbp_validate_reply_to( $_REQUEST['bbp_reply_to'] );
+		$reply_to = bbp_get_string_arg( $_REQUEST, 'bbp_reply_to' );
+		$reply_to = bbp_validate_reply_to( $reply_to );
 	}
 
 	// If empty, get from meta
@@ -3495,7 +3505,8 @@ function bbp_get_form_reply_edit_reason() {
 
 	// Get _POST data
 	if ( bbp_is_reply_form_post_request() && isset( $_POST['bbp_reply_edit_reason'] ) ) {
-		$reply_edit_reason = wp_unslash( $_POST['bbp_reply_edit_reason'] );
+		$reply_edit_reason = bbp_get_string_arg( $_POST, 'bbp_reply_edit_reason' );
+		$reply_edit_reason = wp_unslash( $reply_edit_reason );
 
 	// No data
 	} else {

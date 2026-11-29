@@ -1239,13 +1239,21 @@ function bbp_get_topic_revision_log( $topic_id = 0 ) {
 
 	// Loop through revisions
 	foreach ( (array) $revisions as $revision ) {
+		if ( ! $revision instanceof WP_Post ) {
+			continue;
+		}
 
-		if ( empty( $revision_log[ $revision->ID ] ) ) {
+		$entry = $revision_log[ $revision->ID ] ?? null;
+		if ( ! is_array( $entry ) ) {
 			$author_id = $revision->post_author;
 			$reason    = '';
 		} else {
-			$author_id = bbp_parse_int( $revision_log[ $revision->ID ]['author'] );
-			$reason    = $revision_log[ $revision->ID ]['reason'];
+			$author    = $entry['author'] ?? 0;
+			$author_id = bbp_parse_int( $author );
+			$reason    = $entry['reason'] ?? '';
+			if ( ! is_string( $reason ) ) {
+				$reason = '';
+			}
 
 			if ( empty( $author_id ) ) {
 				$author_id = $revision->post_author;
@@ -1298,9 +1306,9 @@ function bbp_get_topic_raw_revision_log( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
 
 	$revision_log = get_post_meta( $topic_id, '_bbp_revision_log', true );
-	$revision_log = ! empty( $revision_log )
-		? $revision_log
-		: array();
+	if ( ! is_array( $revision_log ) ) {
+		$revision_log = array();
+	}
 
 	/**
 	 * Filters the raw revision log of the topic.
@@ -5126,7 +5134,8 @@ function bbp_get_form_topic_title() {
 
 	// Get _POST data
 	if ( bbp_is_topic_form_post_request() && isset( $_POST['bbp_topic_title'] ) ) {
-		$topic_title = wp_unslash( $_POST['bbp_topic_title'] );
+		$topic_title = bbp_get_string_arg( $_POST, 'bbp_topic_title' );
+		$topic_title = wp_unslash( $topic_title );
 
 	// Get edit data
 	} elseif ( bbp_is_topic_edit() ) {
@@ -5172,7 +5181,8 @@ function bbp_get_form_topic_content() {
 
 	// Get _POST data
 	if ( bbp_is_topic_form_post_request() && isset( $_POST['bbp_topic_content'] ) ) {
-		$topic_content = wp_unslash( $_POST['bbp_topic_content'] );
+		$topic_content = bbp_get_string_arg( $_POST, 'bbp_topic_content' );
+		$topic_content = wp_unslash( $topic_content );
 
 	// Get edit data
 	} elseif ( bbp_is_topic_edit() ) {
@@ -5238,7 +5248,8 @@ function bbp_get_form_topic_tags() {
 
 	// Get _POST data
 	if ( ( bbp_is_topic_form_post_request() || bbp_is_reply_form_post_request() ) && isset( $_POST['bbp_topic_tags'] ) ) {
-		$topic_tags = wp_unslash( $_POST['bbp_topic_tags'] );
+		$topic_tags = bbp_get_string_arg( $_POST, 'bbp_topic_tags' );
+		$topic_tags = wp_unslash( $topic_tags );
 
 	// Get edit data
 	} elseif ( bbp_is_single_topic() || bbp_is_single_reply() || bbp_is_topic_edit() || bbp_is_reply_edit() ) {
@@ -5265,7 +5276,11 @@ function bbp_get_form_topic_tags() {
 
 				// Get pre-spam terms
 				$spam_terms = get_post_meta( $topic_id, '_bbp_spam_topic_tags', true );
-				$topic_tags = ( ! empty( $spam_terms ) ) ? implode( ', ', $spam_terms ) : '';
+				if ( ! is_array( $spam_terms ) ) {
+					$spam_terms = array();
+				}
+				$spam_terms = bbp_get_string_array_values( $spam_terms );
+				$topic_tags  = implode( ', ', $spam_terms );
 
 			// Topic is not spam so get real terms
 			} else {
@@ -5443,7 +5458,8 @@ function bbp_get_form_topic_edit_reason() {
 
 	// Get _POST data
 	if ( bbp_is_topic_form_post_request() && isset( $_POST['bbp_topic_edit_reason'] ) ) {
-		$topic_edit_reason = wp_unslash( $_POST['bbp_topic_edit_reason'] );
+		$topic_edit_reason = bbp_get_string_arg( $_POST, 'bbp_topic_edit_reason' );
+		$topic_edit_reason = wp_unslash( $topic_edit_reason );
 
 	// No data
 	} else {

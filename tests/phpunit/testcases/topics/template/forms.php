@@ -183,6 +183,28 @@ class BBP_Tests_Topics_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_form_topic_title
+	 * @covers ::bbp_get_form_topic_content
+	 * @covers ::bbp_get_form_topic_tags
+	 * @covers ::bbp_get_form_topic_edit_reason
+	 * @ticket 3794
+	 */
+	public function test_topic_form_text_fields_ignore_array_post_values() {
+		$values = array(
+			'bbp_topic_title'       => array( 'Invalid' ),
+			'bbp_topic_content'     => array( 'Invalid' ),
+			'bbp_topic_tags'        => array( 'Invalid' ),
+			'bbp_topic_edit_reason' => array( 'Invalid' ),
+		);
+		$this->with_topic_post( 'bbp-new-topic', $values, function() {
+			$this->assertSame( '', bbp_get_form_topic_title() );
+			$this->assertSame( '', bbp_get_form_topic_content() );
+			$this->assertSame( '', bbp_get_form_topic_tags() );
+			$this->assertSame( '', bbp_get_form_topic_edit_reason() );
+		} );
+	}
+
+	/**
 	 * @covers ::bbp_form_topic_content
 	 * @covers ::bbp_get_form_topic_content
 	 */
@@ -261,6 +283,21 @@ class BBP_Tests_Topics_Template_Forms extends BBP_UnitTestCase {
 			$this->assertSame( 'alpha, beta', bbp_get_form_topic_tags() );
 			$this->expectOutputString( 'alpha, beta' );
 			bbp_form_topic_tags();
+		} );
+	}
+
+	/**
+	 * @covers ::bbp_get_form_topic_tags
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_form_topic_tags_ignores_malformed_preserved_terms() {
+		$topic_id = $this->factory->topic->create( array( 'post_status' => bbp_get_spam_status_id() ) );
+		$this->with_topic_edit( $topic_id, function() use ( $topic_id ) {
+			update_post_meta( $topic_id, '_bbp_spam_topic_tags', 'Invalid' );
+			$this->assertSame( '', bbp_get_form_topic_tags() );
+
+			update_post_meta( $topic_id, '_bbp_spam_topic_tags', array( 'first', array( 'Invalid' ), 'second' ) );
+			$this->assertSame( 'first, second', bbp_get_form_topic_tags() );
 		} );
 	}
 

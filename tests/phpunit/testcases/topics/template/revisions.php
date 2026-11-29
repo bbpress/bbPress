@@ -135,6 +135,34 @@ class BBP_Tests_Topics_Template_Revisions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_topic_raw_revision_log
+	 * @covers ::bbp_get_topic_revisions
+	 * @covers ::bbp_get_topic_revision_log
+	 * @ticket 3794
+	 */
+	public function test_topic_revision_log_ignores_malformed_entries() {
+		$topic_id    = $this->factory->topic->create();
+		$revision_id = $this->create_topic_revision( $topic_id );
+		update_post_meta( $topic_id, '_bbp_revision_log', 'Invalid' );
+		$this->assertSame( array(), bbp_get_topic_raw_revision_log( $topic_id ) );
+
+		update_post_meta( $topic_id, '_bbp_revision_log', array( $revision_id => array( 'author' => array( 1 ), 'reason' => array( 'Invalid' ) ) ) );
+		$filter = static function( $revisions ) {
+			$revisions['invalid'] = 'Invalid';
+			return $revisions;
+		};
+		add_filter( 'bbp_get_topic_revisions', $filter );
+		try {
+			$this->assertArrayHasKey( 'invalid', bbp_get_topic_revisions( $topic_id ) );
+			$log = bbp_get_topic_revision_log( $topic_id );
+			$this->assertStringContainsString( 'item-' . $revision_id, $log );
+			$this->assertStringNotContainsString( 'Array', $log );
+		} finally {
+			remove_filter( 'bbp_get_topic_revisions', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_topic_revisions
 	 */
 	public function test_bbp_get_topic_revisions() {

@@ -2971,7 +2971,8 @@ function bbp_get_form_forum_title() {
 
 	// Get _POST data
 	if ( bbp_is_forum_form_post_request() && isset( $_POST['bbp_forum_title'] ) ) {
-		$forum_title = wp_unslash( $_POST['bbp_forum_title'] );
+		$forum_title = bbp_get_string_arg( $_POST, 'bbp_forum_title' );
+		$forum_title = wp_unslash( $forum_title );
 
 	// Get edit data
 	} elseif ( bbp_is_forum_edit() ) {
@@ -3014,7 +3015,8 @@ function bbp_get_form_forum_content() {
 
 	// Get _POST data
 	if ( bbp_is_forum_form_post_request() && isset( $_POST['bbp_forum_content'] ) ) {
-		$forum_content = wp_unslash( $_POST['bbp_forum_content'] );
+		$forum_content = bbp_get_string_arg( $_POST, 'bbp_forum_content' );
+		$forum_content = wp_unslash( $forum_content );
 
 	// Get edit data
 	} elseif ( bbp_is_forum_edit() ) {
@@ -3060,7 +3062,8 @@ function bbp_get_form_forum_moderators() {
 
 	// Get _POST data
 	if ( bbp_is_forum_form_post_request() && isset( $_POST['bbp_moderators'] ) ) {
-		$forum_mods = wp_unslash( $_POST['bbp_moderators'] );
+		$forum_mods = bbp_get_string_arg( $_POST, 'bbp_moderators' );
+		$forum_mods = wp_unslash( $forum_mods );
 
 	// Get edit data
 	} elseif ( bbp_is_single_forum() || bbp_is_forum_edit() ) {

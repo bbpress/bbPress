@@ -122,6 +122,25 @@ class BBP_Tests_Replies_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_form_reply_content
+	 * @covers ::bbp_get_form_reply_edit_reason
+	 * @covers ::bbp_get_form_reply_to
+	 * @ticket 3794
+	 */
+	public function test_reply_form_text_fields_ignore_array_post_values() {
+		$values = array(
+			'bbp_reply_content'     => array( 'Invalid' ),
+			'bbp_reply_edit_reason' => array( 'Invalid' ),
+			'bbp_reply_to'          => array( 1 ),
+		);
+		$this->with_reply_post( 'bbp-new-reply', $values, function() {
+			$this->assertSame( '', bbp_get_form_reply_content() );
+			$this->assertSame( '', bbp_get_form_reply_edit_reason() );
+			$this->assertSame( 0, bbp_get_form_reply_to() );
+		} );
+	}
+
+	/**
 	 * @covers ::bbp_current_user_can_access_create_reply_form
 	 * @covers ::bbp_get_form_reply_content
 	 */

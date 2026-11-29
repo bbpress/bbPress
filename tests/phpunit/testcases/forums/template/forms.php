@@ -126,6 +126,25 @@ class BBP_Tests_Forums_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_form_forum_title
+	 * @covers ::bbp_get_form_forum_content
+	 * @covers ::bbp_get_form_forum_moderators
+	 * @ticket 3794
+	 */
+	public function test_forum_form_text_fields_ignore_array_post_values() {
+		$values = array(
+			'bbp_forum_title'   => array( 'Invalid' ),
+			'bbp_forum_content' => array( 'Invalid' ),
+			'bbp_moderators'    => array( 'Invalid' ),
+		);
+		$this->with_forum_post( 'bbp-new-forum', $values, function() {
+			$this->assertSame( '', bbp_get_form_forum_title() );
+			$this->assertSame( '', bbp_get_form_forum_content() );
+			$this->assertSame( '', bbp_get_form_forum_moderators() );
+		} );
+	}
+
+	/**
 	 * @covers ::bbp_form_forum_parent
 	 * @covers ::bbp_get_form_forum_parent
 	 */
