@@ -293,6 +293,26 @@ class BBP_Tests_Admin_Tools extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket BBP3794
+	 * @covers ::bbp_admin_reset_query_result
+	 */
+	public function test_bbp_admin_reset_query_result_skips_non_string_query() {
+		require_once BBP_PLUGIN_DIR . 'includes/admin/tools/reset.php';
+
+		$result = bbp_admin_reset_query_result(
+			array(
+				'query'     => array( 'SELECT 1' ),
+				'message'   => 'Reset: %s',
+				'responses' => array( 'skipped' => array( 'invalid' ) ),
+			)
+		);
+		$this->assertSame( array( 'message' => 'Reset: Skipped.', 'success' => true ), $result );
+
+		$result = bbp_admin_reset_query_result( array( 'message' => array( 'invalid' ) ) );
+		$this->assertSame( array( 'message' => 'Resetting&hellip;', 'success' => true ), $result );
+	}
+
+	/**
 	 * @covers ::bbp_admin_reset_database
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled

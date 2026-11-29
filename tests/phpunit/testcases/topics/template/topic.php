@@ -43,6 +43,16 @@ class BBP_Tests_Topics_Template_Topic extends BBP_UnitTestCase {
 
 		$topic_id = bbp_get_topic_id( $t );
 		$this->assertSame( $t, $topic_id );
+
+		$previous_query       = bbpress()->topic_query;
+		bbpress()->topic_query = (object) array( 'in_the_loop' => true, 'post' => get_post( $t ) );
+		try {
+			$this->assertSame( $t, bbp_get_topic_id() );
+			$this->assertSame( 0, bbp_get_topic_id( array( $t ) ) );
+			$this->assertNull( bbp_get_topic( array() ) );
+		} finally {
+			bbpress()->topic_query = $previous_query;
+		}
 	}
 
 	/**
@@ -56,6 +66,9 @@ class BBP_Tests_Topics_Template_Topic extends BBP_UnitTestCase {
 		$this->assertSame( $topic_id, bbp_get_topic( get_post( $topic_id ) )->ID );
 		$this->assertSame( $topic_id, bbp_get_topic( $topic_id, ARRAY_A )['ID'] );
 		$this->assertNull( bbp_get_topic( $forum_id ) );
+		$this->assertNull( bbp_get_topic( array( $topic_id ) ) );
+		$this->assertNull( bbp_get_topic( array() ) );
+		$this->assertNull( bbp_get_topic( 'not-a-topic-id' ) );
 	}
 
 	/**

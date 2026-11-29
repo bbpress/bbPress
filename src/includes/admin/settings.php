@@ -1043,7 +1043,9 @@ function bbp_admin_setting_callback_user_block_actions() {
 
 	foreach ( $actions as $action_id => $details ) {
 		if ( bbp_admin_is_user_block_action_visible( $details ) ) {
-			$visible[ $action_id ] = $details;
+			$details['name']        = bbp_get_string_arg( $details, 'name' );
+			$details['description'] = bbp_get_string_arg( $details, 'description' );
+			$visible[ $action_id ]  = $details;
 		}
 	}
 
@@ -1151,6 +1153,11 @@ function bbp_admin_setting_callback_throttle() {
  */
 function bbp_admin_setting_callback_moderation_links() {
 	$limit         = get_option( '_bbp_moderation_links', false );
+	if ( ( false === $limit ) || ! is_scalar( $limit ) ) {
+		$limit = '';
+	} else {
+		$limit = bbp_parse_int( $limit );
+	}
 	$default_limit = bbp_parse_int( get_option( 'comment_max_links', 0 ) );
 	$placeholder   = 0 < $default_limit ? $default_limit : '';
 
@@ -1159,7 +1166,7 @@ function bbp_admin_setting_callback_moderation_links() {
 
 	</label>
 	<label for="_bbp_moderation_links">
-		<input name="_bbp_moderation_links" id="_bbp_moderation_links" type="number" min="1" step="1" value="<?php echo false === $limit ? '' : esc_attr( $limit ); ?>" placeholder="<?php echo esc_attr( $placeholder ); ?>" class="small-text"<?php bbp_maybe_admin_setting_disabled( '_bbp_moderation_links' ); ?> />
+		<input name="_bbp_moderation_links" id="_bbp_moderation_links" type="number" min="1" step="1" value="<?php echo esc_attr( $limit ); ?>" placeholder="<?php echo esc_attr( $placeholder ); ?>" class="small-text"<?php bbp_maybe_admin_setting_disabled( '_bbp_moderation_links' ); ?> />
 
 	<?php $input = ob_get_clean(); ?>
 
@@ -2868,12 +2875,10 @@ function bbp_get_form_option( $option, $default = '', $is_slug = false ) {
 
 	// Slug?
 	if ( true === $is_slug ) {
-		$value = esc_attr( apply_filters( 'editable_slug', $value ) );
-
-	// Not a slug
-	} else {
-		$value = esc_attr( $value );
+		$value = apply_filters( 'editable_slug', $value );
 	}
+	$value = is_scalar( $value ) ? (string) $value : '';
+	$value = esc_attr( $value );
 
 	// Fallback to default, unless numeric (allow zero)
 	if ( empty( $value ) && ! is_numeric( $value ) ) {

@@ -520,6 +520,31 @@ class BBP_Tests_Admin_Metaboxes extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket BBP3794
+	 * @covers ::bbp_author_metabox
+	 */
+	public function test_author_metabox_ignores_non_scalar_metadata() {
+		$topic_id = $this->factory->topic->create( array( 'post_author' => 0 ) );
+		$filter   = function( $value, $post_id, $meta_key ) use ( $topic_id ) {
+			if ( $topic_id === $post_id && in_array( $meta_key, array( '_bbp_anonymous_name', '_bbp_anonymous_email', '_bbp_anonymous_website', '_bbp_author_ip' ), true ) ) {
+				return array( array( 'invalid' ) );
+			}
+			return $value;
+		};
+		add_filter( 'get_post_metadata', $filter, 10, 3 );
+
+		try {
+			$output = $this->capture_metabox( 'bbp_author_metabox', get_post( $topic_id ) );
+			$this->assertStringContainsString( 'id="bbp_anonymous_name" name="bbp_anonymous_name" value=""', $output );
+			$this->assertStringContainsString( 'id="bbp_anonymous_email" name="bbp_anonymous_email" value=""', $output );
+			$this->assertStringContainsString( 'id="bbp_anonymous_website" name="bbp_anonymous_website" value=""', $output );
+			$this->assertStringContainsString( 'id="bbp_author_ip_address" name="bbp_author_ip_address" value=""', $output );
+		} finally {
+			remove_filter( 'get_post_metadata', $filter, 10 );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_moderator_assignment_metabox
 	 */
 	public function test_moderator_assignment_metabox_outputs_assigned_nicenames() {

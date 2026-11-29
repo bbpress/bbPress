@@ -501,6 +501,14 @@ class BBP_Tests_Admin_Forums extends BBP_UnitTestCase {
 			$this->assertStringContainsString( 'not found', $error->getMessage() );
 		}
 
+		$_GET['forum_id'] = array( 'invalid' );
+		try {
+			$admin->toggle_forum();
+			$this->fail( 'A malformed forum ID should be rejected.' );
+		} catch ( WPDieException $error ) {
+			$this->assertStringContainsString( 'not found', $error->getMessage() );
+		}
+
 		$forum_id       = $this->factory->forum->create();
 		$_GET['forum_id'] = $forum_id;
 		$this->set_current_user( $this->factory->user->create( array( 'role' => 'subscriber' ) ) );

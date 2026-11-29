@@ -582,7 +582,11 @@ class BBP_Replies_Admin {
 			return $data;
 		}
 
-		$reply = bbp_get_reply( $postarr['ID'] );
+		$reply_id = bbp_parse_int( $postarr['ID'] );
+		if ( $reply_id <= 0 ) {
+			return $data;
+		}
+		$reply = bbp_get_reply( $reply_id );
 		if ( empty( $reply ) || bbp_parse_int( $reply->post_parent ) === bbp_parse_int( $data['post_parent'] ) ) {
 			return $data;
 		}
@@ -653,10 +657,11 @@ class BBP_Replies_Admin {
 		}
 
 		// Get reply and die if empty
-		$reply_id = bbp_get_reply_id( $_GET['reply_id'] );
-		if ( ! bbp_get_reply( $reply_id ) ) {
+		$reply = bbp_get_reply( $_GET['reply_id'] );
+		if ( ! $reply ) {
 			wp_die( esc_html__( 'The reply was not found.', 'bbpress' ) );
 		}
+		$reply_id = $reply->ID;
 
 		// What is the user doing here?
 		if ( ! current_user_can( 'moderate', $reply_id ) ) {
@@ -762,15 +767,11 @@ class BBP_Replies_Admin {
 		}
 
 		// Bail if no reply_id or notice
-		$reply_id = bbp_get_reply_id( $_GET['reply_id'] );
-		if ( empty( $reply_id ) ) {
+		$reply = bbp_get_reply( $_GET['reply_id'] );
+		if ( ! $reply ) {
 			return;
 		}
-
-		// Bail if reply is missing
-		if ( ! bbp_get_reply( $reply_id ) ) {
-			return;
-		}
+		$reply_id = $reply->ID;
 
 		// Use the title in the responses
 		$reply_title = bbp_get_reply_title( $reply_id );

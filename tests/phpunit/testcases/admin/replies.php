@@ -393,6 +393,14 @@ class BBP_Tests_Admin_Replies extends BBP_UnitTestCase {
 			$this->assertStringContainsString( 'not found', $error->getMessage() );
 		}
 
+		$_GET['reply_id'] = array( 'invalid' );
+		try {
+			$admin->toggle_reply();
+			$this->fail( 'A malformed reply ID should be rejected.' );
+		} catch ( WPDieException $error ) {
+			$this->assertStringContainsString( 'not found', $error->getMessage() );
+		}
+
 		$user_id = $this->factory->user->create();
 		bbp_set_user_role( $user_id, bbp_get_participant_role() );
 		$this->set_current_user( $user_id );

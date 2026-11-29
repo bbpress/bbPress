@@ -122,7 +122,8 @@ function bbp_register_repair_tool( $args = array() ) {
 	}
 
 	// Bail if missing required values
-	if ( empty( $r['id'] ) || empty( $r['priority'] ) || empty( $r['title'] ) || empty( $normalized_callbacks['run'] ) ) {
+	$tool_id = bbp_get_string_arg( $r, 'id' );
+	if ( ( '' === $tool_id ) || empty( $r['priority'] ) || empty( $r['title'] ) || empty( $normalized_callbacks['run'] ) ) {
 		return;
 	}
 
@@ -148,7 +149,7 @@ function bbp_register_repair_tool( $args = array() ) {
 	$tool['_registered_callback'] = $normalized_callbacks['run'];
 
 	// Add tool to the registered tools array
-	bbp_admin()->tools[ $r['id'] ] = $tool;
+	bbp_admin()->tools[ $tool_id ] = $tool;
 }
 
 /**

@@ -286,7 +286,7 @@ function bbp_forum_id( $forum_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2464)
  *
- * @param int|float|string|false $forum_id Optional. Forum ID, or false to use the current forum.
+ * @param mixed $forum_id Optional. Forum ID. Zero, false, null, or an empty string uses the current forum.
  * @return int The forum id.
  */
 function bbp_get_forum_id( $forum_id = 0 ) {
@@ -295,7 +295,11 @@ function bbp_get_forum_id( $forum_id = 0 ) {
 
 	// Easy empty checking
 	if ( ! empty( $forum_id ) && is_numeric( $forum_id ) ) {
-		$bbp_forum_id = $forum_id;
+		$bbp_forum_id = bbp_parse_int( $forum_id );
+
+	// Invalid explicit IDs cannot use the current forum
+	} elseif ( ! empty( $forum_id ) || is_array( $forum_id ) ) {
+		$bbp_forum_id = 0;
 
 	// Currently inside a forum loop
 	} elseif ( ! empty( $bbp->forum_query->in_the_loop ) && isset( $bbp->forum_query->post->ID ) ) {
@@ -327,8 +331,8 @@ function bbp_get_forum_id( $forum_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2464)
 	 *
-	 * @param int $bbp_forum_id The forum id.
-	 * @param int|float|string|false $forum_id Forum ID, or false to use the current forum.
+	 * @param int   $bbp_forum_id The forum id.
+	 * @param mixed $forum_id Forum ID. Zero, false, null, or an empty string uses the current forum.
 	 */
 	return (int) apply_filters( 'bbp_get_forum_id', (int) $bbp_forum_id, $forum_id );
 }
@@ -338,7 +342,7 @@ function bbp_get_forum_id( $forum_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2787)
  *
- * @param int|object $forum forum id or forum object.
+ * @param mixed      $forum Forum ID or post object. Invalid values return null.
  * @param string     $output Optional. OBJECT, ARRAY_A, or ARRAY_N. Default = OBJECT.
  * @param string     $filter Optional Sanitation filter. See {@link sanitize_post()}.
  *
@@ -347,9 +351,22 @@ function bbp_get_forum_id( $forum_id = 0 ) {
  */
 function bbp_get_forum( $forum, $output = OBJECT, $filter = 'raw' ) {
 
+	// An array cannot identify one forum
+	if ( is_array( $forum ) ) {
+		return null;
+	}
+
 	// Maybe get ID from empty or int
 	if ( empty( $forum ) || is_numeric( $forum ) ) {
 		$forum = bbp_get_forum_id( $forum );
+	}
+
+	// Bail if the ID cannot identify a post
+	if ( ! is_object( $forum ) ) {
+		$forum = bbp_parse_int( $forum );
+		if ( $forum <= 0 ) {
+			return null;
+		}
 	}
 
 	// Bail if no post object

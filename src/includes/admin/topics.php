@@ -694,7 +694,11 @@ class BBP_Topics_Admin {
 			return $data;
 		}
 
-		$topic = bbp_get_topic( $postarr['ID'] );
+		$topic_id = bbp_parse_int( $postarr['ID'] );
+		if ( $topic_id <= 0 ) {
+			return $data;
+		}
+		$topic = bbp_get_topic( $topic_id );
 		if ( empty( $topic ) || bbp_parse_int( $topic->post_parent ) === bbp_parse_int( $data['post_parent'] ) ) {
 			return $data;
 		}
@@ -770,10 +774,11 @@ class BBP_Topics_Admin {
 		}
 
 		// Bail if topic is missing
-		$topic_id = bbp_get_topic_id( $_GET['topic_id'] );
-		if ( ! bbp_get_topic( $topic_id ) ) {
+		$topic = bbp_get_topic( $_GET['topic_id'] );
+		if ( ! $topic ) {
 			wp_die( esc_html__( 'The topic was not found.', 'bbpress' ) );
 		}
+		$topic_id = $topic->ID;
 
 		// What is the user doing here?
 		if ( ! current_user_can( 'moderate', $topic_id ) ) {
@@ -916,15 +921,11 @@ class BBP_Topics_Admin {
 		}
 
 		// Bail if no topic_id or notice
-		$topic_id = bbp_get_topic_id( $_GET['topic_id'] );
-		if ( empty( $topic_id ) ) {
+		$topic = bbp_get_topic( $_GET['topic_id'] );
+		if ( ! $topic ) {
 			return;
 		}
-
-		// Bail if topic is missing
-		if ( ! bbp_get_topic( $topic_id ) ) {
-			return;
-		}
+		$topic_id = $topic->ID;
 
 		// Use the title in the responses
 		$topic_title = bbp_get_topic_title( $topic_id );

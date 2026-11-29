@@ -662,7 +662,7 @@ function bbp_topic_id( $topic_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2485)
  *
- * @param int|float|string|false $topic_id Optional. Topic ID, or false to use the current topic.
+ * @param mixed $topic_id Optional. Topic ID. Zero, false, null, or an empty string uses the current topic.
  * @return int The topic id.
  */
 function bbp_get_topic_id( $topic_id = 0 ) {
@@ -671,7 +671,11 @@ function bbp_get_topic_id( $topic_id = 0 ) {
 
 	// Easy empty checking
 	if ( ! empty( $topic_id ) && is_numeric( $topic_id ) ) {
-		$bbp_topic_id = $topic_id;
+		$bbp_topic_id = bbp_parse_int( $topic_id );
+
+	// Invalid explicit IDs cannot use the current topic
+	} elseif ( ! empty( $topic_id ) || is_array( $topic_id ) ) {
+		$bbp_topic_id = 0;
 
 	// Currently inside a topic loop
 	} elseif ( ! empty( $bbp->topic_query->in_the_loop ) && isset( $bbp->topic_query->post->ID ) ) {
@@ -703,8 +707,8 @@ function bbp_get_topic_id( $topic_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2485)
 	 *
-	 * @param int $bbp_topic_id The topic id.
-	 * @param int|float|string|false $topic_id Topic ID, or false to use the current topic.
+	 * @param int   $bbp_topic_id The topic id.
+	 * @param mixed $topic_id Topic ID. Zero, false, null, or an empty string uses the current topic.
 	 */
 	return (int) apply_filters( 'bbp_get_topic_id', (int) $bbp_topic_id, $topic_id );
 }
@@ -714,7 +718,7 @@ function bbp_get_topic_id( $topic_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2787)
  *
- * @param int|WP_Post $topic Topic ID or post object.
+ * @param mixed       $topic Topic ID or post object. Invalid values return null.
  * @param string      $output Output type. Defaults to OBJECT.
  * @param string      $filter Post filter. Defaults to raw.
  * @return WP_Post|array<array-key, mixed>|null Topic in the requested format, or null if unavailable.
@@ -722,9 +726,22 @@ function bbp_get_topic_id( $topic_id = 0 ) {
  */
 function bbp_get_topic( $topic, $output = OBJECT, $filter = 'raw' ) {
 
+	// An array cannot identify one topic
+	if ( is_array( $topic ) ) {
+		return null;
+	}
+
 	// Maybe get ID from empty or int
 	if ( empty( $topic ) || is_numeric( $topic ) ) {
 		$topic = bbp_get_topic_id( $topic );
+	}
+
+	// Bail if the ID cannot identify a post
+	if ( ! is_object( $topic ) ) {
+		$topic = bbp_parse_int( $topic );
+		if ( $topic <= 0 ) {
+			return null;
+		}
 	}
 
 	// Bail if no post object

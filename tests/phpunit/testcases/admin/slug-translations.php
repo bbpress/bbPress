@@ -104,6 +104,24 @@ class BBP_Tests_Admin_Slug_Translations extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket BBP3794
+	 * @covers ::bbp_admin_slug_translation_preview
+	 */
+	public function test_preview_keeps_non_scalar_slug_options_out_of_markup() {
+		$filter = function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'pre_option__bbp_root_slug', $filter );
+
+		try {
+			$preview = bbp_admin_slug_translation_preview( array() );
+			$this->assertSame( array( 'current' => '', 'new' => '' ), $preview['_bbp_root_slug'] );
+		} finally {
+			remove_filter( 'pre_option__bbp_root_slug', $filter );
+		}
+	}
+
+	/**
 	 * @ticket BBP2976
 	 * @covers ::bbp_admin_slug_translation_state
 	 */

@@ -104,13 +104,14 @@ function bbp_admin_slug_translation_suggestions( $applied = array() ) {
  * @since 2.7.0 bbPress (r8405)
  *
  * @param array<string, array{current: mixed, new: string}> $suggestions Eligible slug changes.
- * @return array<string, array{current: mixed, new: mixed}> Current and resulting slugs keyed by option name.
+ * @return array<string, array{current: string, new: string}> Current and resulting slugs keyed by option name.
  */
 function bbp_admin_slug_translation_preview( $suggestions ) {
 	$preview = array();
 
 	foreach ( bbp_admin_slug_translation_strings() as $option => $strings ) {
-		$current = get_option( $option, $strings[0] );
+		$value   = get_option( $option, $strings[0] );
+		$current = is_scalar( $value ) ? (string) $value : '';
 		$preview[ $option ] = array(
 			'current' => $current,
 			'new'     => isset( $suggestions[ $option ] ) ? $suggestions[ $option ]['new'] : $current,
@@ -366,7 +367,7 @@ function bbp_admin_slug_translation_panel() {
 	foreach ( bbp_admin_get_settings_fields() as $section ) {
 		foreach ( $section as $option => $field ) {
 			if ( isset( $field['title'] ) ) {
-				$labels[ $option ] = $field['title'];
+				$labels[ $option ] = bbp_get_string_arg( $field, 'title' );
 			}
 		}
 	}
@@ -493,6 +494,9 @@ function bbp_admin_slug_translation_handler() {
 		}
 		if ( ! bbp_admin_apply_slug_translations( $suggestions ) ) {
 			wp_die( esc_html__( 'The suggested slugs could not be saved. Review the current settings before trying again.', 'bbpress' ) );
+		}
+		if ( ! isset( $state['applied'] ) || ! is_array( $state['applied'] ) ) {
+			$state['applied'] = array();
 		}
 		foreach ( $suggestions as $option => $values ) {
 			$state['applied'][ $option ] = $values['new'];

@@ -32,6 +32,29 @@ class BBP_Tests_Replies_Template_Reply extends BBP_UnitTestCase {
 
 		$reply_id = bbp_get_reply_id( $r );
 		$this->assertSame( $r, $reply_id );
+
+		$filtered_id = null;
+		$filter      = function( $id ) use ( &$filtered_id ) {
+			$filtered_id = $id;
+			return $id;
+		};
+		add_filter( 'bbp_get_reply_id', $filter );
+		try {
+			$this->assertSame( $r, bbp_get_reply_id( (string) $r ) );
+			$this->assertSame( (string) $r, $filtered_id );
+		} finally {
+			remove_filter( 'bbp_get_reply_id', $filter );
+		}
+
+		$previous_query       = bbpress()->reply_query;
+		bbpress()->reply_query = (object) array( 'in_the_loop' => true, 'post' => get_post( $r ) );
+		try {
+			$this->assertSame( $r, bbp_get_reply_id() );
+			$this->assertSame( 0, bbp_get_reply_id( array( $r ) ) );
+			$this->assertNull( bbp_get_reply( array() ) );
+		} finally {
+			bbpress()->reply_query = $previous_query;
+		}
 	}
 
 	/**
@@ -47,6 +70,9 @@ class BBP_Tests_Replies_Template_Reply extends BBP_UnitTestCase {
 		$this->assertSame( $reply_id, bbp_get_reply( $reply_id, ARRAY_A )['ID'] );
 		$this->assertTrue( in_array( $reply_id, bbp_get_reply( $reply_id, ARRAY_N ), true ) );
 		$this->assertNull( bbp_get_reply( $forum_id ) );
+		$this->assertNull( bbp_get_reply( array( $reply_id ) ) );
+		$this->assertNull( bbp_get_reply( array() ) );
+		$this->assertNull( bbp_get_reply( 'not-a-reply-id' ) );
 	}
 
 	/**

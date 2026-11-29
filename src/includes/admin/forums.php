@@ -435,10 +435,11 @@ class BBP_Forums_Admin {
 		}
 
 		// Bail if forum is missing
-		$forum_id = bbp_get_forum_id( $_GET['forum_id'] );
-		if ( ! bbp_get_forum( $forum_id ) ) {
+		$forum = bbp_get_forum( $_GET['forum_id'] );
+		if ( ! $forum ) {
 			wp_die( esc_html__( 'The forum was not found.', 'bbpress' ) );
 		}
+		$forum_id = $forum->ID;
 
 		// What is the user doing here?
 		if ( ! current_user_can( 'manage_forum_attributes', $forum_id ) ) {
@@ -531,15 +532,11 @@ class BBP_Forums_Admin {
 		}
 
 		// Bail if no forum_id or notice
-		$forum_id = bbp_get_forum_id( $_GET['forum_id'] );
-		if ( empty( $forum_id ) ) {
+		$forum = bbp_get_forum( $_GET['forum_id'] );
+		if ( ! $forum ) {
 			return;
 		}
-
-		// Bail if forum is missing
-		if ( ! bbp_get_forum( $forum_id ) ) {
-			return;
-		}
+		$forum_id = $forum->ID;
 
 		// Use the title in the responses
 		$forum_title = bbp_get_forum_title( $forum_id );

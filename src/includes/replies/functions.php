@@ -3312,8 +3312,8 @@ function bbp_list_replies( $args = array() ) {
  *
  * @since 2.6.0 bbPress (r5378)
  *
- * @param int|float|string $reply_to Parent reply ID to validate.
- * @param int $reply_id Current reply ID.
+ * @param mixed $reply_to Parent reply ID to validate.
+ * @param int   $reply_id Current reply ID.
  *
  * @return int Validated parent reply ID.
  */

@@ -426,6 +426,35 @@ class BBP_Tests_Admin_Settings extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket BBP3794
+	 * @covers ::bbp_get_form_option
+	 */
+	public function test_form_option_falls_back_after_non_scalar_values() {
+		$this->set_option( '_bbp_test_option', 'original' );
+		$option_filter = function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'pre_option__bbp_test_option', $option_filter );
+
+		try {
+			$this->assertSame( 'fallback', bbp_get_form_option( '_bbp_test_option', 'fallback' ) );
+		} finally {
+			remove_filter( 'pre_option__bbp_test_option', $option_filter );
+		}
+
+		$slug_filter = function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'editable_slug', $slug_filter );
+
+		try {
+			$this->assertSame( 'fallback', bbp_get_form_option( '_bbp_test_option', 'fallback', true ) );
+		} finally {
+			remove_filter( 'editable_slug', $slug_filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_form_slug_conflict_check
 	 */
 	public function test_slug_conflict_check_reports_other_matching_slugs() {

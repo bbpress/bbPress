@@ -143,11 +143,15 @@ function bbp_admin_reset_query_result( $args = array() ) {
 
 	// Parse arguments
 	$r = bbp_parse_args( $args, $defaults, 'admin_reset_query_feedback' );
+	$query         = isset( $r['query'] ) && is_string( $r['query'] ) ? $r['query'] : '';
+	$message_value = $r['message'];
+	$message       = is_scalar( $message_value ) ? (string) $message_value : $defaults['message'];
+	$responses     = isset( $r['responses'] ) && is_array( $r['responses'] ) ? $r['responses'] : array();
 
 	// Success/Failure based on query error
-	if ( ! empty( $r['query'] ) ) {
-		$query   = bbp_db()->query( $r['query'] );
-		$success = ( false !== $query ) && ! is_wp_error( $query );
+	if ( ! empty( $query ) ) {
+		$result  = bbp_db()->query( $query );
+		$success = ( false !== $result ) && ! is_wp_error( $result );
 		$status  = $success ? 'success' : 'failure';
 
 	// Skip if empty
@@ -157,8 +161,10 @@ function bbp_admin_reset_query_result( $args = array() ) {
 	}
 
 	// Return feedback
+	$response_value = isset( $responses[ $status ] ) ? $responses[ $status ] : null;
+	$response       = is_scalar( $response_value ) ? (string) $response_value : $defaults['responses'][ $status ];
 	return array(
-		'message' => sprintf( $r['message'], $r['responses'][ $status ] ),
+		'message' => sprintf( $message, $response ),
 		'success' => $success
 	);
 }

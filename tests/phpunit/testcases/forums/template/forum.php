@@ -30,6 +30,16 @@ class BBP_Tests_Forums_Template_Forum extends BBP_UnitTestCase {
 
 		$forum_id = bbp_get_forum_id( $f );
 		$this->assertSame( $f, $forum_id );
+
+		$previous_query       = bbpress()->forum_query;
+		bbpress()->forum_query = (object) array( 'in_the_loop' => true, 'post' => get_post( $f ) );
+		try {
+			$this->assertSame( $f, bbp_get_forum_id() );
+			$this->assertSame( 0, bbp_get_forum_id( array( $f ) ) );
+			$this->assertNull( bbp_get_forum( array() ) );
+		} finally {
+			bbpress()->forum_query = $previous_query;
+		}
 	}
 
 	/**
@@ -47,6 +57,9 @@ class BBP_Tests_Forums_Template_Forum extends BBP_UnitTestCase {
 		$this->assertSame( array_values( get_object_vars( $forum ) ), bbp_get_forum( $forum_id, ARRAY_N ) );
 		$this->assertNull( bbp_get_forum( $topic_id ) );
 		$this->assertNull( bbp_get_forum( 999999 ) );
+		$this->assertNull( bbp_get_forum( array( $forum_id ) ) );
+		$this->assertNull( bbp_get_forum( array() ) );
+		$this->assertNull( bbp_get_forum( 'not-a-forum-id' ) );
 	}
 
 	/**

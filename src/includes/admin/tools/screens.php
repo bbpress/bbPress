@@ -33,9 +33,13 @@ function bbp_admin_tools_repair_upgrade_page( $type = 'repair' ) {
 		: 'priority';
 
 	// Order
-	$order = ! empty( $_GET['order'] ) && in_array( strtolower( $_GET['order'] ), array( 'asc', 'desc' ), true )
-		? strtolower( $_GET['order'] )
-		: 'asc';
+	$order = 'asc';
+	if ( isset( $_GET['order'] ) && is_string( $_GET['order'] ) ) {
+		$requested_order = strtolower( $_GET['order'] );
+		if ( in_array( $requested_order, array( 'asc', 'desc' ), true ) ) {
+			$order = $requested_order;
+		}
+	}
 
 	// New order
 	$new_order = ( 'desc' === $order )
@@ -156,8 +160,15 @@ function bbp_admin_tools_repair_upgrade_page( $type = 'repair' ) {
 
 						<?php foreach ( $tools as $item ) :
 
-							$item_html_id = str_replace( '_', '-', $item['id'] );
+							$item_id      = bbp_get_string_arg( $item, 'id' );
+							if ( '' === $item_id ) {
+								continue;
+							}
+							$item['id']   = $item_id;
+							$item_html_id = str_replace( '_', '-', $item_id );
 							$select_id    = 'cb-select-' . $item_html_id;
+							$title        = bbp_get_string_arg( $item, 'title' );
+							$description  = bbp_get_string_arg( $item, 'description' );
 
 							?>
 
@@ -168,23 +179,23 @@ function bbp_admin_tools_repair_upgrade_page( $type = 'repair' ) {
 										printf(
 											/* translators: %s: Repair or upgrade tool title */
 											esc_html__( 'Select %s', 'bbpress' ),
-											esc_html( $item['title'] )
+											esc_html( $title )
 										);
 										?>
 									</label>
-									<input type="checkbox" name="checked[]" value="<?php echo esc_attr( $item['id'] ); ?>" id="<?php echo esc_attr( $select_id ); ?>">
+									<input type="checkbox" name="checked[]" value="<?php echo esc_attr( $item_id ); ?>" id="<?php echo esc_attr( $select_id ); ?>">
 								</th>
 								<td class="bbp-tool-title column-primary column-description" data-colname="<?php esc_html_e( 'Description', 'bbpress' ); ?>">
 									<strong>
-										<?php echo esc_html( $item['title'] ); ?>
+										<?php echo esc_html( $title ); ?>
 										<?php if ( ! empty( $item['pending'] ) ) : ?>
 											<span class="post-state">&mdash; <?php esc_html_e( 'Pending', 'bbpress' ); ?></span>
 										<?php endif; ?>
 									</strong><?php
 
 										// Optional description
-										if ( ! empty( $item['description'] ) ) :
-											echo '<p class="description">' . esc_html( $item['description'] ) . '</p>';
+										if ( '' !== $description ) :
+											echo '<p class="description">' . esc_html( $description ) . '</p>';
 										endif;
 
 									?><div class="row-actions hide-if-no-js">

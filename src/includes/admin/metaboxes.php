@@ -724,34 +724,45 @@ function bbp_topic_replies_metabox( $topic = false ) {
  * @return void
  */
 function bbp_author_metabox( $post ) {
+	$author_ip = get_post_meta( $post->ID, '_bbp_author_ip', true );
+	$author_ip = is_scalar( $author_ip ) ? (string) $author_ip : '';
 
 	// Show extra bits if topic/reply is anonymous
-	if ( bbp_is_reply_anonymous( $post->ID ) || bbp_is_topic_anonymous( $post->ID ) ) : ?>
+	if ( bbp_is_reply_anonymous( $post->ID ) || bbp_is_topic_anonymous( $post->ID ) ) :
+		$author_name    = get_post_meta( $post->ID, '_bbp_anonymous_name', true );
+		$author_email   = get_post_meta( $post->ID, '_bbp_anonymous_email', true );
+		$author_website = get_post_meta( $post->ID, '_bbp_anonymous_website', true );
+		$author_name    = is_scalar( $author_name ) ? (string) $author_name : '';
+		$author_email   = is_scalar( $author_email ) ? (string) $author_email : '';
+		$author_website = is_scalar( $author_website ) ? (string) $author_website : '';
+		?>
 
 		<p>
 			<strong class="label"><?php esc_html_e( 'Name:', 'bbpress' ); ?></strong>
 			<label class="screen-reader-text" for="bbp_anonymous_name"><?php esc_html_e( 'Name', 'bbpress' ); ?></label>
-			<input type="text" id="bbp_anonymous_name" name="bbp_anonymous_name" value="<?php echo esc_attr( get_post_meta( $post->ID, '_bbp_anonymous_name', true ) ); ?>" />
+			<input type="text" id="bbp_anonymous_name" name="bbp_anonymous_name" value="<?php echo esc_attr( $author_name ); ?>" />
 		</p>
 
 		<p>
 			<strong class="label"><?php esc_html_e( 'Email:', 'bbpress' ); ?></strong>
 			<label class="screen-reader-text" for="bbp_anonymous_email"><?php esc_html_e( 'Email', 'bbpress' ); ?></label>
-			<input type="text" id="bbp_anonymous_email" name="bbp_anonymous_email" value="<?php echo esc_attr( get_post_meta( $post->ID, '_bbp_anonymous_email', true ) ); ?>" />
+			<input type="text" id="bbp_anonymous_email" name="bbp_anonymous_email" value="<?php echo esc_attr( $author_email ); ?>" />
 		</p>
 
 		<p>
 			<strong class="label"><?php esc_html_e( 'Website:', 'bbpress' ); ?></strong>
 			<label class="screen-reader-text" for="bbp_anonymous_website"><?php esc_html_e( 'Website', 'bbpress' ); ?></label>
-			<input type="text" id="bbp_anonymous_website" name="bbp_anonymous_website" value="<?php echo esc_attr( get_post_meta( $post->ID, '_bbp_anonymous_website', true ) ); ?>" />
+			<input type="text" id="bbp_anonymous_website" name="bbp_anonymous_website" value="<?php echo esc_attr( $author_website ); ?>" />
 		</p>
 
-	<?php else : ?>
+	<?php else :
+		$author_id = bbp_parse_int( bbp_get_global_post_field( 'post_author' ) );
+		?>
 
 		<p>
 			<strong class="label"><?php esc_html_e( 'ID:', 'bbpress' ); ?></strong>
 			<label class="screen-reader-text" for="bbp_author_id"><?php esc_html_e( 'ID', 'bbpress' ); ?></label>
-			<input type="text" id="bbp_author_id" name="post_author_override" value="<?php echo esc_attr( bbp_get_global_post_field( 'post_author' ) ); ?>" data-ajax-url="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'bbp_suggest_user' ), admin_url( 'admin-ajax.php', 'relative' ) ), 'bbp_suggest_user_nonce' ) ); ?>" />
+			<input type="text" id="bbp_author_id" name="post_author_override" value="<?php echo esc_attr( $author_id ); ?>" data-ajax-url="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'bbp_suggest_user' ), admin_url( 'admin-ajax.php', 'relative' ) ), 'bbp_suggest_user_nonce' ) ); ?>" />
 		</p>
 
 	<?php endif; ?>
@@ -759,7 +770,7 @@ function bbp_author_metabox( $post ) {
 	<p>
 		<strong class="label"><?php esc_html_e( 'IP:', 'bbpress' ); ?></strong>
 		<label class="screen-reader-text" for="bbp_author_ip_address"><?php esc_html_e( 'IP Address', 'bbpress' ); ?></label>
-		<input type="text" id="bbp_author_ip_address" name="bbp_author_ip_address" value="<?php echo esc_attr( get_post_meta( $post->ID, '_bbp_author_ip', true ) ); ?>" disabled="disabled" />
+		<input type="text" id="bbp_author_ip_address" name="bbp_author_ip_address" value="<?php echo esc_attr( $author_ip ); ?>" disabled="disabled" />
 	</p>
 
 	<?php

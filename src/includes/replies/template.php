@@ -393,7 +393,7 @@ function bbp_reply_id( $reply_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2553)
  *
- * @param int|float|string|false $reply_id Optional. Reply ID, or false to use the current reply.
+ * @param mixed $reply_id Optional. Reply ID. Zero, false, null, or an empty string uses the current reply.
  * @return int The reply id.
  */
 function bbp_get_reply_id( $reply_id = 0 ) {
@@ -403,6 +403,10 @@ function bbp_get_reply_id( $reply_id = 0 ) {
 	// Easy empty checking
 	if ( ! empty( $reply_id ) && is_numeric( $reply_id ) ) {
 		$bbp_reply_id = $reply_id;
+
+	// Invalid explicit IDs cannot use the current reply
+	} elseif ( ! empty( $reply_id ) || is_array( $reply_id ) ) {
+		$bbp_reply_id = 0;
 
 	// Currently inside a replies loop
 	} elseif ( ! empty( $bbp->reply_query->in_the_loop ) && isset( $bbp->reply_query->post->ID ) ) {
@@ -431,7 +435,7 @@ function bbp_get_reply_id( $reply_id = 0 ) {
 	 * @since 2.0.0 bbPress (r2553)
 	 *
 	 * @param int|float|numeric-string $bbp_reply_id Reply ID before normalization to an integer.
-	 * @param int|float|string|false $reply_id Reply ID, or false to use the current reply.
+	 * @param mixed                    $reply_id Reply ID. Zero, false, null, or an empty string uses the current reply.
 	 */
 	return (int) apply_filters( 'bbp_get_reply_id', $bbp_reply_id, $reply_id );
 }
@@ -441,7 +445,7 @@ function bbp_get_reply_id( $reply_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2787)
  *
- * @param int|object $reply reply id or reply object.
+ * @param mixed      $reply Reply ID or post object. Invalid values return null.
  * @param string     $output Optional. OBJECT, ARRAY_A, or ARRAY_N. Default = OBJECT.
  * @param string     $filter Optional Sanitation filter. See {@link sanitize_post()}.
  * @return WP_Post|array<array-key, mixed>|null Reply in the requested format, or null if unavailable.
@@ -449,9 +453,22 @@ function bbp_get_reply_id( $reply_id = 0 ) {
  */
 function bbp_get_reply( $reply, $output = OBJECT, $filter = 'raw' ) {
 
+	// An array cannot identify one reply
+	if ( is_array( $reply ) ) {
+		return null;
+	}
+
 	// Maybe get ID from empty or int
 	if ( empty( $reply ) || is_numeric( $reply ) ) {
 		$reply = bbp_get_reply_id( $reply );
+	}
+
+	// Bail if the ID cannot identify a post
+	if ( ! is_object( $reply ) ) {
+		$reply = bbp_parse_int( $reply );
+		if ( $reply <= 0 ) {
+			return null;
+		}
 	}
 
 	// Bail if no post object
