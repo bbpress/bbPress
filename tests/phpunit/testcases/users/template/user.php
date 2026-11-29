@@ -461,6 +461,18 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_author_ip
+	 * @ticket 3794
+	 */
+	public function test_author_ip_skips_malformed_post_and_meta_values() {
+		$topic_id = $this->factory->topic->create();
+		update_post_meta( $topic_id, '_bbp_author_ip', array( 'Invalid' ) );
+
+		$this->assertSame( '', bbp_get_author_ip( array( 'post_id' => $topic_id ) ) );
+		$this->assertSame( '', bbp_get_author_ip( array( 'post_id' => array( $topic_id ) ) ) );
+	}
+
+	/**
 	 * @covers ::bbp_author_display_name
 	 * @covers ::bbp_get_author_display_name
 	 */
@@ -775,8 +787,18 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 		$old_displayed_user       = bbpress()->displayed_user;
 		bbpress()->displayed_user = $this->keymaster_userdata;
 		add_filter( 'bbp_is_user_home_edit', '__return_true' );
-		update_user_meta( $this->keymaster_id, '_new_email', array( 'newemail' => 'new@example.org' ) );
 		try {
+			update_user_meta( $this->keymaster_id, '_new_email', 'Invalid' );
+			ob_start();
+			bbp_notice_edit_user_pending_email();
+			$this->assertSame( '', ob_get_clean() );
+
+			update_user_meta( $this->keymaster_id, '_new_email', array( 'newemail' => array( 'Invalid' ) ) );
+			ob_start();
+			bbp_notice_edit_user_pending_email();
+			$this->assertSame( '', ob_get_clean() );
+
+			update_user_meta( $this->keymaster_id, '_new_email', array( 'newemail' => 'new@example.org' ) );
 			ob_start();
 			bbp_notice_edit_user_pending_email();
 			$output = ob_get_clean();
@@ -876,6 +898,35 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 		$this->assertStringContainsString( 'value="&lt;script&gt;alert(1)&lt;/script&gt;"', $output );
 		$this->assertStringContainsString( '&lt;script&gt;alert(1)&lt;/script&gt;</option>', $output );
 		$this->assertStringNotContainsString( '<script>', $output );
+	}
+
+	/**
+	 * @covers ::bbp_edit_user_display_name
+	 * @ticket 3794
+	 */
+	public function test_bbp_edit_user_display_name_skips_missing_and_malformed_fields() {
+		$old_displayed_user = bbpress()->displayed_user;
+		try {
+			bbpress()->displayed_user = null;
+			ob_start();
+			bbp_edit_user_display_name();
+			$this->assertSame( '', ob_get_clean() );
+
+			bbpress()->displayed_user = (object) array(
+				'user_login'  => 'test-user',
+				'display_name' => 'Test User',
+				'nickname'     => array( 'Invalid' ),
+				'first_name'   => array( 'Invalid' ),
+				'last_name'    => 'User',
+			);
+			ob_start();
+			bbp_edit_user_display_name();
+			$output = ob_get_clean();
+			$this->assertStringContainsString( 'Test User', $output );
+			$this->assertStringNotContainsString( 'Array', $output );
+		} finally {
+			bbpress()->displayed_user = $old_displayed_user;
+		}
 	}
 
 	/**
@@ -1171,6 +1222,20 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 		$this->assertTrue( bbp_user_can_view_forum( array( 'user_id' => $moderator_id, 'forum_id' => $private_id ) ) );
 		$this->assertTrue( bbp_user_can_view_forum( array( 'user_id' => $moderator_id, 'forum_id' => $hidden_id ) ) );
 		$this->assertTrue( bbp_user_can_view_forum( array( 'user_id' => $this->keymaster_id, 'forum_id' => $hidden_id ) ) );
+	}
+
+	/**
+	 * @covers ::bbp_user_can_view_forum
+	 * @ticket 3794
+	 */
+	public function test_bbp_user_can_view_forum_handles_malformed_arguments() {
+		$private_id = $this->factory->forum->create( array( 'post_status' => bbp_get_private_status_id() ) );
+		$hidden_id  = $this->factory->forum->create( array( 'post_status' => bbp_get_hidden_status_id() ) );
+		$child_id   = $this->factory->forum->create( array( 'post_parent' => $hidden_id ) );
+
+		$this->assertFalse( bbp_user_can_view_forum( array( 'user_id' => array( $this->keymaster_id ), 'forum_id' => $private_id ) ) );
+		$this->assertTrue( bbp_user_can_view_forum( array( 'user_id' => 0, 'forum_id' => $child_id, 'check_ancestors' => array() ) ) );
+		$this->assertFalse( bbp_user_can_view_forum( array( 'user_id' => 0, 'forum_id' => $child_id, 'check_ancestors' => array( true ) ) ) );
 	}
 
 	/**

@@ -1317,7 +1317,11 @@ function bbp_get_author_ip( $args = array() ) {
 	$after_html  = bbp_get_string_arg( $r, 'after' );
 
 	// Get the author IP meta value
-	$author_ip = get_post_meta( $r['post_id'], '_bbp_author_ip', true );
+	$post_id   = bbp_parse_int( $r['post_id'] );
+	$author_ip = get_post_meta( $post_id, '_bbp_author_ip', true );
+	if ( ! is_string( $author_ip ) ) {
+		$author_ip = '';
+	}
 	$author_ip = ! empty( $author_ip )
 		? $before_html . esc_html( $author_ip ) . $after_html
 		: '';
@@ -2483,7 +2487,7 @@ function bbp_notice_edit_user_pending_email() {
 	$new_email = get_user_meta( $user_id, $key, true );
 
 	// Bail if no pending email address change
-	if ( empty( $new_email['newemail'] ) ) {
+	if ( ! is_array( $new_email ) || empty( $new_email['newemail'] ) || ! is_string( $new_email['newemail'] ) ) {
 		return;
 	}
 
@@ -2551,30 +2555,36 @@ function bbp_notice_edit_user_is_super_admin() {
  * @return void
  */
 function bbp_edit_user_display_name() {
-	$bbp            = bbpress();
-	$public_display = array();
-	$public_display['display_username'] = $bbp->displayed_user->user_login;
-
-	if ( ! empty( $bbp->displayed_user->nickname ) ) {
-		$public_display['display_nickname']  = $bbp->displayed_user->nickname;
+	$user = bbpress()->displayed_user;
+	if ( ! is_object( $user ) || ! isset( $user->user_login, $user->display_name )
+		|| ! is_string( $user->user_login ) || ! is_string( $user->display_name ) ) {
+		return;
 	}
 
-	if ( ! empty( $bbp->displayed_user->first_name ) ) {
-		$public_display['display_firstname'] = $bbp->displayed_user->first_name;
+	$public_display = array( 'display_username' => $user->user_login );
+
+	if ( ! empty( $user->nickname ) && is_string( $user->nickname ) ) {
+		$public_display['display_nickname'] = $user->nickname;
 	}
 
-	if ( ! empty( $bbp->displayed_user->last_name ) ) {
-		$public_display['display_lastname']  = $bbp->displayed_user->last_name;
+	if ( ! empty( $user->first_name ) && is_string( $user->first_name ) ) {
+		$public_display['display_firstname'] = $user->first_name;
 	}
 
-	if ( ! empty( $bbp->displayed_user->first_name ) && ! empty( $bbp->displayed_user->last_name ) ) {
-		$public_display['display_firstlast'] = $bbp->displayed_user->first_name . ' ' . $bbp->displayed_user->last_name;
-		$public_display['display_lastfirst'] = $bbp->displayed_user->last_name  . ' ' . $bbp->displayed_user->first_name;
+	if ( ! empty( $user->last_name ) && is_string( $user->last_name ) ) {
+		$public_display['display_lastname'] = $user->last_name;
+	}
+
+	if ( ! empty( $public_display['display_firstname'] ) && ! empty( $public_display['display_lastname'] ) ) {
+		$first_name = $public_display['display_firstname'];
+		$last_name  = $public_display['display_lastname'];
+		$public_display['display_firstlast'] = $first_name . ' ' . $last_name;
+		$public_display['display_lastfirst'] = $last_name  . ' ' . $first_name;
 	}
 
 	// Only add this if it isn't duplicated elsewhere
-	if ( ! in_array( $bbp->displayed_user->display_name, $public_display, true ) ) {
-		$public_display = array( 'display_displayname' => $bbp->displayed_user->display_name ) + $public_display;
+	if ( ! in_array( $user->display_name, $public_display, true ) ) {
+		$public_display = array( 'display_displayname' => $user->display_name ) + $public_display;
 	}
 
 	$public_display = array_map( 'trim', $public_display );
@@ -2584,7 +2594,7 @@ function bbp_edit_user_display_name() {
 
 	<?php foreach ( $public_display as $id => $item ) : ?>
 
-		<option id="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $item ); ?>"<?php selected( $bbp->displayed_user->display_name, $item ); ?>><?php echo esc_html( $item ); ?></option>
+		<option id="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $item ); ?>"<?php selected( $user->display_name, $item ); ?>><?php echo esc_html( $item ); ?></option>
 
 	<?php endforeach; ?>
 
@@ -3631,24 +3641,27 @@ function bbp_user_can_view_forum( $args = array() ) {
 	);
 
 	// Validate parsed values
-	$user_id  = bbp_get_user_id( $r['user_id'], false, false );
-	$forum_id = bbp_get_forum_id( $r['forum_id'] );
-	$retval   = false;
+	$user_id         = bbp_parse_int( $r['user_id'] );
+	$forum_id        = bbp_parse_int( $r['forum_id'] );
+	$user_id         = bbp_get_user_id( $user_id, false, false );
+	$forum_id        = bbp_get_forum_id( $forum_id );
+	$check_ancestors = (bool) $r['check_ancestors'];
+	$retval          = false;
 
 	// User is a keymaster
 	if ( ! empty( $user_id ) && bbp_is_user_keymaster( $user_id ) ) {
 		$retval = true;
 
 	// Forum is public, and user can read forums or is not logged in
-	} elseif ( bbp_is_forum_public( $forum_id, $r['check_ancestors'] ) ) {
+	} elseif ( bbp_is_forum_public( $forum_id, $check_ancestors ) ) {
 		$retval = true;
 
 	// Forum is private, and user can see it
-	} elseif ( bbp_is_forum_private( $forum_id, $r['check_ancestors'] ) && user_can( $user_id, 'read_forum', $forum_id ) ) {
+	} elseif ( bbp_is_forum_private( $forum_id, $check_ancestors ) && user_can( $user_id, 'read_forum', $forum_id ) ) {
 		$retval = true;
 
 	// Forum is hidden, and user can see it
-	} elseif ( bbp_is_forum_hidden( $forum_id, $r['check_ancestors'] ) && user_can( $user_id, 'read_forum', $forum_id  ) ) {
+	} elseif ( bbp_is_forum_hidden( $forum_id, $check_ancestors ) && user_can( $user_id, 'read_forum', $forum_id  ) ) {
 		$retval = true;
 	}
 
