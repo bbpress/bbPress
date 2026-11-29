@@ -2943,6 +2943,65 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_request_feed_trap
+	 * @covers ::bbp_reset_post_query_flags
+	 * @dataProvider missing_single_feed_post_types
+	 */
+	public function test_missing_single_feed_clears_singular_flags( $post_type_getter ) {
+		$previous_user = get_current_user_id();
+		$previous_type = isset( $_GET['type'] ) ? $_GET['type'] : null;
+		$buffer_level  = ob_get_level();
+		$stop_feed     = function() {
+			throw new RuntimeException( 'Stop the feed after query setup.' );
+		};
+
+		try {
+			$this->set_current_user( 0 );
+			unset( $_GET['type'] );
+			add_filter( 'wp_title_rss', $stop_feed, 1 );
+			ob_start();
+
+			bbp_request_feed_trap( array(
+				'feed'      => 'rss2',
+				'post_type' => $post_type_getter(),
+				'p'         => PHP_INT_MAX,
+			) );
+			$this->fail( 'The feed renderer did not reach its title filter.' );
+		} catch ( RuntimeException $error ) {
+			$this->assertSame( 'Stop the feed after query setup.', $error->getMessage() );
+			$query = bbp_get_wp_query();
+			$this->assertTrue( $query->is_feed() );
+			$this->assertFalse( $query->is_comment_feed );
+			$this->assertEmpty( $query->posts );
+			$this->assertFalse( $query->is_singular() );
+		} finally {
+			while ( ob_get_level() > $buffer_level ) {
+				ob_end_clean();
+			}
+			remove_filter( 'wp_title_rss', $stop_feed, 1 );
+			if ( null === $previous_type ) {
+				unset( $_GET['type'] );
+			} else {
+				$_GET['type'] = $previous_type;
+			}
+			wp_reset_query();
+			$this->set_current_user( $previous_user );
+		}
+	}
+
+	/**
+	 * Post types whose single feeds should not retain singular flags when empty.
+	 *
+	 * @return array
+	 */
+	public static function missing_single_feed_post_types() {
+		return array(
+			'forum' => array( 'bbp_get_forum_post_type' ),
+			'topic' => array( 'bbp_get_topic_post_type' ),
+		);
+	}
+
+	/**
 	 * @covers bbPress::add_rewrite_rules
 	 */
 	public function test_user_topics_and_replies_feed_rewrite_rules() {

@@ -1098,8 +1098,10 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 	/**
 	 * @covers ::bbp_pre_get_posts_normalize_forum_visibility
 	 * @covers ::bbp_pre_handle_404
+	 * @covers ::bbp_reset_post_query_flags
+	 * @dataProvider forum_edit_id_getters
 	 */
-	public function test_forum_edit_keeps_its_route_without_loading_denied_posts() {
+	public function test_forum_edit_keeps_its_route_without_loading_denied_posts( $getter ) {
 		$previous_user   = get_current_user_id();
 		$forum_id        = $this->factory->forum->create();
 		$hidden_forum_id = $this->factory->forum->create( array( 'post_status' => bbp_get_hidden_status_id() ) );
@@ -1128,6 +1130,7 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 				$this->assertFalse( $query->bbp_is_404 );
 				$this->assertTrue( bbp_is_forum_edit() );
 				$this->assertSame( $forum_id, $query->post->ID );
+				$this->assertTrue( $query->is_singular() );
 
 				foreach ( array( $hidden_forum_id, $hidden_forum_id + 1000000 ) as $post_id ) {
 					$request['p'] = $post_id;
@@ -1139,12 +1142,63 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 					$this->assertTrue( bbp_is_forum_edit() );
 					$this->assertEmpty( $query->posts );
 					$this->assertNull( $query->post );
-					$this->assertSame( 0, bbp_get_forum_id() );
+					$this->assertFalse( $query->is_singular() );
+					$this->assertSame( 0, $getter() );
 				}
 			}
 		} finally {
 			remove_filter( 'query_vars', $add_edit_query_var );
 			$this->set_current_user( $previous_user );
+			$this->go_to_without_reregistering_blocks( '/' );
+		}
+	}
+
+	/**
+	 * Getters that must return zero when an edit route has no post.
+	 *
+	 * @return array
+	 */
+	public static function forum_edit_id_getters() {
+		return array(
+			'forum' => array( 'bbp_get_forum_id' ),
+			'topic' => array( 'bbp_get_topic_id' ),
+			'reply' => array( 'bbp_get_reply_id' ),
+		);
+	}
+
+	/**
+	 * @covers ::bbp_pre_handle_404
+	 * @covers ::bbp_reset_post_query_flags
+	 */
+	public function test_empty_forum_edit_clears_embed_and_preview_flags() {
+		$forum_id = $this->factory->forum->create();
+		$request  = array(
+			'post_type'                => bbp_get_forum_post_type(),
+			'p'                        => $forum_id + 1000000,
+			bbp_get_edit_rewrite_id() => 1,
+			'embed'                    => 'true',
+			'preview'                  => 'true',
+		);
+
+		$add_edit_query_var = function( $query_vars ) {
+			$query_vars[] = bbp_get_edit_rewrite_id();
+			return $query_vars;
+		};
+
+		try {
+			add_filter( 'query_vars', $add_edit_query_var );
+			$this->go_to_without_reregistering_blocks( add_query_arg( $request, home_url( '/' ) ) );
+			$query = bbp_get_wp_query();
+
+			$this->assertFalse( $query->is_404() );
+			$this->assertTrue( bbp_is_forum_edit() );
+			$this->assertEmpty( $query->posts );
+			$this->assertNull( $query->post );
+			$this->assertFalse( $query->is_singular() );
+			$this->assertFalse( $query->is_embed() );
+			$this->assertFalse( $query->is_preview() );
+		} finally {
+			remove_filter( 'query_vars', $add_edit_query_var );
 			$this->go_to_without_reregistering_blocks( '/' );
 		}
 	}

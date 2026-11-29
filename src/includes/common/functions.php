@@ -4864,6 +4864,7 @@ function bbp_request_feed_trap( $query_vars = array() ) {
 									$select_query_vars
 								)
 							);
+							bbp_reset_post_query_flags( bbp_get_wp_query() );
 
 							// Restrict to specific forum ID
 							$meta_query = array(
@@ -4954,6 +4955,7 @@ function bbp_request_feed_trap( $query_vars = array() ) {
 									$select_query_vars
 								)
 							);
+							bbp_reset_post_query_flags( bbp_get_wp_query() );
 
 							// Output the feed
 							bbp_display_replies_feed_rss2( array( 'feed' => true ) );
@@ -5270,6 +5272,28 @@ function bbp_reset_404_query( $query ) {
 }
 
 /**
+ * Reset post-specific flags when a singular query has no posts.
+ *
+ * @since 2.6.23 bbPress (r8664)
+ *
+ * @param WP_Query $query Query to reset.
+ * @return void
+ */
+function bbp_reset_post_query_flags( $query ) {
+	if ( ! ( $query instanceof WP_Query ) || ! empty( $query->posts ) || ! $query->is_singular ) {
+		return;
+	}
+
+	$query->is_single       = false;
+	$query->is_page         = false;
+	$query->is_attachment   = false;
+	$query->is_singular     = false;
+	$query->is_preview      = false;
+	$query->is_embed        = false;
+	$query->is_comment_feed = false;
+}
+
+/**
  * Sets the 200 status header.
  *
  * @since 2.6.0 bbPress (r6583)
@@ -5302,6 +5326,7 @@ function bbp_pre_handle_404( $override = false, $wp_query = false ) {
 		if ( true === $wp_query->bbp_is_404 ) {
 			bbp_set_404( $wp_query );
 		} else {
+			bbp_reset_post_query_flags( $wp_query );
 			bbp_set_200();
 		}
 
