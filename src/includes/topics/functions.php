@@ -1823,6 +1823,7 @@ function bbp_split_topic_handler( $action = '' ) {
 					} else {
 						// Make sure the new topic knows its a topic
 						bbp_update_topic_topic_id( $from_reply->ID );
+						bbp_update_topic_forum_id( $from_reply->ID, $source_topic->post_parent );
 					}
 
 				// User cannot publish posts
