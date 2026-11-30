@@ -1248,6 +1248,26 @@ class BBP_Tests_Admin_Upgrade_SQL extends BBP_UnitTestCase {
 		return array( array( false ), array( 'invalid' ) );
 	}
 
+	/** @dataProvider malformed_plan_fields */
+	public function test_malformed_saved_plan_field_fails_before_writes( $field ) {
+		$forums     = $this->fixture();
+		$this->size = 1;
+		$state      = $this->until_phase( 'apply' );
+		$name       = $this->checkpoint() . '_groups_' . $state['token'] . '_forum_' . $forums[0];
+		$plan       = get_option( $name );
+		$plan[ $field ]['field_key'] = array();
+		update_option( $name, $plan );
+
+		$result = $this->run_batch();
+		$this->assertSame( 2, $result['code'] );
+		$this->assertSame( 'verify', $result['error'] );
+		$this->assertSame( array(), get_post_meta( $forums[0], '_bbp_group_ids', false ) );
+	}
+
+	public function malformed_plan_fields() {
+		return array( array( 'legacy_field' ), array( 'groups_field' ) );
+	}
+
 	public function test_group_write_verification_rejects_false_success_and_clears_native_cache() {
 		$forums = $this->fixture();
 		$db     = bbp_db();

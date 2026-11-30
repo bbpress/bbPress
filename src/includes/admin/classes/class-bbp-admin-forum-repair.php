@@ -109,7 +109,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8331)
 	 *
-	 * @var array<string, mixed>|null
+	 * @var mixed
 	 */
 	protected $preview_metadata = null;
 

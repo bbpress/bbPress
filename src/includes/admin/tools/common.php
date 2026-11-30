@@ -603,8 +603,8 @@ function bbp_admin_repair_tool_present_batch( $batch, $statement, $detail = '', 
  * @since 2.7.0 bbPress (r8288)
  *
  * @param array<string, mixed> $args User query arguments.
- * @param int      $cursor   Last completed user ID.
- * @param int      $upper_id Fixed upper user ID.
+ * @param mixed    $cursor   Last completed user ID.
+ * @param mixed    $upper_id Fixed upper user ID.
  * @param int      $size     Work budget, with one additional lookahead row.
  * @param int|null $matched  Optional output of raw matching rows, including lookahead.
  * @param-out int   $matched  Raw matching rows, including lookahead.
@@ -612,6 +612,8 @@ function bbp_admin_repair_tool_present_batch( $batch, $statement, $detail = '', 
  */
 function bbp_admin_repair_get_users_batch( $args, $cursor, $upper_id, $size, &$matched = null ) {
 	$db         = bbp_db();
+	$cursor     = bbp_parse_int( $cursor );
+	$upper_id   = bbp_parse_int( $upper_id );
 	$matched    = 0;
 	$batch_args = array(
 		'fields'        => 'ID',
@@ -937,10 +939,14 @@ function bbp_admin_repair_metadata_add( $meta_type, $object_id, $key, $value ) {
  * @param int|string|array<int|string, mixed>|null $value Expected value, or null when no row should remain.
  * @param int                   $limit     Maximum metadata writes to plan or perform.
  * @param bool                  $dry_run   Whether to preview without writes.
- * @param array<string, mixed>|null $preview Request-local Dry Run progress for this field.
+ * @param mixed $preview Request-local Dry Run progress, checked before it is resumed.
  * @return array{code:int, work:int, operations:int, changed:bool, complete:bool} Status code, work used, changed flag, and completion flag.
  */
 function bbp_admin_repair_single_metadata( $meta_type, $object_id, $key, $value, $limit, $dry_run = false, &$preview = null ) {
+	if ( ! is_array( $preview ) ) {
+		$preview = null;
+	}
+
 	$bbp_db     = bbp_db();
 	$table      = $bbp_db->{$meta_type . 'meta'};
 	$id_column  = ( 'user' === $meta_type ) ? 'umeta_id' : 'meta_id';
@@ -1741,13 +1747,14 @@ function bbp_admin_repair_tool_batch_start( $tool_id, &$state, &$batch, $validat
  * @param string $tool_id Repair or upgrade tool ID.
  * @param array<string, mixed> $state Current worker checkpoint.
  * @param array<string, mixed> $batch Current worker result.
- * @param bool   $complete Whether this operation completed.
+ * @param mixed  $complete Whether this operation completed.
  * @param bool   $dry_run Whether this is a read-only preview.
  * @param list<string> $fields Aggregate result fields to save.
  * @param array<string, mixed> $data Worker-local simulation data.
  * @return bool Whether the checkpoint was saved or removed.
  */
 function bbp_admin_repair_tool_batch_save( $tool_id, &$state, &$batch, $complete, $dry_run = false, $fields = array(), $data = array() ) {
+	$complete = (bool) $complete;
 	if ( ! empty( $batch['code'] ) ) {
 		$complete = false;
 	}
@@ -2204,14 +2211,16 @@ function bbp_admin_repair_user_meta_upper_id( $key, &$batch ) {
  * @access private
  *
  * @param string $key      Legacy user-meta key.
- * @param int    $cursor   Inclusive metadata ID cursor.
- * @param int    $upper_id Inclusive fixed upper metadata ID.
+ * @param mixed  $cursor   Inclusive metadata ID cursor.
+ * @param mixed  $upper_id Inclusive fixed upper metadata ID.
  * @param array<string, mixed> $batch Current worker result.
  * @return stdClass|null|false Source row, no row, or a read failure.
  */
 function bbp_admin_repair_user_meta_row( $key, $cursor, $upper_id, &$batch ) {
-	$db  = bbp_db();
-	$row = $db->get_row( $db->prepare( "SELECT umeta_id, user_id, meta_key, meta_value FROM {$db->usermeta} WHERE meta_key = %s AND umeta_id >= %d AND umeta_id <= %d ORDER BY umeta_id LIMIT 1", $key, $cursor, $upper_id ) );
+	$db       = bbp_db();
+	$cursor   = bbp_parse_int( $cursor );
+	$upper_id = bbp_parse_int( $upper_id );
+	$row      = $db->get_row( $db->prepare( "SELECT umeta_id, user_id, meta_key, meta_value FROM {$db->usermeta} WHERE meta_key = %s AND umeta_id >= %d AND umeta_id <= %d ORDER BY umeta_id LIMIT 1", $key, $cursor, $upper_id ) );
 	if ( ! empty( $db->last_error ) ) {
 		bbp_admin_repair_tool_batch_fail( $batch, 'metadata-read' );
 		return false;

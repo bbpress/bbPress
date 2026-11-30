@@ -113,6 +113,18 @@ class BBP_Tests_Admin_Metadata_Retries extends BBP_UnitTestCase {
 		$this->assertSame( array( '1' ), get_post_meta( $post, $key, false ) );
 	}
 
+	public function test_dry_run_restarts_a_malformed_metadata_preview() {
+		$post    = $this->factory->post->create();
+		$preview = 'invalid';
+
+		$result = bbp_admin_repair_single_metadata( 'post', $post, '_bbp_preview', null, 1, true, $preview );
+
+		$this->assertSame( 0, $result['code'] );
+		$this->assertTrue( $result['complete'] );
+		$this->assertIsArray( $preview );
+		$this->assertArrayHasKey( 'signature', $preview );
+	}
+
 	public function test_custom_engagement_source_queries_remain_read_only() {
 		$db    = bbp_db();
 		$user  = $this->factory->user->create();

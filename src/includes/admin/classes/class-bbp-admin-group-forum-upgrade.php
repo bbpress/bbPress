@@ -19,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 2.7.0 bbPress (r8315)
  * @access private
+ * @phpstan-type GroupForumField array{rows_found:int, value:string|null, field_key:string|null}
+ * @phpstan-type ForumMigrationPlan array{id:int, legacy:string, groups:list<int>, legacy_field:GroupForumField, groups_field:GroupForumField, skip:bool, owner:bool, ...}
  */
 class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 
@@ -335,7 +337,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 * @since 2.7.0 bbPress (r8315)
 	 *
 	 * @param mixed $value Possible ID list.
-	 * @return int[]|false Normalized IDs, or false when a member is invalid.
+	 * @return list<int>|false Normalized IDs, or false when a member is invalid.
 	 */
 	private function parse_id_list( $value ) {
 		if ( is_string( $value ) ) {
@@ -364,11 +366,13 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 * @param int    $id         Object ID.
 	 * @param string $key        Metadata key.
 	 * @param string $read_error Failure reason for a failed database read.
-	 * @return array<string, mixed>|false Stored field description, or false on failure.
+	 * @return GroupForumField|false Stored field description, or false on failure.
 	 */
 	private function read_field( $table, $column, $id, $key, $read_error ) {
 		$field = $this->db->get_row( $this->db->prepare( "SELECT COUNT(*) AS rows_found, MIN(meta_value) AS value, MIN(meta_key) AS field_key FROM `{$table}` WHERE `{$column}` = %d AND meta_key = %s", $id, $key ), ARRAY_A );
-		if ( ! empty( $this->db->last_error ) || ! is_array( $field ) || ! isset( $field['rows_found'] ) || ! array_key_exists( 'value', $field ) || ! array_key_exists( 'field_key', $field ) ) {
+		if ( ! empty( $this->db->last_error ) || ! is_array( $field ) || ! isset( $field['rows_found'] ) || ! array_key_exists( 'value', $field ) || ! array_key_exists( 'field_key', $field )
+			|| ( null !== $field['value'] && ! is_string( $field['value'] ) )
+			|| ( null !== $field['field_key'] && ! is_string( $field['field_key'] ) ) ) {
 			$this->fail( $read_error );
 			return false;
 		}
@@ -390,7 +394,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 * @since 2.7.0 bbPress (r8315)
 	 *
 	 * @param int $id Forum ID.
-	 * @return array<string, mixed>|false Forum migration source, or false on failure.
+	 * @return array{id:int, legacy:string, groups:list<int>, legacy_field:GroupForumField, groups_field:GroupForumField, skip:bool, owner:bool}|false Forum migration source, or false on failure.
 	 */
 	private function read_forum_source( $id ) {
 		$post = $this->db->get_row( $this->db->prepare( "SELECT ID, post_status FROM {$this->db->posts} WHERE ID = %d AND post_type = %s", $id, $this->forum_post_type ) );
@@ -413,7 +417,14 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		if ( false === $legacy || false === $groups ) {
 			return false;
 		}
-		$ids = $groups['rows_found'] ? $this->parse_id_list( maybe_unserialize( $groups['value'] ) ) : array();
+		$ids = array();
+		if ( $groups['rows_found'] ) {
+			if ( ! is_string( $groups['value'] ) ) {
+				$this->fail( 'verify' );
+				return false;
+			}
+			$ids = $this->parse_id_list( maybe_unserialize( $groups['value'] ) );
+		}
 		if ( false === $ids ) {
 			$this->fail( 'verify' );
 			return false;
@@ -435,7 +446,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 * @since 2.7.0 bbPress (r8315)
 	 *
 	 * @param int $id Group ID.
-	 * @return array<string, mixed>|false Group migration source, or false on failure.
+	 * @return array{id:int, exists:bool, status:string, forum:GroupForumField}|false Group migration source, or false on failure.
 	 */
 	private function read_group_forum_source( $id ) {
 		$field = $this->read_field( $this->groupmeta_table, 'group_id', $id, 'forum_id', 'groupmeta-read' );
@@ -444,9 +455,16 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			$this->fail( 'groups-read' );
 			return false;
 		}
-		return false === $field ? false : array(
+		if ( false === $field ) {
+			return false;
+		}
+		if ( null !== $group && ( ! is_object( $group ) || ! isset( $group->status ) || ! is_string( $group->status ) ) ) {
+			$this->fail( 'groups-read' );
+			return false;
+		}
+		return array(
 			'id'     => $id,
-			'exists' => is_object( $group ),
+			'exists' => null !== $group,
 			'status' => $group ? $group->status : '',
 			'forum'  => $field,
 		);
@@ -543,7 +561,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8315)
 	 *
-	 * @param array<string, mixed> $plan Forum migration plan.
+	 * @param ForumMigrationPlan $plan Forum migration plan.
 	 * @return bool Whether the live source still matches.
 	 */
 	private function source_matches( $plan ) {
@@ -558,7 +576,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 *
 	 * @param mixed $plan Possible forum migration plan.
 	 * @param int   $id   Expected forum ID.
-	 * @return array<string, mixed>|false The validated plan, or false when it is invalid.
+	 * @return ForumMigrationPlan|false The validated plan, or false when it is invalid.
 	 */
 	private function validate_plan( $plan, $id ) {
 		if ( ! is_array( $plan ) || ! isset( $plan['id'], $plan['legacy'], $plan['groups'], $plan['legacy_field'], $plan['groups_field'], $plan['skip'], $plan['owner'] )
@@ -570,7 +588,9 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			$field = $plan[ $key ];
 			if ( ! is_array( $field ) || ! isset( $field['rows_found'] ) || ! is_int( $field['rows_found'] )
 				|| $field['rows_found'] < 0 || $field['rows_found'] > 1 || ! array_key_exists( 'value', $field )
-				|| ( null !== $field['value'] && ! is_string( $field['value'] ) ) ) {
+				|| ( null !== $field['value'] && ! is_string( $field['value'] ) )
+				|| ! array_key_exists( 'field_key', $field )
+				|| ( null !== $field['field_key'] && ! is_string( $field['field_key'] ) ) ) {
 				return false;
 			}
 		}
@@ -625,8 +645,11 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			$group      = $plan['groups'][ $offset ];
 			$source     = $this->read_group_forum_source( $group );
 			$value      = $source ? $source['forum']['value'] : null;
-			$serialized = is_serialized( $value );
-			$ids        = $this->parse_id_list( maybe_unserialize( $value ) );
+			$serialized = is_string( $value ) && is_serialized( $value );
+			$ids        = array();
+			if ( is_string( $value ) ) {
+				$ids = $this->parse_id_list( maybe_unserialize( $value ) );
+			}
 			$owner      = ( ! empty( $value ) && false !== $ids && in_array( $id, $ids, true ) )
 				|| ( ! $serialized && (string) $value === $plan['legacy'] );
 			if ( $this->error ) {
@@ -770,9 +793,11 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			if ( ! $this->error ) {
 				$this->claim( 'group_' . $group, $plan['id'] );
 			}
-			$source = $this->read_group_forum_source( $group );
+			$source               = $this->read_group_forum_source( $group );
+			$value                = $source ? $source['forum']['value'] : null;
+			$has_serialized_value = is_string( $value ) && is_serialized( $value );
 			// Candidate queries retain MySQL's comparison semantics for current IDs.
-			if ( ! $this->error && ( ! $source || ! $source['exists'] || is_serialized( $source['forum']['value'] ) ) ) {
+			if ( ! $this->error && ( ! $source || ! $source['exists'] || $has_serialized_value ) ) {
 				$this->fail( 'verify' );
 			}
 			$plan['group_source'] = $source;

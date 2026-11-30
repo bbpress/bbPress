@@ -3332,12 +3332,13 @@ function bbp_admin_repair_forum_visibility_changes( $stored, $expected ) {
  *
  * @param string $post_type Forum post type.
  * @param string $status    Forum visibility status.
- * @param int    $upper_id  Fixed post ID bound for this generation.
+ * @param mixed  $upper_id  Fixed post ID bound for this generation.
  * @return list<int>|false Ordered forum IDs, or false on a read failure.
  */
 function bbp_admin_repair_forum_visibility_ids( $post_type, $status, $upper_id ) {
-	$db  = bbp_db();
-	$ids = $db->get_col( $db->prepare( "SELECT ID FROM `{$db->posts}` WHERE `post_type` = %s AND `post_status` = %s AND ID <= %d ORDER BY ID", $post_type, $status, $upper_id ) );
+	$db       = bbp_db();
+	$upper_id = bbp_parse_int( $upper_id );
+	$ids      = $db->get_col( $db->prepare( "SELECT ID FROM `{$db->posts}` WHERE `post_type` = %s AND `post_status` = %s AND ID <= %d ORDER BY ID", $post_type, $status, $upper_id ) );
 
 	return empty( $db->last_error ) ? array_map( 'intval', $ids ) : false;
 }
@@ -3998,7 +3999,7 @@ function bbp_admin_repair_reply_menu_order_query( $topic_id, $cursor, $upper_id,
  * @param int   $size Maximum source rows to read.
  * @param array<int, array<string, mixed>> $ranks Native source prefixes shared with the position helper.
  * @param array<string, mixed>|null $preview Source rows, positions, and cache IDs for this window.
- * @param-out array<string, mixed> $preview Source rows, positions, and cache IDs for this window.
+ * @param-out array{error:string, rows:list<stdClass>, cached:array<int, bool>} $preview Source rows, positions, and cache IDs for this window.
  * @return void
  */
 function bbp_admin_repair_reply_menu_order_preview_window( $state, $size, &$ranks, &$preview ) {
@@ -4009,15 +4010,20 @@ function bbp_admin_repair_reply_menu_order_preview_window( $state, $size, &$rank
 		'cached' => array(),
 	);
 	if ( 0 === $state['phase'] ) {
-		$preview['rows'] = $db->get_results( $db->prepare( "SELECT meta_id, post_id, (post_id = meta_value) AS self_reference FROM {$db->postmeta} WHERE meta_key = '_bbp_reply_to' AND meta_id > %d AND meta_id <= %d ORDER BY meta_id LIMIT %d", $state['meta_cursor'], $state['meta_upper'], $size ) );
-		$preview['error'] = is_array( $preview['rows'] ) && empty( $db->last_error ) ? '' : 'metadata-read';
+		$rows = $db->get_results( $db->prepare( "SELECT meta_id, post_id, (post_id = meta_value) AS self_reference FROM {$db->postmeta} WHERE meta_key = '_bbp_reply_to' AND meta_id > %d AND meta_id <= %d ORDER BY meta_id LIMIT %d", $state['meta_cursor'], $state['meta_upper'], $size ) );
+		if ( ! is_array( $rows ) || ! empty( $db->last_error ) ) {
+			$preview['error'] = 'metadata-read';
+			return;
+		}
+		$preview['rows'] = $rows;
 		return;
 	}
-	$preview['rows'] = $db->get_results( $db->prepare( "SELECT ID, post_parent, post_status, menu_order, post_date FROM {$db->posts} WHERE post_type = %s AND ID > %d AND ID <= %d ORDER BY ID LIMIT %d", $state['context'], $state['cursor'], $state['upper_id'], $size ) );
-	if ( ! is_array( $preview['rows'] ) || ! empty( $db->last_error ) ) {
+	$rows = $db->get_results( $db->prepare( "SELECT ID, post_parent, post_status, menu_order, post_date FROM {$db->posts} WHERE post_type = %s AND ID > %d AND ID <= %d ORDER BY ID LIMIT %d", $state['context'], $state['cursor'], $state['upper_id'], $size ) );
+	if ( ! is_array( $rows ) || ! empty( $db->last_error ) ) {
 		$preview['error'] = 'source-read';
 		return;
 	}
+	$preview['rows'] = $rows;
 	if ( ! $preview['rows'] ) {
 		return;
 	}
@@ -4115,8 +4121,9 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 	$preview_state = bbp_admin_repair_tool_restore_preview( $state, $batch, array( 'relationships', 'positions', 'batches' ) );
 	$ranks         = isset( $preview_state['ranks'] ) ? $preview_state['ranks'] : array();
 	do {
-		$preview = null;
-		$work    = 0;
+		$preview     = null;
+		$window_rows = array();
+		$work        = 0;
 		try {
 			if ( $dry_run ) {
 				bbp_admin_repair_reply_menu_order_preview_window( $state, $size, $ranks, $preview );
@@ -4124,11 +4131,12 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 					bbp_admin_repair_tool_batch_fail( $batch, $preview['error'] );
 					break;
 				}
+				$window_rows = $preview['rows'];
 			}
 			for ( $work = 0; $work < $size && $state['phase'] < 2; ++$work ) {
 				if ( 0 === $state['phase'] ) {
 					if ( $dry_run ) {
-						$row = isset( $preview['rows'] ) ? array_shift( $preview['rows'] ) : null;
+						$row = array_shift( $window_rows );
 					} else {
 						$row = $db->get_row( $db->prepare( "SELECT meta_id, post_id, (post_id = meta_value) AS self_reference FROM {$db->postmeta} WHERE meta_key = '_bbp_reply_to' AND meta_id > %d AND meta_id <= %d ORDER BY meta_id LIMIT 1", $state['meta_cursor'], $state['meta_upper'] ) );
 					}
@@ -4144,6 +4152,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 								bbp_admin_repair_tool_batch_fail( $batch, $preview['error'] );
 								break;
 							}
+							$window_rows = $preview['rows'];
 						}
 						continue;
 					}
@@ -4162,7 +4171,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 					continue;
 				}
 				if ( $dry_run ) {
-					$reply = isset( $preview['rows'] ) ? array_shift( $preview['rows'] ) : null;
+					$reply = array_shift( $window_rows );
 				} else {
 					$reply = $db->get_row( $db->prepare( "SELECT ID, post_parent, post_status, menu_order, post_date FROM {$db->posts} WHERE post_type = %s AND ID > %d AND ID <= %d ORDER BY ID LIMIT 1", $state['context'], $state['cursor'], $state['upper_id'] ) );
 				}
