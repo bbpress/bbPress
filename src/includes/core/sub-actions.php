@@ -1006,8 +1006,10 @@ function bbp_map_meta_caps( $caps = array(), $cap = '', $user_id = 0, $args = ar
  */
 function bbp_mail( $args = array() ) {
 
-	// Bail if headers are missing/malformed
-	if ( empty( $args['headers'] ) || ! is_array( $args['headers'] ) ) {
+	// Read headers without changing the original mail arguments.
+	$headers = $args['headers'] ?? array();
+	$headers = bbp_parse_mail_headers( $headers );
+	if ( empty( $headers ) ) {
 		return $args;
 	}
 
@@ -1015,7 +1017,7 @@ function bbp_mail( $args = array() ) {
 	$bbp_header = bbp_get_email_header();
 
 	// Bail if no bbPress header found
-	if ( false === array_search( $bbp_header, $args['headers'], true ) ) {
+	if ( false === array_search( $bbp_header, $headers, true ) ) {
 		return $args;
 	}
 

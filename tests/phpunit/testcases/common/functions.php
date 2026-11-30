@@ -4183,6 +4183,48 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_mail
+	 * @covers ::bbp_chunk_emails
+	 */
+	public function test_bbp_chunk_emails_accepts_string_headers() {
+		$mail    = array();
+		$limit   = static function() {
+			return 2;
+		};
+		$capture = static function( $return, $atts ) use ( &$mail ) {
+			$mail[] = $atts;
+			return true;
+		};
+		$args    = array(
+			'to'          => 'forum@example.org',
+			'subject'     => 'New reply',
+			'message'     => 'A reply was posted.',
+			'headers'     => bbp_get_email_header() . "\r\nBcc: first@example.org\r\nBcc: second@example.org\r\nBcc: third@example.org",
+			'attachments' => array(),
+		);
+		add_filter( 'bbp_get_bcc_chunk_limit', $limit );
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			$filtered = bbp_mail( $args );
+			$this->assertSame( array( bbp_get_email_header(), 'Bcc: first@example.org', 'Bcc: second@example.org' ), $filtered['headers'] );
+			$this->assertCount( 1, $mail );
+			$this->assertSame( array( bbp_get_email_header(), 'Bcc: third@example.org' ), $mail[0]['headers'] );
+
+			$args['headers'] = array( 'Bcc: first@example.org', array( 'Bcc: second@example.org' ) );
+			$this->assertSame( $args, bbp_chunk_emails( $args ) );
+			$this->assertCount( 1, $mail );
+
+			$args['headers'] = bbp_get_email_header() . "\r\nBcc: first@example.org";
+			$this->assertSame( $args, bbp_chunk_emails( $args ) );
+			$this->assertCount( 1, $mail );
+		} finally {
+			remove_filter( 'bbp_get_bcc_chunk_limit', $limit );
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_email_header
 	 */
 	public function test_bbp_get_email_header_includes_version_and_applies_filter() {

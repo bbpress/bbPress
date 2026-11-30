@@ -3641,6 +3641,37 @@ function bbp_get_email_addresses_from_user_ids( $user_ids = array() ) {
 }
 
 /**
+ * Split mail headers into lines using the same rules as wp_mail().
+ *
+ * @since 2.7.0 bbPress (r8670)
+ * @access private
+ *
+ * @param mixed $headers String or array of mail headers.
+ * @return array<array-key, string>|false Header lines, or false for malformed headers.
+ */
+function bbp_parse_mail_headers( $headers ) {
+	if ( '' === $headers ) {
+		return array();
+	}
+
+	if ( is_string( $headers ) ) {
+		$headers = explode( "\n", str_replace( "\r\n", "\n", $headers ) );
+	}
+
+	if ( ! is_array( $headers ) ) {
+		return false;
+	}
+
+	foreach ( $headers as $header ) {
+		if ( ! is_string( $header ) ) {
+			return false;
+		}
+	}
+
+	return $headers;
+}
+
+/**
  * Split bbPress emails with many Bcc recipients into chunks.
  *
  * Moderation notifications still use Bcc headers. Subscription notifications
@@ -3671,10 +3702,17 @@ function bbp_chunk_emails( $args = array() ) {
 		return $args;
 	}
 
+	// Read headers without changing the original arguments unless chunking.
+	$headers = $args['headers'] ?? array();
+	$headers = bbp_parse_mail_headers( $headers );
+	if ( false === $headers ) {
+		return $args;
+	}
+
 	// Look for "bcc: " in a case-insensitive way, and split into 2 sets
 	$match       = '/^bcc: (\w+)/i';
-	$old_headers = preg_grep( $match, $args['headers'], PREG_GREP_INVERT );
-	$bcc_headers = preg_grep( $match, $args['headers'] );
+	$old_headers = preg_grep( $match, $headers, PREG_GREP_INVERT );
+	$bcc_headers = preg_grep( $match, $headers );
 
 	// Bail if less than $max_num recipients
 	if ( false === $old_headers || empty( $bcc_headers ) || ( count( $bcc_headers ) < $max_num ) ) {

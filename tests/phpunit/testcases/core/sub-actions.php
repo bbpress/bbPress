@@ -499,7 +499,9 @@ class BBP_Tests_Core_Sub_Actions extends BBP_UnitTestCase {
 
 			$string_headers            = $args;
 			$string_headers['headers'] = bbp_get_email_header();
-			$this->assertSame( $string_headers, bbp_mail( $string_headers ) );
+			$filtered_string_headers   = bbp_mail( $string_headers );
+			$this->assertSame( 'Filtered', $filtered_string_headers['subject'] );
+			$this->assertSame( $string_headers['headers'], $filtered_string_headers['headers'] );
 
 			$this->assertSame( $args, bbp_mail( $args ) );
 
@@ -510,7 +512,7 @@ class BBP_Tests_Core_Sub_Actions extends BBP_UnitTestCase {
 			remove_filter( 'bbp_mail', $filter );
 		}
 
-		$this->assertSame( 1, $filtered );
+		$this->assertSame( 2, $filtered );
 	}
 
 	/**
