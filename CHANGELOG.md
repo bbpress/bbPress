@@ -29,6 +29,7 @@ Development for the next bbPress release is in progress. See the active
 
 ### Security
 
+- Kept converted topics in their current forum's visibility rules.
 - Tightened forum visibility enforcement for single-item requests.
 - Improved forum visibility for scheduled replies.
 

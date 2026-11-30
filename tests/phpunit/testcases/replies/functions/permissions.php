@@ -588,6 +588,68 @@ class BBP_Tests_Replies_Functions_Permissions extends BBP_UnitTestCase {
 	/**
 	 * @covers ::bbp_move_reply_handler
 	 */
+	public function test_move_unpublished_reply_to_topic_uses_current_forum_when_published() {
+		$user_id          = $this->factory->user->create();
+		$public_forum_id  = $this->factory->forum->create();
+		$private_forum_id = $this->factory->forum->create();
+		$source_topic_id  = $this->factory->topic->create( array(
+			'post_parent' => $public_forum_id,
+			'topic_meta'  => array( 'forum_id' => $public_forum_id ),
+		) );
+		$reply_id = $this->factory->reply->create( array(
+			'post_parent'  => $source_topic_id,
+			'post_status'  => 'draft',
+			'post_content' => 'move-visibility-marker',
+			'reply_meta'   => array( 'forum_id' => $public_forum_id, 'topic_id' => $source_topic_id ),
+		) );
+		$control_topic_id = $this->factory->topic->create( array(
+			'post_parent'  => $private_forum_id,
+			'post_content' => 'move-visibility-marker',
+			'topic_meta'   => array( 'forum_id' => $private_forum_id ),
+		) );
+
+		bbp_privatize_forum( $private_forum_id );
+		bbp_move_topic_handler( $source_topic_id, $public_forum_id, $private_forum_id );
+		$this->assertSame( $public_forum_id, (int) get_post_meta( $reply_id, '_bbp_forum_id', true ) );
+
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+		bbpress()->errors = new WP_Error();
+		$this->assertTrue( $this->submit_reply_move( $reply_id, 'topic', 0, 'Moved visibility topic' ) );
+		$this->assertSame( array(), bbpress()->errors->get_error_codes() );
+		$this->assertSame( bbp_get_topic_post_type(), get_post_type( $reply_id ) );
+		$this->assertSame( $private_forum_id, wp_get_post_parent_id( $reply_id ) );
+
+		wp_publish_post( $reply_id );
+		$this->set_current_user( 0 );
+
+		foreach ( array( 'rss2', '' ) as $feed ) {
+			$query = new WP_Query( array(
+				'post_type'      => bbp_get_topic_post_type(),
+				's'              => 'move-visibility-marker',
+				'feed'           => $feed,
+				'fields'         => 'ids',
+				'posts_per_page' => -1,
+			) );
+
+			$this->assertNotContains( $control_topic_id, $query->posts );
+			$this->assertNotContains( $reply_id, $query->posts );
+		}
+
+		$query = new WP_Query( array(
+			'post_type'      => bbp_get_topic_post_type(),
+			'fields'         => 'ids',
+			'posts_per_page' => -1,
+		) );
+		$this->assertNotContains( $control_topic_id, $query->posts );
+		$this->assertNotContains( $reply_id, $query->posts );
+
+		$this->assertSame( $private_forum_id, (int) get_post_meta( $reply_id, '_bbp_forum_id', true ) );
+	}
+
+	/**
+	 * @covers ::bbp_move_reply_handler
+	 */
 	public function test_moderator_cannot_convert_reply_to_topic_with_long_title() {
 		$user_id         = $this->factory->user->create();
 		$forum_id        = $this->factory->forum->create();

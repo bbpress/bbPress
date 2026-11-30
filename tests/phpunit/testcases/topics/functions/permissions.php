@@ -957,6 +957,69 @@ class BBP_Tests_Topics_Functions_Permissions extends BBP_UnitTestCase {
 	/**
 	 * @covers ::bbp_split_topic_handler
 	 */
+	public function test_split_unpublished_reply_uses_current_forum_when_published() {
+		$user_id         = $this->factory->user->create();
+		$public_forum_id = $this->factory->forum->create();
+		$hidden_forum_id = $this->factory->forum->create();
+		$source_topic_id = $this->factory->topic->create( array(
+			'post_parent' => $public_forum_id,
+			'topic_meta'  => array( 'forum_id' => $public_forum_id ),
+		) );
+		$reply_id = $this->factory->reply->create( array(
+			'post_parent'  => $source_topic_id,
+			'post_status'  => 'future',
+			'post_date'    => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ),
+			'post_content' => 'split-visibility-marker',
+			'reply_meta'   => array( 'forum_id' => $public_forum_id, 'topic_id' => $source_topic_id ),
+		) );
+		$control_topic_id = $this->factory->topic->create( array(
+			'post_parent'  => $hidden_forum_id,
+			'post_content' => 'split-visibility-marker',
+			'topic_meta'   => array( 'forum_id' => $hidden_forum_id ),
+		) );
+
+		bbp_hide_forum( $hidden_forum_id );
+		bbp_move_topic_handler( $source_topic_id, $public_forum_id, $hidden_forum_id );
+		$this->assertSame( $public_forum_id, (int) get_post_meta( $reply_id, '_bbp_forum_id', true ) );
+
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+		bbpress()->errors = new WP_Error();
+		$this->assertTrue( $this->submit_topic_split( $reply_id, $source_topic_id, 'reply', 'Split visibility topic' ) );
+		$this->assertSame( array(), bbpress()->errors->get_error_codes() );
+		$this->assertSame( bbp_get_topic_post_type(), get_post_type( $reply_id ) );
+		$this->assertSame( $hidden_forum_id, wp_get_post_parent_id( $reply_id ) );
+
+		wp_publish_post( $reply_id );
+		$this->set_current_user( 0 );
+
+		foreach ( array( '', 'rss2' ) as $feed ) {
+			$query = new WP_Query( array(
+				'post_type'      => bbp_get_topic_post_type(),
+				's'              => 'split-visibility-marker',
+				'feed'           => $feed,
+				'fields'         => 'ids',
+				'posts_per_page' => -1,
+			) );
+
+			$this->assertNotContains( $control_topic_id, $query->posts );
+			$this->assertNotContains( $reply_id, $query->posts );
+		}
+
+		$query = new WP_Query( array(
+			'post_type'      => bbp_get_topic_post_type(),
+			'fields'         => 'ids',
+			'posts_per_page' => -1,
+		) );
+		$this->assertNotContains( $control_topic_id, $query->posts );
+		$this->assertNotContains( $reply_id, $query->posts );
+
+		$this->assertSame( $hidden_forum_id, (int) get_post_meta( $reply_id, '_bbp_forum_id', true ) );
+	}
+
+	/**
+	 * @covers ::bbp_split_topic_handler
+	 */
 	public function test_keymaster_cannot_split_reply_into_new_topic_when_frozen() {
 		$user_id         = $this->factory->user->create();
 		$forum_id        = $this->factory->forum->create();

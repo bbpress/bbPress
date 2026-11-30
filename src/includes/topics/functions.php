@@ -1643,6 +1643,8 @@ function bbp_split_topic_handler( $action = '' ) {
 					// Shouldn't happen
 					if ( false === $destination_topic_id || is_wp_error( $destination_topic_id ) || empty( $destination_topic ) ) {
 						bbp_add_error( 'bbp_split_topic_destination_reply', __( '<strong>Error</strong>: There was a problem converting the reply into the topic. Please try again.', 'bbpress' ) );
+					} else {
+						bbp_update_topic_forum_id( $from_reply->ID, $source_topic->post_parent );
 					}
 
 				// User cannot publish posts
