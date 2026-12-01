@@ -18,8 +18,6 @@ Development for the next bbPress release is in progress. See the active
 - Added choices to save mapped forum roles, grant them without saving, or do
   nothing when a user without a forum role visits. The default role for
   sign-ups is unchanged.
-- Added `bbp_remove_all_moderators()` to clear an object's moderator
-  assignments.
 - Added `wp bbp tool` commands to list, run, preview, and resume registered
   forum repair and upgrade tools from WP-CLI.
 - Added WP-CLI commands to create and moderate forums, topics, and replies,
@@ -179,14 +177,11 @@ Development for the next bbPress release is in progress. See the active
 
 ### Security
 
-- Kept converted topics in their current forum's visibility rules.
-- Improved forum visibility for scheduled replies.
 - Kept unsafe markup out of forum, topic, and reply titles across import and direct
   WordPress write paths, including titles stored by earlier versions.
 - Limited block editor topic-tag choices to public discussions in accessible forums.
 - Prevented users from creating or moving forums, topics, and replies into
   parent content they cannot read.
-- Tightened forum visibility enforcement for single-item requests.
 
 ### Fixed
 
@@ -213,7 +208,6 @@ Development for the next bbPress release is in progress. See the active
 - Chunked moderation Bcc emails when WordPress supplies headers as a string.
 - Generated passwords for imported users when the source provides no usable
   password. These users can use password reset to sign in.
-- Preserved blank lines within code blocks in forum, topic, and reply content.
 - Prevented duplicate forums, topics, and replies caused by leading or trailing
   whitespace, and rejected whitespace-only submitted content.
 - Reported missing converters and failed query preparation during forum imports.
@@ -222,8 +216,6 @@ Development for the next bbPress release is in progress. See the active
   unavailable.
 - Allowed authorized profile editors to see and cancel another user's pending
   email address change.
-- Fixed forum moderator replacement and clearing with term or user engagement
-  storage.
 - Marked failed topic and reply admin status changes as failures instead of
   showing success notices.
 - Kept network forum updates from reporting completion when the site list could
@@ -244,7 +236,6 @@ Development for the next bbPress release is in progress. See the active
 - Fixed XenForo imports losing post text while converting attributed quotes.
 - Corrected last reply and activity links when post dates differ from ID order,
   including parent forums and freshness repair.
-- Fixed member profile and forum section links on child sites when BuddyPress is network active.
 - Kept profile password controls hidden until Generate Password is selected.
 - Make repair and upgrade Dry Runs preview complete operations and estimate batch
   counts without changing data or saved Run progress.
@@ -278,6 +269,51 @@ Development for the next bbPress release is in progress. See the active
   variables.
 - Prevented PHP deprecation notices in Akismet history and reply-position
   calculations.
+
+## 2.6.23 - 2026-12-01
+
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.23) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.23)
+
+### Added
+
+- Added `bbp_remove_all_moderators()` to clear an object's moderator
+  assignments.
+- Added `bbp_get_password_protected_object_ids()` and the
+  `bbp_get_additional_password_protected_object_ids` filter so extensions can
+  include related bbPress posts in password checks.
+
+### Changed
+
+- Allowed `bbp_is_password_protected()` and `bbp_get_password_required_id()`
+  to check multiple objects and custom object types.
+- Discarded empty forum IDs from filtered `bbp_exclude_forum_ids()` array
+  results.
+
+### Fixed
+
+- Preserved blank lines within code blocks in forum, topic, and reply content.
+- Stopped sending subscription notifications to a placeholder no-reply
+  address when subscribers receive them by Bcc.
+- Fixed forum moderator replacement and removal with term and user engagement
+  storage.
+- Fixed member profile and forum section links on child sites when BuddyPress
+  is network active.
+- Removed unintended whitespace from front-end profile link tooltips.
+- Kept draft and scheduled replies in the correct forum when topics are merged
+  or replies change status.
+- Cleared stale singular query flags on missing or denied edit routes and feeds.
+
+### Security
+
+- Kept password-protected activity details out of forum freshness and topic
+  widgets, including content protected by an ancestor forum.
+- Checked the resolved post when enforcing access during canonical redirects.
+- Enforced forum visibility before loading single forum, topic, or reply
+  requests, cleared denied query state, and corrected feed headers.
+- Excluded attachments to bbPress content from REST media collections while
+  retaining existing direct-item permission checks.
+- Kept converted topics and moved replies within their destination forum's
+  visibility rules, including drafts and scheduled replies.
 
 ## 2.6.22 - 2026-11-15
 
