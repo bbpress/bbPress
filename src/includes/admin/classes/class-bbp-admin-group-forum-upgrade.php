@@ -206,7 +206,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8315)
 	 *
-	 * @param array<string, mixed> $state Saved checkpoint.
+	 * @param array<array-key, mixed> $state Saved checkpoint.
 	 * @return bool Whether the checkpoint can be resumed.
 	 */
 	private function valid_state( $state ) {
@@ -298,6 +298,23 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			$this->fail( 'progress' );
 		}
 		return $value;
+	}
+
+	/**
+	 * Read and validate one saved forum migration plan.
+	 *
+	 * @since 2.7.0 bbPress (r8676)
+	 *
+	 * @param int $id Forum ID.
+	 * @return ForumMigrationPlan|false Valid plan, or false on failure.
+	 */
+	private function load_forum_plan( $id ) {
+		$plan = $this->read_plan( 'forum_' . $id );
+		if ( $this->error ) {
+			return false;
+		}
+
+		return $this->validate_plan( $plan, $id );
 	}
 
 	/**
@@ -527,11 +544,10 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		if ( 'index' === $phase ) {
 			$this->index_forum( $id );
 		} else {
-			$plan = $this->read_plan( 'forum_' . $id );
+			$plan = $this->load_forum_plan( $id );
 			if ( $this->error ) {
 				return 1;
 			}
-			$plan = $this->validate_plan( $plan, $id );
 			if ( false === $plan ) {
 				$this->fail( 'verify' );
 			} elseif ( in_array( $phase, array( 'plan', 'verify' ), true ) && ! $this->source_matches( $plan ) ) {
@@ -614,6 +630,8 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 				|| ! isset( $plan['candidate_cursor'] ) || ! is_int( $plan['candidate_cursor'] ) || ( $plan['candidate_cursor'] < 0 ) ) {
 				return false;
 			}
+		} elseif ( isset( $plan['candidate_cursor'] ) || isset( $plan['legacy_matches'] ) || isset( $plan['current_matches'] ) ) {
+			return false;
 		}
 		return $plan;
 	}
@@ -627,8 +645,12 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 * @return void
 	 */
 	private function index_forum( $id ) {
-		$plan = $this->state['group_marker_offset'] ? $this->read_plan( 'forum_' . $id ) : $this->read_forum_source( $id );
-		$plan = $this->validate_plan( $plan, $id );
+		if ( $this->state['group_marker_offset'] ) {
+			$plan = $this->load_forum_plan( $id );
+		} else {
+			$source = $this->read_forum_source( $id );
+			$plan   = $this->validate_plan( $source, $id );
+		}
 		if ( false === $plan || $this->state['group_marker_offset'] > count( $plan['groups'] ) ) {
 			$this->fail( 'verify' );
 			return;
@@ -701,11 +723,15 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8315)
 	 *
-	 * @param array<string, mixed> $plan Forum migration plan.
+	 * @param ForumMigrationPlan $plan Forum migration plan.
 	 * @param bool  $verify Whether to verify a previously selected mapping.
 	 * @return bool Whether candidate planning is complete for this forum.
 	 */
 	private function plan_forum( $plan, $verify = false ) {
+		if ( $verify && ! isset( $plan['group'], $plan['update_group'] ) ) {
+			$this->fail( 'verify' );
+			return true;
+		}
 		if ( $verify && ! isset( $plan['expected'] ) ) {
 			$plan['expected'] = array(
 				'group'        => $plan['group'],
@@ -732,6 +758,10 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			$plan['candidate_cursor'] = 0;
 			$plan['legacy_matches']   = array();
 			$plan['current_matches']  = array();
+		}
+		if ( ! isset( $plan['candidate_cursor'], $plan['legacy_matches'], $plan['current_matches'] ) ) {
+			$this->fail( 'verify' );
+			return true;
 		}
 		$legacy = 'legacy' === $plan['scan'];
 		$slot   = $legacy ? '%s' : '%d';
@@ -771,7 +801,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8315)
 	 *
-	 * @param array<string, mixed> $plan Forum migration plan.
+	 * @param ForumMigrationPlan $plan Forum migration plan.
 	 * @param int   $group  Selected group ID, or zero when no group matches.
 	 * @param bool  $update Whether the group's legacy marker needs updating.
 	 * @return bool True after the plan has been finalized.
@@ -866,10 +896,15 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8315)
 	 *
-	 * @param array<string, mixed> $plan Forum migration plan.
+	 * @param ForumMigrationPlan $plan Forum migration plan.
 	 * @return void
 	 */
 	private function apply_plan( $plan ) {
+		if ( ! isset( $plan['group'], $plan['update_group'], $plan['group_source'] ) || ! is_array( $plan['group_source'] ) ) {
+			$this->fail( 'verify' );
+			return;
+		}
+
 		$id       = $plan['id'];
 		$group    = $plan['group'];
 		$forum    = $this->read_forum_source( $id );
