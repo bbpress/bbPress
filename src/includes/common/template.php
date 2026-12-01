@@ -1874,14 +1874,17 @@ function bbp_get_sanitize_val( $request = '', $input_type = 'text' ) {
 		return false;
 	}
 
-	// Set request varaible
-	$pre_ret_val = $_REQUEST[ $request ];
+	// Read a renderable request value
+	$pre_ret_val = bbp_get_string_arg( $_REQUEST, $request );
+	if ( '' === $pre_ret_val ) {
+		return false;
+	}
 
 	// Treat different kinds of fields in different ways
 	switch ( $input_type ) {
 		case 'text':
 		case 'textarea':
-			$retval = esc_attr(wp_unslash( $pre_ret_val ) );
+			$retval = esc_attr( wp_unslash( $pre_ret_val ) );
 			break;
 
 		case 'password':
@@ -2434,6 +2437,14 @@ function bbp_get_the_content( $args = array() ) {
 		),
 		'get_the_content'
 	);
+	$context       = bbp_get_string_arg( $r, 'context' );
+	$before_html   = bbp_get_string_arg( $r, 'before' );
+	$after_html    = bbp_get_string_arg( $r, 'after' );
+	$editor_class  = bbp_get_string_arg( $r, 'editor_class' );
+	$textarea_rows = bbp_get_string_arg( $r, 'textarea_rows' );
+	if ( '' === $context ) {
+		$context = 'topic';
+	}
 
 	// If using tinymce, remove our escaping and trust tinymce
 	if ( bbp_use_wp_editor() && ( false !== $r['tinymce'] ) ) {
@@ -2443,15 +2454,15 @@ function bbp_get_the_content( $args = array() ) {
 	}
 
 	// Assume we are not editing
-	$content_callback = 'bbp_get_form_' . $r['context'] . '_content';
+	$content_callback = 'bbp_get_form_' . $context . '_content';
 	$post_content     = is_callable( $content_callback ) ? call_user_func( $content_callback ) : '';
 
 	// Start an output buffor
 	ob_start();
 
 	// Output something before the editor
-	if ( ! empty( $r['before'] ) ) {
-		echo $r['before'];
+	if ( ! empty( $before_html ) ) {
+		echo $before_html;
 	}
 
 	// Use TinyMCE if available
@@ -2466,7 +2477,7 @@ function bbp_get_the_content( $args = array() ) {
 		// Output the editor
 		wp_editor(
 			$post_content,
-			'bbp_' . $r['context'] . '_content',
+			'bbp_' . $context . '_content',
 			array(
 				'wpautop'           => $r['wpautop'],
 				'media_buttons'     => $r['media_buttons'],
@@ -2495,13 +2506,13 @@ function bbp_get_the_content( $args = array() ) {
 	 */
 	} else { ?>
 
-		<textarea id="bbp_<?php echo esc_attr( $r['context'] ); ?>_content" class="<?php echo esc_attr( $r['editor_class'] ); ?>" name="bbp_<?php echo esc_attr( $r['context'] ); ?>_content" cols="60" rows="<?php echo esc_attr( $r['textarea_rows'] ); ?>" <?php bbp_tab_index_attribute( $r['tabindex'] ); ?>><?php echo $post_content; ?></textarea>
+		<textarea id="bbp_<?php echo esc_attr( $context ); ?>_content" class="<?php echo esc_attr( $editor_class ); ?>" name="bbp_<?php echo esc_attr( $context ); ?>_content" cols="60" rows="<?php echo esc_attr( $textarea_rows ); ?>" <?php bbp_tab_index_attribute( $r['tabindex'] ); ?>><?php echo $post_content; ?></textarea>
 
 	<?php }
 
 	// Output something after the editor
-	if ( ! empty( $r['after'] ) ) {
-		echo $r['after'];
+	if ( ! empty( $after_html ) ) {
+		echo $after_html;
 	}
 
 	// Put the output into a usable variable

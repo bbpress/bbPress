@@ -1481,10 +1481,9 @@ function bbp_merge_topic_handler( $action = '' ) {
 	/** Source Topic **********************************************************/
 
 	// Get the source topic's current and old slugs
-	$source_topic_slugs = array_merge(
-		array( $source_topic->post_name ),
-		get_post_meta( $source_topic->ID, '_wp_old_slug', false )
-	);
+	$old_slugs          = get_post_meta( $source_topic->ID, '_wp_old_slug', false );
+	$source_topic_slugs = bbp_get_string_array_values( $old_slugs );
+	array_unshift( $source_topic_slugs, $source_topic->post_name );
 
 	// Status
 	bbp_open_topic( $source_topic->ID );
@@ -1562,7 +1561,8 @@ function bbp_merge_topic_handler( $action = '' ) {
 
 	// Move the source topic's old slugs to the destination topic
 	if ( ! empty( $source_topic_slugs ) ) {
-		$destination_topic_slugs = get_post_meta( $destination_topic->ID, '_wp_old_slug', false );
+		$old_slugs               = get_post_meta( $destination_topic->ID, '_wp_old_slug', false );
+		$destination_topic_slugs = bbp_get_string_array_values( $old_slugs );
 
 		foreach ( $source_topic_slugs as $source_topic_slug ) {
 			if ( ! empty( $source_topic_slug ) && ! in_array( $source_topic_slug, $destination_topic_slugs, true ) ) {

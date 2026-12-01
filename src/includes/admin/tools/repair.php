@@ -2385,7 +2385,7 @@ function bbp_admin_repair_user_role( $user_id, $role, $dry_run = false, $planned
  * @phpstan-assert-if-true list<string> $roles
  */
 function bbp_admin_repair_user_role_plan_is_valid( $roles ) {
-	if ( ! is_array( $roles ) || array_values( $roles ) !== $roles || count( $roles ) !== count( array_unique( $roles ) ) ) {
+	if ( ! is_array( $roles ) || array_values( $roles ) !== $roles ) {
 		return false;
 	}
 
@@ -2395,7 +2395,7 @@ function bbp_admin_repair_user_role_plan_is_valid( $roles ) {
 		}
 	}
 
-	return true;
+	return count( $roles ) === count( array_unique( $roles ) );
 }
 
 /**

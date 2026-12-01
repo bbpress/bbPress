@@ -1094,6 +1094,23 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_sanitize_val
+	 */
+	public function test_sanitize_val_rejects_non_renderable_request_values() {
+		$old_request = $_REQUEST;
+
+		try {
+			$_REQUEST['field'] = array( 'invalid' );
+			$this->assertFalse( bbp_get_sanitize_val( 'field' ) );
+
+			$_REQUEST['field'] = (object) array( 'invalid' => true );
+			$this->assertFalse( bbp_get_sanitize_val( 'field', 'password' ) );
+		} finally {
+			$_REQUEST = $old_request;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_tab_index_attribute
 	 * @covers ::bbp_get_tab_index_attribute
 	 */
@@ -1313,6 +1330,32 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 			$html = bbp_get_the_content( array( 'context' => 'unregistered' ) );
 			$this->assertStringContainsString( 'name="bbp_unregistered_content"', $html );
 			$this->assertStringContainsString( '></textarea>', $html );
+		} finally {
+			remove_filter( 'bbp_use_wp_editor', '__return_false' );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_the_content
+	 */
+	public function test_the_content_ignores_malformed_display_arguments() {
+		add_filter( 'bbp_use_wp_editor', '__return_false' );
+
+		try {
+			$html = bbp_get_the_content(
+				array(
+					'context'       => array( 'invalid' ),
+					'before'        => array( 'invalid' ),
+					'after'         => array( 'invalid' ),
+					'editor_class'  => array( 'invalid' ),
+					'textarea_rows' => array( 'invalid' ),
+				)
+			);
+
+			$this->assertStringContainsString( 'name="bbp_topic_content"', $html );
+			$this->assertStringContainsString( 'class=""', $html );
+			$this->assertStringContainsString( 'rows=""', $html );
+			$this->assertStringNotContainsString( 'Array', $html );
 		} finally {
 			remove_filter( 'bbp_use_wp_editor', '__return_false' );
 		}

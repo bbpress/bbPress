@@ -160,6 +160,30 @@ class BBP_Tests_Common_XMLRPC extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_validate_xmlrpc_post
+	 */
+	public function test_malformed_xmlrpc_text_fields_do_not_reach_moderation_as_arrays() {
+		$user_id  = $this->create_author_participant();
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create(
+			array( 'post_author' => $user_id, 'post_parent' => $forum_id, 'topic_meta' => array( 'forum_id' => $forum_id ) )
+		);
+		$this->set_current_user( $user_id );
+
+		bbp_validate_xmlrpc_post(
+			'wp.newPost',
+			array( 1, $this->username, $this->password, array( 'post_type' => bbp_get_topic_post_type(), 'post_title' => array( 'invalid' ), 'post_content' => array( 'invalid' ) ) )
+		);
+		$this->assertSame( '', $GLOBALS['bbp_xmlrpc_error_post_type'] );
+
+		bbp_validate_xmlrpc_post(
+			'wp.editPost',
+			array( 1, $this->username, $this->password, $topic_id, array( 'post_title' => array( 'invalid' ), 'post_content' => array( 'invalid' ) ) )
+		);
+		$this->assertSame( $topic_id, $GLOBALS['bbp_xmlrpc_error_post_id'] );
+	}
+
+	/**
 	 * XML-RPC raw reads and edits must honor a password added later.
 	 *
 	 * @covers ::bbp_map_xmlrpc_meta_caps

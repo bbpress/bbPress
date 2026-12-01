@@ -2748,7 +2748,7 @@ function _bbp_has_replies_where( $where = '', $query = false ) {
 	}
 
 	// Get post_type from query, define array to diff against
-	$queried_types = (array) $query->get( 'post_type' );
+	$queried_types = bbp_get_string_array_values( $query->get( 'post_type' ) );
 	$post_types    = array( bbp_get_topic_post_type(), bbp_get_reply_post_type() );
 
 	// Bail if query is not already for both topic and reply post types

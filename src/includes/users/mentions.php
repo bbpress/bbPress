@@ -295,15 +295,27 @@ function bbp_save_post_mentions( $post_id, $post, $update, $post_before ) {
 
 	$new_ids = bbp_claim_mention_notification_recipients( $post_id, $new_ids, $old_ids );
 	if ( $active && $public && ! empty( $new_ids ) ) {
-		$bbp     = bbpress();
-		$blog_id = get_current_blog_id();
-		$queue   = (array) $bbp->mention_notification_queue;
-		$urls    = (array) $bbp->mention_notification_urls;
-		$queued  = isset( $queue[ $blog_id ][ $post_id ] ) ? $queue[ $blog_id ][ $post_id ] : array();
-		$queue[ $blog_id ][ $post_id ] = bbp_parse_id_list( array_merge( $queued, $new_ids ) );
+		$bbp        = bbpress();
+		$blog_id    = get_current_blog_id();
+		$queue      = (array) $bbp->mention_notification_queue;
+		$urls       = (array) $bbp->mention_notification_urls;
+		$blog_queue = $queue[ $blog_id ] ?? array();
+		$blog_urls  = $urls[ $blog_id ] ?? array();
+		if ( ! is_array( $blog_queue ) ) {
+			$blog_queue = array();
+		}
+		if ( ! is_array( $blog_urls ) ) {
+			$blog_urls = array();
+		}
+		$queued = $blog_queue[ $post_id ] ?? array();
+		$queued = bbp_parse_id_list( $queued );
+
+		$blog_queue[ $post_id ] = bbp_parse_id_list( array_merge( $queued, $new_ids ) );
+		$queue[ $blog_id ]     = $blog_queue;
 
 		// Shutdown may run after another site has changed the rewrite state.
-		$urls[ $blog_id ][ $post_id ]  = ( bbp_get_reply_post_type() === $post->post_type ) ? bbp_get_reply_url( $post_id ) : bbp_get_topic_permalink( $post_id );
+		$blog_urls[ $post_id ] = ( bbp_get_reply_post_type() === $post->post_type ) ? bbp_get_reply_url( $post_id ) : bbp_get_topic_permalink( $post_id );
+		$urls[ $blog_id ]      = $blog_urls;
 		$bbp->mention_notification_queue = $queue;
 		$bbp->mention_notification_urls  = $urls;
 	}
@@ -385,9 +397,17 @@ function bbp_is_user_mention_email_enabled( $user_id = 0 ) {
  * @return void
  */
 function bbp_record_mention_subscription_recipients( $post_id, $parent_id, $user_ids ) {
-	$sent = (array) bbpress()->mention_subscription_recipients;
-	$sent[ get_current_blog_id() ][ $post_id ] = bbp_parse_id_list( $user_ids );
-	bbpress()->mention_subscription_recipients = $sent;
+	$bbp       = bbpress();
+	$blog_id   = get_current_blog_id();
+	$sent      = (array) $bbp->mention_subscription_recipients;
+	$blog_sent = $sent[ $blog_id ] ?? array();
+	if ( ! is_array( $blog_sent ) ) {
+		$blog_sent = array();
+	}
+
+	$blog_sent[ $post_id ] = bbp_parse_id_list( $user_ids );
+	$sent[ $blog_id ]      = $blog_sent;
+	$bbp->mention_subscription_recipients = $sent;
 }
 
 /**
@@ -410,6 +430,10 @@ function bbp_send_mention_notifications() {
 	$bbp->mention_notification_urls  = array();
 
 	foreach ( $queue as $blog_id => $posts ) {
+		if ( ! is_array( $posts ) ) {
+			continue;
+		}
+
 		$switched = is_multisite() && ( get_current_blog_id() !== (int) $blog_id );
 		if ( $switched ) {
 			switch_to_blog( $blog_id );

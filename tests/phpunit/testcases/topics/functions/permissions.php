@@ -732,6 +732,7 @@ class BBP_Tests_Topics_Functions_Permissions extends BBP_UnitTestCase {
 		) );
 
 		add_post_meta( $source_topic_id, '_wp_old_slug', 'earlier-source-topic-slug' );
+		add_post_meta( $source_topic_id, '_wp_old_slug', array( 'invalid' ) );
 		add_post_meta( $destination_topic_id, '_wp_old_slug', 'earlier-destination-topic-slug' );
 		bbp_set_user_role( $user_id, bbp_get_moderator_role() );
 		$this->set_current_user( $user_id );

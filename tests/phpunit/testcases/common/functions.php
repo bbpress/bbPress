@@ -300,6 +300,15 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_unique_array_values
+	 */
+	public function test_bbp_get_unique_array_values_skips_non_scalar_values() {
+		$values = array( 'first', array( 'invalid' ), (object) array( 'invalid' => true ), 'first', 7, '7' );
+
+		$this->assertSame( array( 'first', 7 ), bbp_get_unique_array_values( $values ) );
+	}
+
+	/**
 	 * @covers ::bbp_validate_url
 	 */
 	public function test_bbp_validate_url() {

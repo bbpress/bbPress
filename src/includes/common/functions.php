@@ -58,7 +58,8 @@ function bbp_exclude_forum_posts_from_user_query( $args, $request = null ) {
 		return $args;
 	}
 
-	$args['has_published_posts'] = array_values( array_diff( $args['has_published_posts'], bbp_get_post_types() ) );
+	$post_types                    = bbp_get_string_array_values( $args['has_published_posts'] );
+	$args['has_published_posts'] = array_values( array_diff( $post_types, bbp_get_post_types() ) );
 
 	// An empty post-type list would otherwise remove the author restriction.
 	if ( empty( $args['has_published_posts'] ) ) {
@@ -621,11 +622,13 @@ function bbp_filter_use_block_editor_for_post_type( $using = false, $post_type =
  * @template TValue
  * @param array<array-key, TValue> $array Array to get values of.
  *
- * @return list<TValue> Unique non-empty values.
+ * @return list<TValue> Unique non-empty scalar values.
  */
 // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.arrayFound -- Preserve the public parameter name for PHP 8 named arguments.
 function bbp_get_unique_array_values( $array = array() ) {
-	return array_values( array_unique( array_filter( $array ) ) );
+	$values = array_filter( $array, 'is_scalar' );
+
+	return array_values( array_unique( array_filter( $values ) ) );
 }
 
 /**

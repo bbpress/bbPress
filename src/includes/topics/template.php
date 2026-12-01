@@ -384,7 +384,7 @@ function bbp_get_sticky_topic_loop_query( $args ) {
 	$forum_stickies = is_numeric( $args['post_parent'] ) && ( (int) $args['post_parent'] > 0 )
 		? bbp_get_stickies( (int) $args['post_parent'] )
 		: array();
-	$sticky_ids = array_merge( bbp_get_super_stickies(), $forum_stickies );
+	$sticky_ids = bbp_parse_id_list( array_merge( bbp_get_super_stickies(), $forum_stickies ) );
 	$query_args = $args;
 
 	// WordPress ignores post__not_in when post__in is set.
@@ -392,7 +392,9 @@ function bbp_get_sticky_topic_loop_query( $args ) {
 		$post_in = array_diff( bbp_parse_id_list( $args['post__in'] ), $sticky_ids );
 		$query_args['post__in'] = ! empty( $post_in ) ? $post_in : array( 0 );
 	} else {
-		$query_args['post__not_in'] = array_unique( array_merge( (array) ( $args['post__not_in'] ?? array() ), $sticky_ids ) );
+		$excluded                   = $args['post__not_in'] ?? array();
+		$excluded_ids               = bbp_parse_id_list( $excluded );
+		$query_args['post__not_in'] = bbp_parse_id_list( array_merge( $excluded_ids, $sticky_ids ) );
 	}
 
 	$query              = new WP_Query( $query_args );
@@ -514,7 +516,8 @@ function bbp_add_sticky_topics( &$query, $args = array() ) {
 		: array();
 
 	// Merge stickies (supers first) and remove duplicates
-	$stickies = array_filter( array_unique( array_merge( $super_stickies, $forum_stickies ) ) );
+	$stickies = bbp_parse_id_list( array_merge( $super_stickies, $forum_stickies ) );
+	$stickies = array_filter( $stickies );
 
 	// Bail if no stickies
 	if ( empty( $stickies ) ) {
@@ -523,7 +526,8 @@ function bbp_add_sticky_topics( &$query, $args = array() ) {
 
 	// If any posts have been excluded specifically, Ignore those that are sticky.
 	if ( ! empty( $r['post__not_in'] ) ) {
-		$stickies = array_diff( $stickies, $r['post__not_in'] );
+		$excluded_ids = bbp_parse_id_list( $r['post__not_in'] );
+		$stickies     = array_diff( $stickies, $excluded_ids );
 	}
 
 	// Default sticky posts array

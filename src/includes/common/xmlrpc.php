@@ -47,8 +47,10 @@ function bbp_validate_xmlrpc_post( $method = '', $args = array() ) {
 			return;
 		}
 
-		$title   = isset( $post_data['post_title'] ) ? wp_unslash( $post_data['post_title'] ) : '';
-		$content = isset( $post_data['post_content'] ) ? wp_unslash( $post_data['post_content'] ) : '';
+		$title   = bbp_get_string_arg( $post_data, 'post_title' );
+		$content = bbp_get_string_arg( $post_data, 'post_content' );
+		$title   = wp_unslash( $title );
+		$content = wp_unslash( $content );
 		if ( ! bbp_check_for_moderation( array(), bbp_get_current_user_id(), $title, $content, true ) ) {
 			$bbp_xmlrpc_error_post_type = $post_type;
 		}
@@ -190,8 +192,16 @@ function bbp_validate_xmlrpc_post( $method = '', $args = array() ) {
 		}
 	}
 
-	$title   = isset( $post_data['post_title'] ) ? wp_unslash( $post_data['post_title'] ) : $post->post_title;
-	$content = isset( $post_data['post_content'] ) ? wp_unslash( $post_data['post_content'] ) : $post->post_content;
+	$title   = $post->post_title;
+	$content = $post->post_content;
+	if ( array_key_exists( 'post_title', $post_data ) ) {
+		$title = bbp_get_string_arg( $post_data, 'post_title' );
+		$title = wp_unslash( $title );
+	}
+	if ( array_key_exists( 'post_content', $post_data ) ) {
+		$content = bbp_get_string_arg( $post_data, 'post_content' );
+		$content = wp_unslash( $content );
+	}
 
 	if ( empty( $content ) || ( ( bbp_get_topic_post_type() === $post_type ) && empty( $title ) ) || bbp_is_title_too_long( $title ) ) {
 		$invalid = true;

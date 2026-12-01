@@ -1822,10 +1822,11 @@ function bbp_get_reply_author_role( $args = array() ) {
 
 	$before_html = bbp_get_string_arg( $r, 'before' );
 	$after_html  = bbp_get_string_arg( $r, 'after' );
+	$role_class  = bbp_get_string_arg( $r, 'class' );
 
 	// Backwards compatibilty with old 'class' argument
-	if ( ! empty( $r['class'] ) ) {
-		$author_role = sprintf( '%1$s<div class="%2$s">%3$s</div>%4$s', $before_html, esc_attr( $r['class'] ), esc_html( $role ), $after_html );
+	if ( ! empty( $role_class ) ) {
+		$author_role = sprintf( '%1$s<div class="%2$s">%3$s</div>%4$s', $before_html, esc_attr( $role_class ), esc_html( $role ), $after_html );
 
 	// Simpler before & after arguments
 	// https://bbpress.trac.wordpress.org/ticket/2557

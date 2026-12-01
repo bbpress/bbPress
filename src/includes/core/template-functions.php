@@ -557,6 +557,7 @@ function bbp_get_template_stack() {
 	array_pop( $wp_current_filter );
 
 	// Remove empties and duplicates
+	$stack = array_filter( $stack, 'is_string' );
 	$stack = array_unique( array_filter( $stack ) );
 
 	/**

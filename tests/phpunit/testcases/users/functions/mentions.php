@@ -111,6 +111,28 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$this->assertSame( array( 'handled' => array( $this->recipient ) ), get_post_meta( $topic, '_bbp_mention_notification', true ) );
 	}
 
+	public function test_new_topic_replaces_malformed_mention_queue_entries() {
+		$bbp     = bbpress();
+		$blog_id = get_current_blog_id();
+		$bbp->mention_notification_queue = array( $blog_id => 'invalid' );
+		$bbp->mention_notification_urls  = array( $blog_id => 'invalid' );
+
+		$topic = $this->topic();
+
+		$this->assertSame( array( $this->recipient ), $bbp->mention_notification_queue[ $blog_id ][ $topic ] );
+		$this->assertSame( bbp_get_topic_permalink( $topic ), $bbp->mention_notification_urls[ $blog_id ][ $topic ] );
+	}
+
+	public function test_subscription_recipients_replace_a_malformed_blog_entry() {
+		$bbp     = bbpress();
+		$blog_id = get_current_blog_id();
+		$bbp->mention_subscription_recipients = array( $blog_id => 'invalid' );
+
+		bbp_record_mention_subscription_recipients( 123, 0, array( $this->recipient ) );
+
+		$this->assertSame( array( $this->recipient ), $bbp->mention_subscription_recipients[ $blog_id ][ 123 ] );
+	}
+
 	/**
 	 * @covers ::bbp_send_mention_notifications
 	 */
@@ -121,6 +143,7 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$queue   = $bbp->mention_notification_queue;
 		$queue[ $blog_id ]['invalid'] = array( $this->recipient );
 		$queue[ $blog_id ][ $topic ][] = new stdClass();
+		$queue[ $blog_id + 1 ] = 'invalid';
 		$bbp->mention_notification_queue      = $queue;
 		$bbp->mention_notification_urls       = array( $blog_id => 'invalid' );
 		$bbp->mention_subscription_recipients = array( $blog_id => array( $topic => array( new stdClass() ) ) );

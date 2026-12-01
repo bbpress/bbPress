@@ -182,7 +182,7 @@ class BBP_Tests_Topics_Template_Topic_Loop extends BBP_UnitTestCase {
 			$excluded_query,
 			array(
 				'post_parent'  => $forum_id,
-				'post__not_in' => array( $super_sticky_id ),
+				'post__not_in' => array( $super_sticky_id, new stdClass() ),
 			)
 		);
 
