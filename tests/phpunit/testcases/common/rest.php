@@ -2025,6 +2025,22 @@ class BBP_Tests_Common_REST extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_REST_Posts_Controller::create_item_permissions_check
+	 */
+	public function test_moderation_ignores_malformed_rest_text_fields() {
+		$user_id    = $this->factory->user->create();
+		$controller = new BBP_REST_Posts_Controller( bbp_get_topic_post_type() );
+		$request    = new WP_REST_Request( 'POST', '/wp/v2/' . bbp_get_topic_post_type() );
+
+		bbp_set_user_role( $user_id, bbp_get_moderator_role() );
+		$this->set_current_user( $user_id );
+		$request->set_param( 'title', array( 'raw' => array( 'bad' ) ) );
+		$request->set_param( 'content', array( 'raw' => array( 'bad' ) ) );
+
+		$this->assertTrue( $controller->create_item_permissions_check( $request ) );
+	}
+
+	/**
 	 * Frozen forums return a clear REST permission error for new content.
 	 *
 	 * @covers BBP_REST_Posts_Controller::create_item_permissions_check

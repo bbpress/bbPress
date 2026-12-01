@@ -30,7 +30,7 @@ function bbp_check_post_lock( $post_id = 0 ) {
 
 	// Bail if no lock
 	$lock = get_post_meta( $post->ID, '_edit_lock', true );
-	if ( empty( $lock ) ) {
+	if ( empty( $lock ) || ! is_string( $lock ) ) {
 		return false;
 	}
 

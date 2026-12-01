@@ -380,20 +380,55 @@
 			$this->assertContains( 'bbp_update_user_nonce', bbpress()->errors->get_error_codes() );
 
 			bbpress()->errors = new WP_Error();
+			$this->set_current_user( 0 );
+			bbp_edit_user_handler( 'bbp-update-user' );
+			$this->assertContains( 'bbp_update_user_nonce', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_update_user_capability', bbpress()->errors->get_error_codes() );
+			$this->set_current_user( $user_id );
+
+			bbpress()->errors = new WP_Error();
 			$_REQUEST['_wpnonce'] = wp_create_nonce( 'update-user_' . $user_id );
-			unset( $_POST['email'] );
-			bbp_edit_user_handler( 'bbp-update-user' );
-			$this->assertContains( 'bbp_user_email_empty', bbpress()->errors->get_error_codes() );
+			$stored_email = get_userdata( $user_id )->user_email;
+			$hook_email   = null;
+			$extra_error  = static function() use ( &$hook_email ) {
+				$hook_email = $_POST['email'];
+				bbp_add_error( 'bbp_later_profile_error', 'Another profile error.' );
+			};
+			add_action( 'personal_options_update', $extra_error );
+			add_action( 'edit_user_profile_update', $extra_error );
 
-			bbpress()->errors = new WP_Error();
-			$_POST['email']   = 'not-an-email';
-			bbp_edit_user_handler( 'bbp-update-user' );
-			$this->assertContains( 'bbp_user_email_invalid', bbpress()->errors->get_error_codes() );
+			try {
+				foreach ( array(
+					'bbp_user_email_empty'   => '',
+					'bbp_user_email_invalid' => 'not-an-email',
+					'bbp_user_email_taken'   => get_userdata( $other_id )->user_email,
+				) as $error_code => $email ) {
+					bbpress()->errors = new WP_Error();
+					$_POST['email']   = $email;
+					bbp_edit_user_handler( 'bbp-update-user' );
+					$this->assertContains( $error_code, bbpress()->errors->get_error_codes() );
+					$this->assertContains( 'bbp_later_profile_error', bbpress()->errors->get_error_codes() );
+					$this->assertSame( $stored_email, $hook_email );
+					$this->assertSame( $stored_email, get_userdata( $user_id )->user_email );
+				}
 
-			bbpress()->errors = new WP_Error();
-			$_POST['email']   = get_userdata( $other_id )->user_email;
-			bbp_edit_user_handler( 'bbp-update-user' );
-			$this->assertContains( 'bbp_user_email_taken', bbpress()->errors->get_error_codes() );
+				bbpress()->errors = new WP_Error();
+				unset( $_POST['email'] );
+				bbp_edit_user_handler( 'bbp-update-user' );
+				$this->assertContains( 'bbp_user_email_empty', bbpress()->errors->get_error_codes() );
+				$this->assertContains( 'bbp_later_profile_error', bbpress()->errors->get_error_codes() );
+				$this->assertSame( $stored_email, $hook_email );
+
+				bbpress()->errors = new WP_Error();
+				$_POST['email']   = array( 'new@example.org' );
+				bbp_edit_user_handler( 'bbp-update-user' );
+				$this->assertContains( 'bbp_user_email_invalid', bbpress()->errors->get_error_codes() );
+				$this->assertContains( 'bbp_later_profile_error', bbpress()->errors->get_error_codes() );
+				$this->assertSame( $stored_email, $hook_email );
+			} finally {
+				remove_action( 'personal_options_update', $extra_error );
+				remove_action( 'edit_user_profile_update', $extra_error );
+			}
 
 			bbpress()->errors = new WP_Error();
 			$_POST['email']   = 'new@example.org';
@@ -452,6 +487,22 @@
 			$this->assertNull( bbp_user_email_change_handler( 'bbp-update-user-email' ) );
 			$this->assertSame( $pending, get_user_meta( $user_id, $key, true ) );
 
+			$_GET['newuseremail'] = array( 'valid-hash' );
+			$this->assertNull( bbp_user_email_change_handler( 'bbp-update-user-email' ) );
+			$this->assertSame( $pending, get_user_meta( $user_id, $key, true ) );
+
+			foreach ( array(
+				array( 'hash' => array( 'bad' ), 'newemail' => 'pending@example.org' ),
+				array( 'hash' => 'valid-hash', 'newemail' => array( 'bad' ) ),
+			) as $invalid_pending ) {
+				update_user_meta( $user_id, $key, $invalid_pending );
+				$this->catch_bbp_redirect( function () {
+					bbp_user_email_change_handler( 'bbp-update-user-email' );
+				} );
+				$this->assertSame( '', get_user_meta( $user_id, $key, true ) );
+			}
+
+			update_user_meta( $user_id, $key, $pending );
 			$_GET['newuseremail'] = 'valid-hash';
 			bbp_user_email_change_handler( 'bbp-update-user-email' );
 			$this->assertContains( 'bbp_user_email_taken', bbpress()->errors->get_error_codes() );
@@ -526,6 +577,7 @@
 
 			$_REQUEST['_wpnonce'] = wp_create_nonce( 'dismiss-' . $dismiss );
 			$this->assertNotFalse( bbp_verify_nonce_request( 'dismiss-' . $dismiss ) );
+			bbpress()->errors = new WP_Error();
 			$redirect = $this->catch_bbp_redirect( function () {
 				bbp_user_email_change_handler( 'bbp-update-user-email' );
 			} );
@@ -580,6 +632,17 @@
 			bbp_edit_user_email_send_notification( $user_id, array( 'newemail' => 'new@example.org' ) );
 			$this->assertContains( 'bbp_user_email_invalid_hash', bbpress()->errors->get_error_codes() );
 			$this->assertSame( array(), $sent );
+
+			bbpress()->errors = new WP_Error();
+			bbp_edit_user_email_send_notification( $user_id, array( 'hash' => array( 'bad' ), 'newemail' => 'new@example.org' ) );
+			$this->assertContains( 'bbp_user_email_invalid_hash', bbpress()->errors->get_error_codes() );
+			$this->assertSame( array(), $sent );
+
+			bbpress()->errors = new WP_Error();
+			bbp_edit_user_email_send_notification( $user_id, array( 'hash' => 'test-hash', 'newemail' => array( 'bad' ) ) );
+			$this->assertContains( 'bbp_user_email_invalid_hash', bbpress()->errors->get_error_codes() );
+			$this->assertSame( array(), $sent );
+
 			bbpress()->errors = new WP_Error();
 			bbp_edit_user_email_send_notification( $user_id, array( 'hash' => 'test-hash', 'newemail' => 'new@example.org' ) );
 			$this->assertCount( 1, $sent );

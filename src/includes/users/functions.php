@@ -354,66 +354,71 @@ function bbp_edit_user_handler( $action = '' ) {
 	// Get the displayed user ID
 	$user_id = bbp_get_displayed_user_id();
 
-	// Request check
-	if ( ! bbp_is_user_profile_form_post_request( $user_id ) ) {
+	// Request and capability checks
+	$valid_request = bbp_is_user_profile_form_post_request( $user_id );
+	$can_edit_user = current_user_can( 'edit_user', $user_id );
+
+	if ( ! $valid_request ) {
 		bbp_add_error( 'bbp_update_user_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
-		return;
 	}
 
-	// Cap check
-	if ( ! current_user_can( 'edit_user', $user_id ) ) {
+	if ( ! $can_edit_user ) {
 		bbp_add_error( 'bbp_update_user_capability', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+	}
+
+	// Do not read or save profile data after a failed request or capability check.
+	if ( ! $valid_request || ! $can_edit_user ) {
 		return;
 	}
 
 	// Enforce field-level profile permissions before validating and saving.
 	$_POST = bbp_filter_user_edit_post_data( $_POST, $user_id );
 
+	$new_email   = isset( $_POST['email'] ) ? $_POST['email'] : '';
+	$user_email  = bbp_get_displayed_user_field( 'user_email', 'raw' );
+	$reset_email = false;
+
 	// Empty email check
-	if ( empty( $_POST['email'] ) ) {
+	if ( empty( $new_email ) ) {
 		bbp_add_error( 'bbp_user_email_empty', __( '<strong>Error</strong>: That is not a valid email address.', 'bbpress' ), array( 'form-field' => 'email' ) );
-		return;
-	}
+		$reset_email = true;
 
-	// Get the users current email address to use for comparisons
-	$user_email = bbp_get_displayed_user_field( 'user_email', 'raw' );
-
-	// Bail if no email change
-	if ( $user_email !== $_POST['email'] ) {
+	// Validate a changed email address
+	} elseif ( $user_email !== $new_email ) {
 
 		// Check that new email address is valid
-		if ( ! is_email( $_POST['email'] ) ) {
+		if ( ! is_string( $new_email ) || ! is_email( $new_email ) ) {
 			bbp_add_error( 'bbp_user_email_invalid', __( '<strong>Error</strong>: That is not a valid email address.', 'bbpress' ), array( 'form-field' => 'email' ) );
-			return;
-		}
+			$reset_email = true;
 
 		// Check if email address is already in use
-		if ( email_exists( $_POST['email'] ) ) {
+		} elseif ( email_exists( $new_email ) ) {
 			bbp_add_error( 'bbp_user_email_taken', __( '<strong>Error</strong>: That email address is already in use.', 'bbpress' ), array( 'form-field' => 'email' ) );
-			return;
-		}
+			$reset_email = true;
 
-		if ( bbp_user_email_change_requires_confirmation( $user_id ) ) {
+		} elseif ( bbp_user_email_change_requires_confirmation( $user_id ) ) {
+			$reset_email = true;
+
 			// A confirmation email needs a usable profile edit URL.
 			if ( false === bbp_validate_url( bbp_get_user_profile_edit_url( $user_id ) ) ) {
 				bbp_add_error( 'bbp_user_email_invalid_url', __( '<strong>Error</strong>: An error occurred while updating your email address.', 'bbpress' ), array( 'form-field' => 'email' ) );
 			} else {
 				// Update the option.
 				$option = array(
-					'hash'     => md5( $_POST['email'] . time() . wp_rand() ),
-					'newemail' => $_POST['email'],
+					'hash'     => md5( $new_email . time() . wp_rand() ),
+					'newemail' => $new_email,
 				);
 				update_user_meta( $user_id, '_new_email', $option );
 
 				// Attempt to notify the user of email address change.
 				bbp_edit_user_email_send_notification( $user_id, $option );
-
-				// Set the POST email variable back to the user's email address
-				// so `edit_user()` does not attempt to update it. This is not ideal,
-				// but it's also what send_confirmation_on_profile_email() does.
-				$_POST['email'] = $user_email;
 			}
 		}
+	}
+
+	// Keep hooks and edit_user() on the stored email when this change cannot be saved yet.
+	if ( $reset_email ) {
+		$_POST['email'] = $user_email;
 	}
 
 	// Do action based on who's profile you're editing
@@ -499,14 +504,19 @@ function bbp_user_email_change_handler( $action = '' ) {
 		}
 
 		// Cleanup & redirect if *invalid* email address change exists
-		if ( empty( $new_email['hash'] ) || empty( $new_email['newemail'] ) ) {
+		if ( ! is_array( $new_email )
+			|| empty( $new_email['hash'] )
+			|| ! is_string( $new_email['hash'] )
+			|| empty( $new_email['newemail'] )
+			|| ! is_string( $new_email['newemail'] ) ) {
 			delete_user_meta( $user_id, $key );
 
 			bbp_redirect( $redirect_to );
 		}
 
 		// Compare hashes, and update user if hashes match
-		if ( hash_equals( $new_email['hash'], $_GET['newuseremail'] ) ) {
+		$requested_hash = $_GET['newuseremail'];
+		if ( is_string( $requested_hash ) && hash_equals( $new_email['hash'], $requested_hash ) ) {
 
 			// Does another user have this email address already?
 			if ( email_exists( $new_email['newemail'] ) ) {
@@ -552,8 +562,12 @@ function bbp_user_email_change_handler( $action = '' ) {
 
 	// Delete new email address from user options
 	} elseif ( ! empty( $_GET['dismiss'] ) && ( "{$user_id}{$key}" === $_GET['dismiss'] ) ) {
-		if ( ! bbp_verify_nonce_request( "dismiss-{$user_id}{$key}" ) ) {
+		$valid_nonce = bbp_verify_nonce_request( "dismiss-{$user_id}{$key}" );
+		if ( ! $valid_nonce ) {
 			bbp_add_error( 'bbp_dismiss_new_email_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+		}
+
+		if ( bbp_has_errors() || ! $valid_nonce ) {
 			return;
 		}
 
@@ -584,9 +598,11 @@ function bbp_edit_user_email_send_notification( $user_id = 0, $args = array() ) 
 			'newemail' => '',
 		)
 	);
+	$hash      = is_string( $r['hash'] ) ? $r['hash'] : '';
+	$new_email = is_string( $r['newemail'] ) ? $r['newemail'] : '';
 
 	// Check relevant parameters
-	if ( empty( $user_id ) || empty( $r['hash'] ) || empty( $r['newemail'] ) ) {
+	if ( empty( $user_id ) || empty( $hash ) || empty( $new_email ) ) {
 		bbp_add_error( 'bbp_user_email_invalid_hash', __( '<strong>Error</strong>: An error occurred while updating your email address.', 'bbpress' ), array( 'form-field' => 'email' ) );
 	}
 
@@ -606,7 +622,7 @@ function bbp_edit_user_email_send_notification( $user_id = 0, $args = array() ) 
 	$confirm_url = add_query_arg(
 		array(
 			'action'       => 'bbp-update-user-email',
-			'newuseremail' => $r['hash']
+			'newuseremail' => $hash
 		),
 		$user_url
 	);
@@ -656,14 +672,14 @@ The %4$s Team
 	$content = apply_filters( 'bbp_user_email_update_content', $email_text, $r );
 
 	// Build the email message
-	$message = sprintf( $content, $user_login, $confirm_url, $r['newemail'], get_site_option( 'site_name' ), network_home_url() );
+	$message = sprintf( $content, $user_login, $confirm_url, $new_email, get_site_option( 'site_name' ), network_home_url() );
 
 	// Build the email subject
 	/* translators: %s: Site name */
 	$subject = sprintf( __( '[%s] New Email Address', 'bbpress' ), wp_specialchars_decode( get_option( 'blogname' ) ) );
 
 	// Send the email
-	wp_mail( $r['newemail'], $subject, $message );
+	wp_mail( $new_email, $subject, $message );
 }
 
 /**

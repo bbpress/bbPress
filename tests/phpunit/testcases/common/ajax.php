@@ -191,6 +191,30 @@ class BBP_Tests_Common_Ajax extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_ajax_headers
+	 */
+	public function test_ajax_headers_ignore_malformed_site_options() {
+		$invalid_type    = function() {
+			return array( 'text/html' );
+		};
+		$invalid_charset = function() {
+			return array( 'UTF-8' );
+		};
+
+		add_filter( 'pre_option_html_type', $invalid_type );
+		add_filter( 'pre_option_blog_charset', $invalid_charset );
+
+		try {
+			$this->assertIsArray( get_option( 'html_type' ) );
+			$this->assertIsArray( get_option( 'blog_charset' ) );
+			$this->without_header_warnings( 'bbp_ajax_headers' );
+		} finally {
+			remove_filter( 'pre_option_html_type', $invalid_type );
+			remove_filter( 'pre_option_blog_charset', $invalid_charset );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_do_ajax
 	 * @covers ::bbp_is_ajax
 	 * @dataProvider invalid_request_action_provider

@@ -134,7 +134,13 @@ function bbp_do_ajax( $action = '' ) {
 function bbp_ajax_headers() {
 
 	// Set the header content type
-	header( 'Content-Type: ' . get_option( 'html_type' ) . '; charset=' . get_option( 'blog_charset' ) );
+	$html_type    = get_option( 'html_type' );
+	$blog_charset = get_option( 'blog_charset' );
+
+	$html_type    = is_string( $html_type ) && ( '' !== $html_type ) ? $html_type : 'text/html';
+	$blog_charset = is_string( $blog_charset ) && ( '' !== $blog_charset ) ? $blog_charset : 'UTF-8';
+
+	header( 'Content-Type: ' . $html_type . '; charset=' . $blog_charset );
 	header( 'X-Robots-Tag: noindex' );
 
 	// Disable content sniffing in browsers that support it

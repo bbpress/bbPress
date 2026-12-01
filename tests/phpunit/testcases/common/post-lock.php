@@ -131,6 +131,17 @@ class BBP_Tests_Common_Post_Lock extends BBP_UnitTestCase {
 	/**
 	 * @covers ::bbp_check_post_lock
 	 */
+	public function test_check_post_lock_ignores_malformed_lock_meta() {
+		$topic_id = $this->factory->topic->create();
+
+		update_post_meta( $topic_id, '_edit_lock', array( time(), 123 ) );
+
+		$this->assertFalse( bbp_check_post_lock( $topic_id ) );
+	}
+
+	/**
+	 * @covers ::bbp_check_post_lock
+	 */
 	public function test_check_post_lock_applies_window_filter() {
 		$owner_id = $this->factory->user->create();
 		$other_id = $this->factory->user->create();

@@ -370,15 +370,23 @@ class BBP_REST_Posts_Controller extends WP_REST_Posts_Controller {
 	 * @return string Title to check.
 	 */
 	private function get_moderation_title( $request, $post ) {
+		$existing_title = empty( $post ) ? '' : $post->post_title;
+
 		if ( ! $request->has_param( 'title' ) ) {
-			return empty( $post ) ? '' : $post->post_title;
+			return $existing_title;
 		}
 
 		$title = $request['title'];
 
-		return is_string( $title )
-			? $title
-			: ( ! empty( $title['raw'] ) ? $title['raw'] : ( empty( $post ) ? '' : $post->post_title ) );
+		if ( is_string( $title ) ) {
+			return $title;
+		}
+
+		if ( is_array( $title ) && ! empty( $title['raw'] ) && is_string( $title['raw'] ) ) {
+			return $title['raw'];
+		}
+
+		return $existing_title;
 	}
 
 	/**
@@ -391,15 +399,23 @@ class BBP_REST_Posts_Controller extends WP_REST_Posts_Controller {
 	 * @return string Content to check.
 	 */
 	private function get_moderation_content( $request, $post ) {
+		$existing_content = empty( $post ) ? '' : $post->post_content;
+
 		if ( ! $request->has_param( 'content' ) ) {
-			return empty( $post ) ? '' : $post->post_content;
+			return $existing_content;
 		}
 
 		$content = $request['content'];
 
-		return is_string( $content )
-			? $content
-			: ( isset( $content['raw'] ) ? $content['raw'] : ( empty( $post ) ? '' : $post->post_content ) );
+		if ( is_string( $content ) ) {
+			return $content;
+		}
+
+		if ( is_array( $content ) && isset( $content['raw'] ) && is_string( $content['raw'] ) ) {
+			return $content['raw'];
+		}
+
+		return $existing_content;
 	}
 
 	/**
