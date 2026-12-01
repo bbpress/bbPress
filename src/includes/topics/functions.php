@@ -143,8 +143,19 @@ function bbp_new_topic_handler( $action = '' ) {
 	}
 
 	// Nonce check
-	if ( ! bbp_verify_nonce_request( 'bbp-new-topic' ) ) {
+	$valid_nonce = bbp_verify_nonce_request( 'bbp-new-topic' );
+	if ( ! $valid_nonce ) {
 		bbp_add_error( 'bbp_new_topic_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+	}
+
+	$is_anonymous = bbp_is_anonymous();
+	$can_publish  = $is_anonymous || current_user_can( 'publish_topics' );
+	if ( ! $can_publish ) {
+		bbp_add_error( 'bbp_topic_permission', __( '<strong>Error</strong>: You do not have permission to create new topics.', 'bbpress' ) );
+	}
+
+	// An invalid nonce must stop before setting anonymous cookies or running hooks.
+	if ( ! $valid_nonce ) {
 		return;
 	}
 
@@ -158,7 +169,7 @@ function bbp_new_topic_handler( $action = '' ) {
 	/** Topic Author **********************************************************/
 
 	// User is anonymous
-	if ( bbp_is_anonymous() ) {
+	if ( $is_anonymous ) {
 
 		// Filter anonymous data (variable is used later)
 		$anonymous_data = bbp_filter_anonymous_post_data();
@@ -168,11 +179,6 @@ function bbp_new_topic_handler( $action = '' ) {
 
 	// User is logged in
 	} else {
-
-		// User cannot create topics
-		if ( ! current_user_can( 'publish_topics' ) ) {
-			bbp_add_error( 'bbp_topic_permission', __( '<strong>Error</strong>: You do not have permission to create new topics.', 'bbpress' ) );
-		}
 
 		// Topic author is current user
 		$topic_author = bbp_get_current_user_id();
@@ -560,9 +566,9 @@ function bbp_edit_topic_handler( $action = '' ) {
 	/** Topic *****************************************************************/
 
 	// Topic id was not passed
-	if ( empty( $_POST['bbp_topic_id'] ) ) {
+	$has_topic_id = ! empty( $_POST['bbp_topic_id'] );
+	if ( ! $has_topic_id ) {
 		bbp_add_error( 'bbp_edit_topic_id', __( '<strong>Error</strong>: Topic ID not found.', 'bbpress' ) );
-		return;
 
 	// Topic id was passed
 	} elseif ( is_numeric( $_POST['bbp_topic_id'] ) ) {
@@ -570,23 +576,36 @@ function bbp_edit_topic_handler( $action = '' ) {
 		$topic    = bbp_get_topic( $topic_id );
 	}
 
+	$topic_exists    = ! empty( $topic );
+	$can_edit_topic  = $topic_exists && current_user_can( 'edit_topic', $topic_id );
+	$is_topic_author = $can_edit_topic && ( bbp_get_current_user_id() === (int) $topic->post_author );
+	$is_edit_locked  = $is_topic_author && ! current_user_can( 'moderate', $topic_id ) && bbp_past_edit_lock( $topic->post_date_gmt );
+
 	// Topic does not exist
-	if ( empty( $topic ) ) {
+	if ( $has_topic_id && ! $topic_exists ) {
 		bbp_add_error( 'bbp_edit_topic_not_found', __( '<strong>Error</strong>: The topic you want to edit was not found.', 'bbpress' ) );
-		return;
 
 	// User cannot edit this topic
-	} elseif ( ! current_user_can( 'edit_topic', $topic_id ) ) {
+	} elseif ( $topic_exists && ! $can_edit_topic ) {
 		bbp_add_error( 'bbp_edit_topic_permission', __( '<strong>Error</strong>: You do not have permission to edit that topic.', 'bbpress' ) );
-		return;
 
 	// Authors cannot bypass the edit lock by submitting from another page
-	} elseif ( ( bbp_get_current_user_id() === (int) $topic->post_author ) && ! current_user_can( 'moderate', $topic_id ) && bbp_past_edit_lock( $topic->post_date_gmt ) ) {
+	} elseif ( $is_edit_locked ) {
 		bbp_add_error( 'bbp_edit_topic_permission', __( '<strong>Error</strong>: You do not have permission to edit that topic.', 'bbpress' ) );
+	}
+
+	// Nonce check
+	$valid_nonce = bbp_verify_nonce_request( 'bbp-edit-topic_' . $topic_id );
+	if ( ! $valid_nonce ) {
+		bbp_add_error( 'bbp_edit_topic_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+	}
+
+	if ( ! $valid_nonce || ! $can_edit_topic || $is_edit_locked ) {
 		return;
+	}
 
 	// It is an anonymous post
-	} elseif ( bbp_is_topic_anonymous( $topic_id ) ) {
+	if ( bbp_is_topic_anonymous( $topic_id ) ) {
 
 		// Filter anonymous data
 		$anonymous_data = bbp_filter_anonymous_post_data();
@@ -594,12 +613,6 @@ function bbp_edit_topic_handler( $action = '' ) {
 	// Set topic author
 	} else {
 		$topic_author = bbp_get_topic_author_id( $topic_id );
-	}
-
-	// Nonce check
-	if ( ! bbp_verify_nonce_request( 'bbp-edit-topic_' . $topic_id ) ) {
-		bbp_add_error( 'bbp_edit_topic_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
-		return;
 	}
 
 	// Remove kses filters from title and content for capable users and if the nonce is verified
@@ -2126,10 +2139,10 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 	$tag    = get_term( $tag_id, bbp_get_topic_tag_tax_id() );
 
 	// Tag does not exist
-	if ( is_wp_error( $tag ) && $tag->get_error_message() ) {
+	$tag_error = is_wp_error( $tag ) && $tag->get_error_message();
+	if ( $tag_error ) {
 		/* translators: %s: Error message(s) */
 		bbp_add_error( 'bbp_manage_topic_invalid_tag', sprintf( __( '<strong>Error</strong>: The following problem(s) have been found while getting the tag: %s', 'bbpress' ), $tag->get_error_message() ) );
-		return;
 	}
 
 	// What action are we trying to perform?
@@ -2139,20 +2152,24 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 		case 'bbp-update-topic-tag' :
 
 			// Nonce check
-			if ( ! bbp_verify_nonce_request( 'update-tag_' . $tag_id ) ) {
+			$valid_nonce = bbp_verify_nonce_request( 'update-tag_' . $tag_id );
+			if ( ! $valid_nonce ) {
 				bbp_add_error( 'bbp_manage_topic_tag_update_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
-				return;
 			}
 
 			// Can user edit topic tags?
-			if ( ! current_user_can( 'edit_topic_tag', $tag_id ) ) {
+			$can_edit_tag = current_user_can( 'edit_topic_tag', $tag_id );
+			if ( ! $can_edit_tag ) {
 				bbp_add_error( 'bbp_manage_topic_tag_update_permission', __( '<strong>Error</strong>: You do not have permission to edit the topic tags.', 'bbpress' ) );
-				return;
 			}
 
 			// No tag name was provided
-			if ( empty( $_POST['tag-name'] ) || ! is_scalar( $_POST['tag-name'] ) ) {
+			$valid_name = ! empty( $_POST['tag-name'] ) && is_scalar( $_POST['tag-name'] );
+			if ( ! $valid_name ) {
 				bbp_add_error( 'bbp_manage_topic_tag_update_name', __( '<strong>Error</strong>: You need to enter a tag name.', 'bbpress' ) );
+			}
+
+			if ( bbp_has_errors() || $tag_error || ! $valid_nonce || ! $can_edit_tag || ! $valid_name ) {
 				return;
 			}
 
@@ -2171,9 +2188,13 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 			);
 
 			// Cannot update tag
-			if ( is_wp_error( $tag ) && $tag->get_error_message() ) {
+			$update_error = is_wp_error( $tag ) && $tag->get_error_message();
+			if ( $update_error ) {
 				/* translators: %s: Error message(s) */
 				bbp_add_error( 'bbp_manage_topic_tag_update_error', sprintf( __( '<strong>Error</strong>: The following problem(s) have been found while updating the tag: %s', 'bbpress' ), $tag->get_error_message() ) );
+			}
+
+			if ( bbp_has_errors() || $update_error ) {
 				return;
 			}
 
@@ -2200,20 +2221,24 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 		case 'bbp-merge-topic-tag'  :
 
 			// Nonce check
-			if ( ! bbp_verify_nonce_request( 'merge-tag_' . $tag_id ) ) {
+			$valid_nonce = bbp_verify_nonce_request( 'merge-tag_' . $tag_id );
+			if ( ! $valid_nonce ) {
 				bbp_add_error( 'bbp_manage_topic_tag_merge_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
-				return;
 			}
 
 			// Can user edit topic tags?
-			if ( ! current_user_can( 'edit_topic_tags' ) ) {
+			$can_edit_tags = current_user_can( 'edit_topic_tags' );
+			if ( ! $can_edit_tags ) {
 				bbp_add_error( 'bbp_manage_topic_tag_merge_permission', __( '<strong>Error</strong>: You do not have permission to edit the topic tags.', 'bbpress' ) );
-				return;
 			}
 
 			// No tag name was provided
-			if ( empty( $_POST['tag-existing-name'] ) || ! is_scalar( $_POST['tag-existing-name'] ) ) {
+			$valid_name = ! empty( $_POST['tag-existing-name'] ) && is_scalar( $_POST['tag-existing-name'] );
+			if ( ! $valid_name ) {
 				bbp_add_error( 'bbp_manage_topic_tag_merge_name', __( '<strong>Error</strong>: You need to enter a tag name.', 'bbpress' ) );
+			}
+
+			if ( bbp_has_errors() || $tag_error || ! $valid_nonce || ! $can_edit_tags || ! $valid_name ) {
 				return;
 			}
 
@@ -2227,15 +2252,15 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 			}
 
 			// Problem inserting the new term
-			if ( is_wp_error( $tag ) && $tag->get_error_message() ) {
+			$insert_error = is_wp_error( $tag ) && $tag->get_error_message();
+			if ( $insert_error ) {
 				/* translators: %s: Error message(s) */
 				bbp_add_error( 'bbp_manage_topic_tag_merge_error', sprintf( __( '<strong>Error</strong>: The following problem(s) have been found while merging the tags: %s', 'bbpress' ), $tag->get_error_message() ) );
-				return;
 			}
 
 			// Merging in to...
 			$to_tag = is_array( $tag ) ? (int) $tag['term_id'] : 0;
-			if ( 0 === $to_tag ) {
+			if ( ( 0 === $to_tag ) && ! $insert_error ) {
 				bbp_add_error( 'bbp_manage_topic_tag_merge_error', __( '<strong>Error</strong>: The destination tag could not be found.', 'bbpress' ) );
 			}
 
@@ -2244,7 +2269,7 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 				bbp_add_error( 'bbp_manage_topic_tag_merge_same', __( '<strong>Error</strong>: The tags which are being merged can not be the same.', 'bbpress' ) );
 			}
 
-			if ( bbp_has_errors() ) {
+			if ( bbp_has_errors() || $insert_error ) {
 				return;
 			}
 
@@ -2259,9 +2284,13 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 			);
 
 			// Error merging the terms
-			if ( is_wp_error( $tag ) && $tag->get_error_message() ) {
+			$merge_error = is_wp_error( $tag ) && $tag->get_error_message();
+			if ( $merge_error ) {
 				/* translators: %s: Error message(s) */
 				bbp_add_error( 'bbp_manage_topic_tag_merge_error', sprintf( __( '<strong>Error</strong>: The following problem(s) have been found while merging the tags: %s', 'bbpress' ), $tag->get_error_message() ) );
+			}
+
+			if ( bbp_has_errors() || $merge_error ) {
 				return;
 			}
 
@@ -2286,14 +2315,18 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 		case 'bbp-delete-topic-tag' :
 
 			// Nonce check
-			if ( ! bbp_verify_nonce_request( 'delete-tag_' . $tag_id ) ) {
+			$valid_nonce = bbp_verify_nonce_request( 'delete-tag_' . $tag_id );
+			if ( ! $valid_nonce ) {
 				bbp_add_error( 'bbp_manage_topic_tag_delete_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
-				return;
 			}
 
 			// Can user delete topic tags?
-			if ( ! current_user_can( 'delete_topic_tag', $tag_id ) ) {
+			$can_delete_tag = current_user_can( 'delete_topic_tag', $tag_id );
+			if ( ! $can_delete_tag ) {
 				bbp_add_error( 'bbp_manage_topic_tag_delete_permission', __( '<strong>Error</strong>: You do not have permission to delete the topic tags.', 'bbpress' ) );
+			}
+
+			if ( bbp_has_errors() || $tag_error || ! $valid_nonce || ! $can_delete_tag ) {
 				return;
 			}
 
@@ -2301,9 +2334,13 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 			$tag = wp_delete_term( $tag_id, bbp_get_topic_tag_tax_id() );
 
 			// Error deleting term
-			if ( is_wp_error( $tag ) && $tag->get_error_message() ) {
+			$delete_error = is_wp_error( $tag ) && $tag->get_error_message();
+			if ( $delete_error ) {
 				/* translators: %s: Error message(s) */
 				bbp_add_error( 'bbp_manage_topic_tag_delete_error', sprintf( __( '<strong>Error</strong>: The following problem(s) have been found while deleting the tag: %s', 'bbpress' ), $tag->get_error_message() ) );
+			}
+
+			if ( bbp_has_errors() || $delete_error ) {
 				return;
 			}
 
@@ -2325,6 +2362,10 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 	}
 
 	/** Successful Moderation *************************************************/
+
+	if ( bbp_has_errors() ) {
+		return;
+	}
 
 	// Redirect back
 	$redirect = ( ! empty( $redirect ) && ! is_wp_error( $redirect ) )
@@ -2570,20 +2611,36 @@ function bbp_toggle_topic_handler( $action = '' ) {
 
 	// Make sure topic exists
 	$topic = bbp_get_topic( $topic_id );
-	if ( empty( $topic ) ) {
+	$topic_exists = ! empty( $topic );
+	if ( ! $topic_exists ) {
 		bbp_add_error( 'bbp_toggle_topic_missing', __( '<strong>Error</strong>: This topic could not be found or no longer exists.', 'bbpress' ) );
-		return;
 	}
 
 	// What is the user doing here?
-	if ( ! current_user_can( 'edit_topic', $topic_id ) || ( 'bbp_toggle_topic_trash' === $action && ! current_user_can( 'delete_topic', $topic_id ) ) || ( 'bbp_toggle_topic_trash' !== $action && ! current_user_can( 'moderate', $topic_id ) ) ) {
+	$can_edit   = $topic_exists && current_user_can( 'edit_topic', $topic_id );
+	$can_manage = false;
+	if ( $can_edit ) {
+		$can_manage = ( 'bbp_toggle_topic_trash' === $action )
+			? current_user_can( 'delete_topic', $topic_id )
+			: current_user_can( 'moderate', $topic_id );
+	}
+	$can_toggle = $can_edit && $can_manage;
+	if ( $topic_exists && ! $can_toggle ) {
 		bbp_add_error( 'bbp_toggle_topic_permission', __( '<strong>Error</strong>: You do not have permission to do that.', 'bbpress' ) );
-		return;
 	}
 
 	// Super stickies affect every forum and require global moderation
-	if ( ( 'bbp_toggle_topic_stick' === $action ) && ! current_user_can( 'moderate' ) && ( bbp_is_topic_super_sticky( $topic_id ) || ( ! bbp_is_topic_sticky( $topic_id ) && ! empty( $_GET['super'] ) && ( '1' === $_GET['super'] ) ) ) ) {
+	$can_stick = true;
+	if ( $can_toggle && ( 'bbp_toggle_topic_stick' === $action ) && ! current_user_can( 'moderate' ) ) {
+		$is_super_sticky   = bbp_is_topic_super_sticky( $topic_id );
+		$make_super_sticky = ! bbp_is_topic_sticky( $topic_id ) && ! empty( $_GET['super'] ) && ( '1' === $_GET['super'] );
+		$can_stick         = ! $is_super_sticky && ! $make_super_sticky;
+	}
+	if ( ! $can_stick ) {
 		bbp_add_error( 'bbp_toggle_topic_permission', __( '<strong>Error</strong>: You do not have permission to do that.', 'bbpress' ) );
+	}
+
+	if ( bbp_has_errors() || ! $topic_exists || ! $can_toggle || ! $can_stick ) {
 		return;
 	}
 

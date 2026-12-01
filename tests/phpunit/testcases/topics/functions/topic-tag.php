@@ -33,14 +33,19 @@ class BBP_Tests_Topics_Functions_Topic_Tag extends BBP_UnitTestCase {
 			$_REQUEST['_wpnonce'] = 'invalid';
 			$this->assertNull( bbp_edit_topic_tag_handler( 'bbp-update-topic-tag' ) );
 			$this->assertSame( 'bbp_manage_topic_tag_update_nonce', bbpress()->errors->get_error_code() );
-			bbpress()->errors->remove( 'bbp_manage_topic_tag_update_nonce' );
+			$this->assertContains( 'bbp_manage_topic_tag_update_permission', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_manage_topic_tag_update_name', bbpress()->errors->get_error_codes() );
 
+			bbpress()->errors = new WP_Error();
 			$this->assertNull( bbp_edit_topic_tag_handler( 'bbp-merge-topic-tag' ) );
 			$this->assertSame( 'bbp_manage_topic_tag_merge_nonce', bbpress()->errors->get_error_code() );
-			bbpress()->errors->remove( 'bbp_manage_topic_tag_merge_nonce' );
+			$this->assertContains( 'bbp_manage_topic_tag_merge_permission', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_manage_topic_tag_merge_name', bbpress()->errors->get_error_codes() );
 
+			bbpress()->errors = new WP_Error();
 			$this->assertNull( bbp_edit_topic_tag_handler( 'bbp-delete-topic-tag' ) );
 			$this->assertSame( 'bbp_manage_topic_tag_delete_nonce', bbpress()->errors->get_error_code() );
+			$this->assertContains( 'bbp_manage_topic_tag_delete_permission', bbpress()->errors->get_error_codes() );
 			$this->assertSame( 'Original', get_term( $term['term_id'], bbp_get_topic_tag_tax_id() )->name );
 		} finally {
 			bbpress()->errors = $old_errors;

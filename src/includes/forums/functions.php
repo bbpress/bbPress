@@ -161,8 +161,19 @@ function bbp_new_forum_handler( $action = '' ) {
 	}
 
 	// Nonce check
-	if ( ! bbp_verify_nonce_request( 'bbp-new-forum' ) ) {
+	$valid_nonce = bbp_verify_nonce_request( 'bbp-new-forum' );
+	if ( ! $valid_nonce ) {
 		bbp_add_error( 'bbp_new_forum_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+	}
+
+	// User cannot create forums
+	$can_publish = current_user_can( 'publish_forums' );
+	if ( ! $can_publish ) {
+		bbp_add_error( 'bbp_forum_permission', __( '<strong>Error</strong>: You do not have permission to create new forums.', 'bbpress' ) );
+	}
+
+	// An invalid nonce must stop before running form filters or hooks.
+	if ( ! $valid_nonce ) {
 		return;
 	}
 
@@ -173,11 +184,6 @@ function bbp_new_forum_handler( $action = '' ) {
 	$anonymous_data = array();
 
 	/** Forum Author **********************************************************/
-
-	// User cannot create forums
-	if ( ! current_user_can( 'publish_forums' ) ) {
-		bbp_add_error( 'bbp_forum_permission', __( '<strong>Error</strong>: You do not have permission to create new forums.', 'bbpress' ) );
-	}
 
 	// Forum author is current user
 	$forum_author = bbp_get_current_user_id();
@@ -495,9 +501,9 @@ function bbp_edit_forum_handler( $action = '' ) {
 	/** Forum *****************************************************************/
 
 	// Forum id was not passed
-	if ( empty( $_POST['bbp_forum_id'] ) ) {
+	$has_forum_id = ! empty( $_POST['bbp_forum_id'] );
+	if ( ! $has_forum_id ) {
 		bbp_add_error( 'bbp_edit_forum_id', __( '<strong>Error</strong>: Forum ID not found.', 'bbpress' ) );
-		return;
 
 	// Forum id was passed
 	} elseif ( is_numeric( $_POST['bbp_forum_id'] ) ) {
@@ -506,18 +512,22 @@ function bbp_edit_forum_handler( $action = '' ) {
 	}
 
 	// Nonce check
-	if ( ! bbp_verify_nonce_request( 'bbp-edit-forum_' . $forum_id ) ) {
+	$valid_nonce = bbp_verify_nonce_request( 'bbp-edit-forum_' . $forum_id );
+	if ( ! $valid_nonce ) {
 		bbp_add_error( 'bbp_edit_forum_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
-		return;
+	}
 
 	// Forum does not exist
-	} elseif ( empty( $forum ) ) {
+	$can_edit_forum = ! empty( $forum ) && current_user_can( 'edit_forum', $forum_id );
+	if ( $has_forum_id && empty( $forum ) ) {
 		bbp_add_error( 'bbp_edit_forum_not_found', __( '<strong>Error</strong>: The forum you want to edit was not found.', 'bbpress' ) );
-		return;
 
 	// User cannot edit this forum
-	} elseif ( ! current_user_can( 'edit_forum', $forum_id ) ) {
+	} elseif ( ! empty( $forum ) && ! $can_edit_forum ) {
 		bbp_add_error( 'bbp_edit_forum_permission', __( '<strong>Error</strong>: You do not have permission to edit that forum.', 'bbpress' ) );
+	}
+
+	if ( ! $valid_nonce || ! $can_edit_forum ) {
 		return;
 	}
 

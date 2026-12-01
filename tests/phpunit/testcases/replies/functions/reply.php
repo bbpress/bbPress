@@ -9,6 +9,29 @@
  */
 class BBP_Tests_Replies_Functions_Reply extends BBP_UnitTestCase {
 
+	/**
+	 * @covers ::bbp_edit_reply_handler
+	 */
+	public function test_bbp_edit_reply_handler_collects_missing_id_and_nonce_errors() {
+		$old_post    = $_POST;
+		$old_request = $_REQUEST;
+		$old_errors  = bbpress()->errors;
+
+		$_POST            = array();
+		$_REQUEST         = array();
+		bbpress()->errors = new WP_Error();
+
+		try {
+			$this->assertNull( bbp_edit_reply_handler( 'bbp-edit-reply' ) );
+			$this->assertContains( 'bbp_edit_reply_id', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_edit_reply_nonce', bbpress()->errors->get_error_codes() );
+		} finally {
+			$_POST            = $old_post;
+			$_REQUEST         = $old_request;
+			bbpress()->errors = $old_errors;
+		}
+	}
+
 	private function assert_reply_action( $function, $hook ) {
 		$topic_id = $this->factory->topic->create();
 		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
@@ -769,6 +792,7 @@ class BBP_Tests_Replies_Functions_Reply extends BBP_UnitTestCase {
 			bbp_set_user_role( $admin_id, bbp_get_keymaster_role() );
 			$this->set_current_user( $admin_id );
 			$_REQUEST['_wpnonce'] = wp_create_nonce( 'approve-' . bbp_get_reply_post_type() . '_' . $reply_id );
+			bbpress()->errors = new WP_Error();
 			try {
 				bbp_toggle_reply_handler( 'bbp_toggle_reply_approve' );
 				$this->fail( 'Approving the reply should redirect.' );

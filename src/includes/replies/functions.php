@@ -176,8 +176,19 @@ function bbp_new_reply_handler( $action = '' ) {
 	}
 
 	// Nonce check
-	if ( ! bbp_verify_nonce_request( 'bbp-new-reply' ) ) {
+	$valid_nonce = bbp_verify_nonce_request( 'bbp-new-reply' );
+	if ( ! $valid_nonce ) {
 		bbp_add_error( 'bbp_new_reply_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+	}
+
+	$is_anonymous = bbp_is_anonymous();
+	$can_publish  = $is_anonymous || current_user_can( 'publish_replies' );
+	if ( ! $can_publish ) {
+		bbp_add_error( 'bbp_reply_permission', __( '<strong>Error</strong>: You do not have permission to reply.', 'bbpress' ) );
+	}
+
+	// An invalid nonce must stop before setting anonymous cookies or running hooks.
+	if ( ! $valid_nonce ) {
 		return;
 	}
 
@@ -189,7 +200,7 @@ function bbp_new_reply_handler( $action = '' ) {
 	/** Reply Author **********************************************************/
 
 	// User is anonymous
-	if ( bbp_is_anonymous() ) {
+	if ( $is_anonymous ) {
 
 		// Filter anonymous data (variable is used later)
 		$anonymous_data = bbp_filter_anonymous_post_data();
@@ -199,11 +210,6 @@ function bbp_new_reply_handler( $action = '' ) {
 
 	// User is logged in
 	} else {
-
-		// User cannot create replies
-		if ( ! current_user_can( 'publish_replies' ) ) {
-			bbp_add_error( 'bbp_reply_permission', __( '<strong>Error</strong>: You do not have permission to reply.', 'bbpress' ) );
-		}
 
 		// Reply author is current user
 		$reply_author = bbp_get_current_user_id();
@@ -685,9 +691,9 @@ function bbp_edit_reply_handler( $action = '' ) {
 	/** Reply *****************************************************************/
 
 	// Reply id was not passed
-	if ( empty( $_POST['bbp_reply_id'] ) ) {
+	$has_reply_id = ! empty( $_POST['bbp_reply_id'] );
+	if ( ! $has_reply_id ) {
 		bbp_add_error( 'bbp_edit_reply_id', __( '<strong>Error</strong>: Reply ID not found.', 'bbpress' ) );
-		return;
 
 	// Reply id was passed
 	} elseif ( is_numeric( $_POST['bbp_reply_id'] ) ) {
@@ -696,28 +702,35 @@ function bbp_edit_reply_handler( $action = '' ) {
 	}
 
 	// Nonce check
-	if ( ! bbp_verify_nonce_request( 'bbp-edit-reply_' . $reply_id ) ) {
+	$valid_nonce = bbp_verify_nonce_request( 'bbp-edit-reply_' . $reply_id );
+	if ( ! $valid_nonce ) {
 		bbp_add_error( 'bbp_edit_reply_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+	}
+
+	$reply_exists    = ! empty( $reply );
+	$can_edit_reply  = $reply_exists && current_user_can( 'edit_reply', $reply_id );
+	$is_reply_author = $can_edit_reply && ( bbp_get_current_user_id() === (int) $reply->post_author );
+	$is_edit_locked  = $is_reply_author && ! current_user_can( 'moderate', $reply_id ) && bbp_past_edit_lock( $reply->post_date_gmt );
+
+	// Reply does not exist
+	if ( $has_reply_id && ! $reply_exists ) {
+		bbp_add_error( 'bbp_edit_reply_not_found', __( '<strong>Error</strong>: The reply you want to edit was not found.', 'bbpress' ) );
+
+	// User cannot edit this reply
+	} elseif ( $reply_exists && ! $can_edit_reply ) {
+		bbp_add_error( 'bbp_edit_reply_permission', __( '<strong>Error</strong>: You do not have permission to edit that reply.', 'bbpress' ) );
+
+	// Authors cannot bypass the edit lock by submitting from another page
+	} elseif ( $is_edit_locked ) {
+		bbp_add_error( 'bbp_edit_reply_permission', __( '<strong>Error</strong>: You do not have permission to edit that reply.', 'bbpress' ) );
+	}
+
+	if ( ! $valid_nonce || ! $can_edit_reply || $is_edit_locked ) {
 		return;
 	}
 
-	// Reply does not exist
-	if ( empty( $reply ) ) {
-		bbp_add_error( 'bbp_edit_reply_not_found', __( '<strong>Error</strong>: The reply you want to edit was not found.', 'bbpress' ) );
-		return;
-
-	// User cannot edit this reply
-	} elseif ( ! current_user_can( 'edit_reply', $reply_id ) ) {
-		bbp_add_error( 'bbp_edit_reply_permission', __( '<strong>Error</strong>: You do not have permission to edit that reply.', 'bbpress' ) );
-		return;
-
-	// Authors cannot bypass the edit lock by submitting from another page
-	} elseif ( ( bbp_get_current_user_id() === (int) $reply->post_author ) && ! current_user_can( 'moderate', $reply_id ) && bbp_past_edit_lock( $reply->post_date_gmt ) ) {
-		bbp_add_error( 'bbp_edit_reply_permission', __( '<strong>Error</strong>: You do not have permission to edit that reply.', 'bbpress' ) );
-		return;
-
 	// It is an anonymous post
-	} elseif ( bbp_is_reply_anonymous( $reply_id ) ) {
+	if ( bbp_is_reply_anonymous( $reply_id ) ) {
 
 		// Filter anonymous data
 		$anonymous_data = bbp_filter_anonymous_post_data();
@@ -1951,14 +1964,25 @@ function bbp_toggle_reply_handler( $action = '' ) {
 
 	// Make sure reply exists
 	$reply = bbp_get_reply( $reply_id );
-	if ( empty( $reply ) ) {
+	$reply_exists = ! empty( $reply );
+	if ( ! $reply_exists ) {
 		bbp_add_error( 'bbp_toggle_reply_missing', __( '<strong>Error</strong>: This reply could not be found or no longer exists.', 'bbpress' ) );
-		return;
 	}
 
 	// What is the user doing here?
-	if ( ! current_user_can( 'edit_reply', $reply_id ) || ( 'bbp_toggle_reply_trash' === $action && ! current_user_can( 'delete_reply', $reply_id ) ) || ( 'bbp_toggle_reply_trash' !== $action && ! current_user_can( 'moderate', $reply_id ) ) ) {
+	$can_edit   = $reply_exists && current_user_can( 'edit_reply', $reply_id );
+	$can_manage = false;
+	if ( $can_edit ) {
+		$can_manage = ( 'bbp_toggle_reply_trash' === $action )
+			? current_user_can( 'delete_reply', $reply_id )
+			: current_user_can( 'moderate', $reply_id );
+	}
+	$can_toggle = $can_edit && $can_manage;
+	if ( $reply_exists && ! $can_toggle ) {
 		bbp_add_error( 'bbp_toggle_reply_permission', __( '<strong>Error</strong>: You do not have permission to do that.', 'bbpress' ) );
+	}
+
+	if ( bbp_has_errors() || ! $reply_exists || ! $can_toggle ) {
 		return;
 	}
 

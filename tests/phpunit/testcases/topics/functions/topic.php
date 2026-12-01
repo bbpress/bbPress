@@ -371,6 +371,7 @@ class BBP_Tests_Topics_Functions_Topic extends BBP_UnitTestCase {
 			$this->assertNull( bbp_edit_topic_handler( 'invalid-action' ) );
 			$this->assertNull( bbp_edit_topic_handler( 'bbp-edit-topic' ) );
 			$this->assertContains( 'bbp_edit_topic_id', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_edit_topic_nonce', bbpress()->errors->get_error_codes() );
 
 			$_POST['bbp_topic_id'] = $topic_id;
 			$this->set_current_user( 0 );
@@ -944,6 +945,7 @@ class BBP_Tests_Topics_Functions_Topic extends BBP_UnitTestCase {
 			bbp_set_user_role( $admin_id, bbp_get_keymaster_role() );
 			$this->set_current_user( $admin_id );
 			$_REQUEST['_wpnonce'] = wp_create_nonce( 'close-' . bbp_get_topic_post_type() . '_' . $topic_id );
+			bbpress()->errors = new WP_Error();
 			try {
 				bbp_toggle_topic_handler( 'bbp_toggle_topic_close' );
 				$this->fail( 'Closing the topic should redirect.' );

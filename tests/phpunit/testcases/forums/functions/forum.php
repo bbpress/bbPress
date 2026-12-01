@@ -343,6 +343,28 @@ class BBP_Tests_Forums_Functions_Forum extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_edit_forum_handler
+	 */
+	public function test_bbp_edit_forum_handler_collects_missing_id_and_nonce_errors() {
+		$user_id = $this->factory->user->create();
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+
+		list( $saved_ids, $redirect, $errors ) = $this->submit_forum_form(
+			'bbp_edit_forum_handler',
+			'bbp-edit-forum',
+			'invalid-edit-forum-action',
+			'bbp_edit_forum_post_extras',
+			array()
+		);
+
+		$this->assertSame( array(), $saved_ids );
+		$this->assertSame( '', $redirect );
+		$this->assertContains( 'bbp_edit_forum_id', $errors );
+		$this->assertContains( 'bbp_edit_forum_nonce', $errors );
+	}
+
+	/**
 	 * @covers ::bbp_save_forum_extras
 	 */
 	public function test_bbp_save_forum_extras() {

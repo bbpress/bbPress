@@ -998,13 +998,21 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 			return;
 		}
 
+		$valid_nonce = true;
+
 		// Admin Nonce check
 		if ( is_admin() ) {
 			check_admin_referer( 'groups_edit_save_' . $this->slug, 'forum_group_admin_ui' );
 
 		// Theme-side Nonce check
-		} elseif ( ! bbp_verify_nonce_request( 'groups_edit_save_' . $this->slug ) ) {
-			bbp_add_error( 'bbp_edit_group_forum_screen_save', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+		} else {
+			$valid_nonce = bbp_verify_nonce_request( 'groups_edit_save_' . $this->slug );
+			if ( ! $valid_nonce ) {
+				bbp_add_error( 'bbp_edit_group_forum_screen_save', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+			}
+		}
+
+		if ( bbp_has_errors() || ! $valid_nonce ) {
 			return;
 		}
 
@@ -1172,8 +1180,12 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	public function create_screen_save( $group_id = 0 ) {
 
 		// Nonce check
-		if ( ! bbp_verify_nonce_request( 'groups_create_save_' . $this->slug ) ) {
+		$valid_nonce = bbp_verify_nonce_request( 'groups_create_save_' . $this->slug );
+		if ( ! $valid_nonce ) {
 			bbp_add_error( 'bbp_create_group_forum_screen_save', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+		}
+
+		if ( bbp_has_errors() || ! $valid_nonce ) {
 			return;
 		}
 
