@@ -15,6 +15,8 @@ Development for the next bbPress release is in progress. See the active
 
 ## 2.6.23 - 2026-12-01
 
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.23) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.23)
+
 ### Added
 
 - Added `bbp_remove_all_moderators()` to clear an object's moderator
