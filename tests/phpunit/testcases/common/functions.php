@@ -2783,6 +2783,32 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_logout_url
+	 * @ticket 3794
+	 */
+	public function test_bbp_logout_url_defaults_to_forum_root_with_malformed_request_parts() {
+		$server = $_SERVER;
+
+		try {
+			$_SERVER['HTTP_HOST']   = array( 'invalid' );
+			$_SERVER['REQUEST_URI'] = '/forums/';
+			$result                 = bbp_logout_url( 'https://example.org/logout/' );
+			$query                  = array();
+			wp_parse_str( wp_parse_url( $result, PHP_URL_QUERY ), $query );
+			$this->assertSame( add_query_arg( 'loggedout', 'true', bbp_get_root_url() ), $query['redirect_to'] );
+
+			$_SERVER['HTTP_HOST']   = 'example.org';
+			$_SERVER['REQUEST_URI'] = array( 'invalid' );
+			$result                 = bbp_logout_url( 'https://example.org/logout/' );
+			$query                  = array();
+			wp_parse_str( wp_parse_url( $result, PHP_URL_QUERY ), $query );
+			$this->assertSame( add_query_arg( 'loggedout', 'true', bbp_get_root_url() ), $query['redirect_to'] );
+		} finally {
+			$_SERVER = $server;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_parse_args
 	 */
 	public function test_bbp_parse_args() {
@@ -2882,6 +2908,35 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			remove_filter( 'home_url', $home_url );
 			remove_action( 'bbp_verify_nonce_request', $listener, 10 );
 			$_REQUEST = $old_request;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_verify_nonce_request
+	 * @ticket 3794
+	 */
+	public function test_bbp_verify_nonce_request_rejects_malformed_server_url_parts() {
+		$old_request = $_REQUEST;
+		$old_server  = $_SERVER;
+		$action      = 'common-functions-invalid-request-url';
+		$match       = function() {
+			return home_url( '/forums/' );
+		};
+		add_filter( 'bbp_verify_nonce_request_url', $match );
+
+		try {
+			$_REQUEST['_wpnonce']  = wp_create_nonce( $action );
+			$_SERVER['HTTP_HOST']   = array( 'invalid' );
+			$_SERVER['REQUEST_URI'] = '/forums/';
+			$this->assertFalse( bbp_verify_nonce_request( $action ) );
+
+			$_SERVER['HTTP_HOST']   = 'example.org';
+			$_SERVER['REQUEST_URI'] = array( 'invalid' );
+			$this->assertFalse( bbp_verify_nonce_request( $action ) );
+		} finally {
+			remove_filter( 'bbp_verify_nonce_request_url', $match );
+			$_REQUEST = $old_request;
+			$_SERVER  = $old_server;
 		}
 	}
 

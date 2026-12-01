@@ -3802,9 +3802,10 @@ function bbp_logout_url( $url = '', $redirect_to = '' ) {
 
 		// No redirect passed, so use the current request when available
 		if ( empty( $redirect_to ) ) {
-			if ( ! empty( $_SERVER['HTTP_HOST'] ) && ! empty( $_SERVER['REQUEST_URI'] ) ) {
-				$redirect_to = bbp_get_url_scheme() . $_SERVER['HTTP_HOST'];
-				$redirect_to .= $_SERVER['REQUEST_URI'];
+			$request_host = bbp_get_string_arg( $_SERVER, 'HTTP_HOST' );
+			$request_uri  = bbp_get_string_arg( $_SERVER, 'REQUEST_URI' );
+			if ( '' !== $request_host && '' !== $request_uri ) {
+				$redirect_to = bbp_get_url_scheme() . $request_host . $request_uri;
 			} else {
 				$redirect_to = $forum_root;
 			}
@@ -4155,19 +4156,32 @@ function bbp_get_child_counts( $parent_id = 0 ) {
 			: null;
 		$retval = array();
 
-		// Only cache a successful read.
+		// Only cache a successful read with usable rows.
 		if ( is_array( $results ) && empty( $bbp_db->last_error ) ) {
-			$retval   = wp_list_pluck( $results, 'type', 'type' );
 			$statuses = get_post_stati();
+			$valid    = true;
 
 			foreach ( $results as $row ) {
-				if ( ! is_array( $retval[ $row['type'] ] ) ) {
+				$valid_row = is_array( $row )
+					&& isset( $row['type'], $row['status'], $row['count'] )
+					&& is_string( $row['type'] )
+					&& is_string( $row['status'] )
+					&& ( is_int( $row['count'] ) || is_float( $row['count'] ) || is_string( $row['count'] ) );
+				if ( ! $valid_row ) {
+					$valid  = false;
+					$retval = array();
+					break;
+				}
+
+				if ( ! isset( $retval[ $row['type'] ] ) ) {
 					$retval[ $row['type'] ] = array_fill_keys( $statuses, 0 );
 				}
 				$retval[ $row['type'] ][ $row['status'] ] = bbp_number_not_negative( $row['count'] );
 			}
 
-			wp_cache_set( $cache_key, $retval, 'bbpress_posts' );
+			if ( $valid ) {
+				wp_cache_set( $cache_key, $retval, 'bbpress_posts' );
+			}
 		}
 	}
 
@@ -4731,17 +4745,25 @@ function bbp_verify_nonce_request( $action = '', $query_arg = '_wpnonce' ) {
 	}
 
 	/** Requested URL *********************************************************/
+	$request_host = bbp_get_string_arg( $_SERVER, 'HTTP_HOST' );
+	$request_uri  = bbp_get_string_arg( $_SERVER, 'REQUEST_URI' );
+	$request_port = bbp_get_string_arg( $_SERVER, 'SERVER_PORT' );
+	if ( '' === $request_host || '' === $request_uri ) {
+		$home_url = false;
+	}
 
 	// Maybe include the port, if it's included in home_url()
-	if ( is_array( $parsed_home ) && isset( $parsed_home['port'] ) && false === strpos( $_SERVER['HTTP_HOST'], ':' ) ) {
-		$request_host = $_SERVER['HTTP_HOST'] . ':' . $_SERVER['SERVER_PORT'];
-	} else {
-		$request_host = $_SERVER['HTTP_HOST'];
+	if ( is_array( $parsed_home ) && isset( $parsed_home['port'] ) && false === strpos( $request_host, ':' ) ) {
+		if ( '' === $request_port ) {
+			$home_url = false;
+		} else {
+			$request_host .= ':' . $request_port;
+		}
 	}
 
 	// Build the currently requested URL
 	$scheme        = bbp_get_url_scheme();
-	$requested_url = strtolower( $scheme . $request_host . $_SERVER['REQUEST_URI'] );
+	$requested_url = strtolower( $scheme . $request_host . $request_uri );
 
 	/** Look for match ********************************************************/
 
@@ -5270,7 +5292,11 @@ function bbp_set_404( $query = null ) {
 
 	// Replace feed headers if WordPress sent them before this 404.
 	if ( $is_main_feed && ! headers_sent() ) {
-		header( 'Content-Type: ' . get_option( 'html_type' ) . '; charset=' . get_option( 'blog_charset' ) );
+		$content_type = get_option( 'html_type' );
+		$charset      = get_option( 'blog_charset' );
+		$content_type = is_string( $content_type ) && '' !== $content_type ? $content_type : 'text/html';
+		$charset      = is_string( $charset ) && '' !== $charset ? $charset : 'UTF-8';
+		header( 'Content-Type: ' . $content_type . '; charset=' . $charset );
 		header_remove( 'ETag' );
 	}
 }

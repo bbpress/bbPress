@@ -38,4 +38,39 @@ class BBP_Tests_Common_Classes extends BBP_UnitTestCase {
 
 		$this->assertSame( $rewrite, $received );
 	}
+
+	/**
+	 * @covers BBP_Walker_Reply::start_el
+	 */
+	public function test_reply_walker_uses_default_output_for_an_invalid_start_callback() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$bbp      = bbpress();
+		$query    = $bbp->reply_query;
+		$current  = $bbp->current_reply_id;
+		$output   = '';
+		$walker   = new BBP_Walker_Reply();
+		$bbp->reply_query = new WP_Query();
+
+		try {
+			$walker->start_el( $output, get_post( $reply_id ), 0, array( 'callback' => 'missing_callback', 'style' => 'ul' ) );
+			$this->assertStringContainsString( '<li>', $output );
+		} finally {
+			$bbp->reply_query      = $query;
+			$bbp->current_reply_id = $current;
+		}
+	}
+
+	/**
+	 * @covers BBP_Walker_Reply::end_el
+	 */
+	public function test_reply_walker_uses_default_output_for_an_invalid_end_callback() {
+		$output = '';
+		$walker = new BBP_Walker_Reply();
+
+		$walker->end_el( $output, false, 0, array( 'end-callback' => 'missing_callback', 'style' => 'ul' ) );
+
+		$this->assertSame( "</li>\n", $output );
+	}
 }

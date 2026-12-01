@@ -498,14 +498,17 @@ class BBP_Walker_Reply extends Walker {
 
 		// Set up reply
 		++$depth;
-		bbpress()->reply_query->reply_depth = (int) $depth;
-		bbpress()->reply_query->post        = $object;
-		bbpress()->current_reply_id         = $object->ID;
+		$bbp = bbpress();
+
+		$bbp->reply_query->reply_depth = (int) $depth;
+		$bbp->reply_query->post        = $object;
+		$bbp->current_reply_id         = $object->ID;
 
 		// Check for a callback and use it if specified
-		if ( ! empty( $args['callback'] ) ) {
+		$callback = $args['callback'] ?? null;
+		if ( is_callable( $callback ) ) {
 			ob_start();
-			call_user_func( $args['callback'], $object, $args, $depth );
+			call_user_func( $callback, $object, $args, $depth );
 			$output .= ob_get_clean();
 			return;
 		}
@@ -534,9 +537,10 @@ class BBP_Walker_Reply extends Walker {
 	public function end_el( &$output = '', $object = false, $depth = 0, $args = array() ) {
 
 		// Check for a callback and use it if specified
-		if ( ! empty( $args['end-callback'] ) ) {
+		$callback = $args['end-callback'] ?? null;
+		if ( is_callable( $callback ) ) {
 			ob_start();
-			call_user_func( $args['end-callback'], $object, $args, $depth );
+			call_user_func( $callback, $object, $args, $depth );
 			$output .= ob_get_clean();
 			return;
 		}
@@ -622,8 +626,9 @@ class BBP_Walker_Reply_Dropdown extends Walker {
 		++$depth;
 
 		// Get the reply ID
-		if ( isset( $args['exclude'][0] ) ) {
-			$reply_id = bbp_parse_int( $args['exclude'][0] );
+		$exclude = $args['exclude'] ?? array();
+		if ( is_array( $exclude ) && isset( $exclude[0] ) ) {
+			$reply_id = bbp_parse_int( $exclude[0] );
 		} else {
 			$reply_id = bbp_get_reply_id();
 		}

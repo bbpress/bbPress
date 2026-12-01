@@ -184,6 +184,28 @@ class BBP_Tests_Common_XMLRPC extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_xmlrpc_wp_insert_post_data
+	 */
+	public function test_malformed_insert_post_text_fields_do_not_reach_moderation_as_arrays() {
+		$user_id  = $this->create_keymaster();
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create(
+			array( 'post_author' => $user_id, 'post_parent' => $forum_id, 'topic_meta' => array( 'forum_id' => $forum_id ) )
+		);
+		$this->set_current_user( $user_id );
+
+		$post_data = array(
+			'ID'           => $topic_id,
+			'post_type'    => bbp_get_topic_post_type(),
+			'post_author'  => $user_id,
+			'post_title'   => array( 'invalid' ),
+			'post_content' => array( 'invalid' ),
+		);
+
+		$this->assertSame( $post_data, bbp_xmlrpc_wp_insert_post_data( $post_data ) );
+	}
+
+	/**
 	 * XML-RPC raw reads and edits must honor a password added later.
 	 *
 	 * @covers ::bbp_map_xmlrpc_meta_caps

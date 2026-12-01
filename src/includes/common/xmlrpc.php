@@ -326,8 +326,10 @@ function bbp_xmlrpc_wp_insert_post_data( $post_data = array() ) {
 		}
 	}
 
-	$title     = isset( $post_data['post_title'] ) ? wp_unslash( $post_data['post_title'] ) : '';
-	$content   = isset( $post_data['post_content'] ) ? wp_unslash( $post_data['post_content'] ) : '';
+	$title     = bbp_get_string_arg( $post_data, 'post_title' );
+	$content   = bbp_get_string_arg( $post_data, 'post_content' );
+	$title     = wp_unslash( $title );
+	$content   = wp_unslash( $content );
 	$author_id = isset( $post_data['post_author'] ) ? bbp_parse_int( $post_data['post_author'] ) : 0;
 	$is_public = ( bbp_get_topic_post_type() === $post_type )
 		? bbp_is_topic_public( $post_id )

@@ -291,6 +291,32 @@ class BBP_Tests_Common_Functions_Query extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_child_counts
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_child_counts_does_not_cache_malformed_rows() {
+		$topic_id  = $this->factory->topic->create();
+		$malformed = true;
+		$filter    = function( $query ) use ( &$malformed ) {
+			if ( $malformed ) {
+				$malformed = false;
+				return "SELECT NULL AS type, 'publish' AS status, 1 AS count";
+			}
+
+			return $query;
+		};
+		$this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		add_filter( 'bbp_get_child_counts_query', $filter );
+
+		try {
+			$this->assertSame( array(), bbp_get_child_counts( $topic_id ) );
+			$this->assertSame( 1, bbp_get_child_counts( $topic_id )['reply']['publish'] );
+		} finally {
+			remove_filter( 'bbp_get_child_counts_query', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_public_child_ids
 	 */
 	public function test_bbp_get_public_child_ids() {
