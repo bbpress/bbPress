@@ -6,7 +6,7 @@ License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP:      7.2
 Requires at least: 6.0
 Tested up to:      7.1
-Stable tag:        2.6.22
+Stable tag:        2.6.23
 
 bbPress is forum software for WordPress.
 
@@ -86,6 +86,10 @@ The upgrade does not synchronously recount every forum. Sites with known stale m
 Check out the [releases page](https://codex.bbpress.org/releases/)
 
 == Upgrade Notice ==
+
+= 2.6.23 =
+
+Strengthens forum visibility and inherited password checks, and improves subscriptions, code formatting, moderation, BuddyPress profile links, and reply relationships. REST media collections no longer list attachments to bbPress content; direct media access retains its parent permission checks. When an extension changes bbPress parent classification, collections list only unattached media. WordPress 6.0, PHP 7.2, and database version 264 requirements are unchanged; no database upgrade is required.
 
 = 2.6.22 =
 

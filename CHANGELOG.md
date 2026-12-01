@@ -13,10 +13,22 @@ a WordPress plugin. Earlier standalone releases are preserved in the
 Development for the next bbPress release is in progress. See the active
 [Trac milestones](https://bbpress.trac.wordpress.org/roadmap) for planned work.
 
+## 2.6.23 - 2026-12-01
+
 ### Added
 
 - Added `bbp_remove_all_moderators()` to clear an object's moderator
   assignments.
+- Added `bbp_get_password_protected_object_ids()` and the
+  `bbp_get_additional_password_protected_object_ids` filter so extensions can
+  include related bbPress posts in password checks.
+
+### Changed
+
+- Allowed `bbp_is_password_protected()` and `bbp_get_password_required_id()`
+  to check multiple objects and custom object types.
+- Discarded empty forum IDs from filtered `bbp_exclude_forum_ids()` array
+  results.
 
 ### Fixed
 
@@ -25,13 +37,24 @@ Development for the next bbPress release is in progress. See the active
   address when subscribers receive them by Bcc.
 - Fixed forum moderator replacement and removal with term and user engagement
   storage.
-- Fixed member profile and forum section links on child sites when BuddyPress is network active.
+- Fixed member profile and forum section links on child sites when BuddyPress
+  is network active.
+- Removed unintended whitespace from front-end profile link tooltips.
+- Kept draft and scheduled replies in the correct forum when topics are merged
+  or replies change status.
+- Cleared stale singular query flags on missing or denied edit routes and feeds.
 
 ### Security
 
-- Kept converted topics in their current forum's visibility rules.
-- Tightened forum visibility enforcement for single-item requests.
-- Improved forum visibility for scheduled replies.
+- Kept password-protected activity details out of forum freshness and topic
+  widgets, including content protected by an ancestor forum.
+- Checked the resolved post when enforcing access during canonical redirects.
+- Enforced forum visibility before loading single forum, topic, or reply
+  requests, cleared denied query state, and corrected feed headers.
+- Excluded attachments to bbPress content from REST media collections while
+  retaining existing direct-item permission checks.
+- Kept converted topics and moved replies within their destination forum's
+  visibility rules, including drafts and scheduled replies.
 
 ## 2.6.22 - 2026-11-15
 
