@@ -371,15 +371,16 @@ function bbp_new_reply_handler( $action = '' ) {
 	 * @param string $reply_title The reply title before creating it.
 	 */
 	$reply_title = apply_filters( 'bbp_new_reply_pre_title', $reply_title );
+	if ( ! is_string( $reply_title ) ) {
+		$reply_title = '';
+	}
 
 	// Validate the reply title
 	bbp_validate_reply_title( $reply_title );
 
 	/** Reply Content *********************************************************/
 
-	if ( ! empty( $_POST['bbp_reply_content'] ) ) {
-		$reply_content = $_POST['bbp_reply_content'];
-	}
+	$reply_content = bbp_get_string_arg( $_POST, 'bbp_reply_content' );
 
 	// Filter and sanitize
 
@@ -391,6 +392,9 @@ function bbp_new_reply_handler( $action = '' ) {
 	 * @param string $reply_content The reply content before creating it.
 	 */
 	$reply_content = apply_filters( 'bbp_new_reply_pre_content', $reply_content );
+	if ( ! is_string( $reply_content ) ) {
+		$reply_content = '';
+	}
 
 	// No reply content
 	if ( empty( $reply_content ) ) {
@@ -824,15 +828,16 @@ function bbp_edit_reply_handler( $action = '' ) {
 	 * @param int $reply_id Reply id.
 	 */
 	$reply_title = apply_filters( 'bbp_edit_reply_pre_title', $reply_title, $reply_id );
+	if ( ! is_string( $reply_title ) ) {
+		$reply_title = '';
+	}
 
 	// Validate the reply title
 	bbp_validate_reply_title( $reply_title );
 
 	/** Reply Content *********************************************************/
 
-	if ( ! empty( $_POST['bbp_reply_content'] ) ) {
-		$reply_content = $_POST['bbp_reply_content'];
-	}
+	$reply_content = bbp_get_string_arg( $_POST, 'bbp_reply_content' );
 
 	// Filter and sanitize
 
@@ -845,6 +850,9 @@ function bbp_edit_reply_handler( $action = '' ) {
 	 * @param int $reply_id Reply id.
 	 */
 	$reply_content = apply_filters( 'bbp_edit_reply_pre_content', $reply_content, $reply_id );
+	if ( ! is_string( $reply_content ) ) {
+		$reply_content = '';
+	}
 
 	// No reply content
 	if ( empty( $reply_content ) ) {

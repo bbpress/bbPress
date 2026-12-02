@@ -101,6 +101,35 @@ class BBP_Tests_Replies_Functions_Permissions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_new_reply_handler
+	 */
+	public function test_new_reply_collects_malformed_content_error() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create(
+			array(
+				'post_parent' => $forum_id,
+				'topic_meta'  => array( 'forum_id' => $forum_id ),
+			)
+		);
+		$user_id = $this->factory->user->create();
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+		bbpress()->errors = new WP_Error();
+
+		add_filter( 'bbp_new_reply_pre_title', '__return_empty_array', PHP_INT_MAX );
+		add_filter( 'bbp_new_reply_pre_content', '__return_empty_array', PHP_INT_MAX );
+		try {
+			$this->assertFalse( $this->submit_reply( $topic_id, $forum_id, 'Reply content.' ) );
+			$this->assertContains( 'bbp_reply_content', bbpress()->errors->get_error_codes() );
+			$this->assertSame( array(), $this->get_reply_ids( $topic_id ) );
+		} finally {
+			remove_filter( 'bbp_new_reply_pre_title', '__return_empty_array', PHP_INT_MAX );
+			remove_filter( 'bbp_new_reply_pre_content', '__return_empty_array', PHP_INT_MAX );
+		}
+	}
+
+	/**
 	 * @ticket 2950
 	 * @covers ::bbp_new_reply_handler
 	 */

@@ -72,6 +72,37 @@ class BBP_Tests_Topics_Functions_Permissions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_edit_topic_handler
+	 */
+	public function test_edit_topic_collects_malformed_title_and_content_errors() {
+		$user_id  = $this->factory->user->create();
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create(
+			array(
+				'post_author' => $user_id,
+				'post_parent' => $forum_id,
+				'topic_meta'  => array( 'forum_id' => $forum_id ),
+			)
+		);
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+		bbpress()->errors = new WP_Error();
+
+		add_filter( 'bbp_edit_topic_pre_title', '__return_empty_array', PHP_INT_MAX );
+		add_filter( 'bbp_edit_topic_pre_content', '__return_empty_array', PHP_INT_MAX );
+		try {
+			$this->assertFalse( $this->submit_topic_edit( $topic_id, $forum_id, 'Edited content.' ) );
+			$this->assertContains( 'bbp_edit_topic_title', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_edit_topic_content', bbpress()->errors->get_error_codes() );
+			$this->assertNotSame( 'Edited content.', get_post_field( 'post_content', $topic_id ) );
+		} finally {
+			remove_filter( 'bbp_edit_topic_pre_title', '__return_empty_array', PHP_INT_MAX );
+			remove_filter( 'bbp_edit_topic_pre_content', '__return_empty_array', PHP_INT_MAX );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_edit_topic_handler
 	 */
 	public function test_participant_can_edit_own_closed_topic_in_closed_forum_theme_side() {

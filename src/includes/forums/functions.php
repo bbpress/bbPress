@@ -211,15 +211,16 @@ function bbp_new_forum_handler( $action = '' ) {
 	 * @param string $forum_title The forum title before creating it.
 	 */
 	$forum_title = apply_filters( 'bbp_new_forum_pre_title', $forum_title );
+	if ( ! is_string( $forum_title ) ) {
+		$forum_title = '';
+	}
 
 	// Validate the forum title
 	bbp_validate_forum_title( $forum_title );
 
 	/** Forum Content *********************************************************/
 
-	if ( ! empty( $_POST['bbp_forum_content'] ) ) {
-		$forum_content = $_POST['bbp_forum_content'];
-	}
+	$forum_content = bbp_get_string_arg( $_POST, 'bbp_forum_content' );
 
 	// Filter and sanitize
 
@@ -231,6 +232,9 @@ function bbp_new_forum_handler( $action = '' ) {
 	 * @param string $forum_content The forum content before creating it.
 	 */
 	$forum_content = apply_filters( 'bbp_new_forum_pre_content', $forum_content );
+	if ( ! is_string( $forum_content ) ) {
+		$forum_content = '';
+	}
 
 	// No forum content
 	if ( empty( $forum_content ) ) {
@@ -590,15 +594,16 @@ function bbp_edit_forum_handler( $action = '' ) {
 	 * @param int $forum_id Forum id.
 	 */
 	$forum_title = apply_filters( 'bbp_edit_forum_pre_title', $forum_title, $forum_id );
+	if ( ! is_string( $forum_title ) ) {
+		$forum_title = '';
+	}
 
 	// Validate the forum title
 	bbp_validate_forum_title( $forum_title, 'bbp_edit_forum_title' );
 
 	/** Forum Content *********************************************************/
 
-	if ( ! empty( $_POST['bbp_forum_content'] ) ) {
-		$forum_content = $_POST['bbp_forum_content'];
-	}
+	$forum_content = bbp_get_string_arg( $_POST, 'bbp_forum_content' );
 
 	// Filter and sanitize
 
@@ -611,6 +616,9 @@ function bbp_edit_forum_handler( $action = '' ) {
 	 * @param int $forum_id Forum id.
 	 */
 	$forum_content = apply_filters( 'bbp_edit_forum_pre_content', $forum_content, $forum_id );
+	if ( ! is_string( $forum_content ) ) {
+		$forum_content = '';
+	}
 
 	// No forum content
 	if ( empty( $forum_content ) ) {

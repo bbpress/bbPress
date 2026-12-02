@@ -251,6 +251,94 @@ class BBP_Tests_Forums_Functions_Forum extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_new_forum_handler
+	 * @covers ::bbp_edit_forum_handler
+	 */
+	public function test_forum_handlers_collect_malformed_title_and_content_errors() {
+		$parent_id = $this->factory->forum->create();
+		$forum_id  = $this->factory->forum->create( array( 'post_parent' => $parent_id ) );
+		$user_id   = $this->factory->user->create();
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+
+		$filters = array(
+			'bbp_new_forum_pre_title',
+			'bbp_new_forum_pre_content',
+			'bbp_edit_forum_pre_title',
+			'bbp_edit_forum_pre_content',
+		);
+		foreach ( $filters as $filter ) {
+			add_filter( $filter, '__return_empty_array', PHP_INT_MAX );
+		}
+
+		try {
+			list( $saved_ids, $redirect, $errors ) = $this->submit_forum_form(
+				'bbp_new_forum_handler',
+				'bbp-new-forum',
+				'bbp-new-forum',
+				'bbp_new_forum_post_extras',
+				array(
+					'bbp_forum_parent_id' => $parent_id,
+					'bbp_forum_title'     => 'New forum',
+					'bbp_forum_content'   => 'Description',
+				)
+			);
+			$this->assertSame( array(), $saved_ids );
+			$this->assertSame( '', $redirect );
+			$this->assertContains( 'bbp_forum_title', $errors );
+			$this->assertContains( 'bbp_forum_content', $errors );
+
+			list( $saved_ids, $redirect, $errors ) = $this->submit_forum_form(
+				'bbp_edit_forum_handler',
+				'bbp-edit-forum',
+				'bbp-edit-forum_' . $forum_id,
+				'bbp_edit_forum_post_extras',
+				array(
+					'bbp_forum_id'      => $forum_id,
+					'bbp_forum_title'   => 'Edited forum',
+					'bbp_forum_content' => 'Edited description',
+				)
+			);
+			$this->assertSame( array(), $saved_ids );
+			$this->assertSame( '', $redirect );
+			$this->assertContains( 'bbp_edit_forum_title', $errors );
+			$this->assertContains( 'bbp_edit_forum_content', $errors );
+		} finally {
+			foreach ( $filters as $filter ) {
+				remove_filter( $filter, '__return_empty_array', PHP_INT_MAX );
+			}
+		}
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_new_forum_handler
+	 */
+	public function test_new_forum_rejects_array_content() {
+		$parent_id = $this->factory->forum->create();
+		$user_id   = $this->factory->user->create();
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+
+		list( $saved_ids, $redirect, $errors ) = $this->submit_forum_form(
+			'bbp_new_forum_handler',
+			'bbp-new-forum',
+			'bbp-new-forum',
+			'bbp_new_forum_post_extras',
+			array(
+				'bbp_forum_parent_id' => $parent_id,
+				'bbp_forum_title'     => 'New forum',
+				'bbp_forum_content'   => array( 'Description' ),
+			)
+		);
+
+		$this->assertSame( array(), $saved_ids );
+		$this->assertSame( '', $redirect );
+		$this->assertContains( 'bbp_forum_content', $errors );
+	}
+
+	/**
 	 * @covers ::bbp_edit_forum_handler
 	 */
 	public function test_bbp_edit_forum_handler() {

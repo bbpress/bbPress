@@ -207,15 +207,16 @@ function bbp_new_topic_handler( $action = '' ) {
 	 * @param string $topic_title The topic title before creating it.
 	 */
 	$topic_title = apply_filters( 'bbp_new_topic_pre_title', $topic_title );
+	if ( ! is_string( $topic_title ) ) {
+		$topic_title = '';
+	}
 
 	// Validate the topic title
 	bbp_validate_topic_title( $topic_title );
 
 	/** Topic Content *********************************************************/
 
-	if ( ! empty( $_POST['bbp_topic_content'] ) ) {
-		$topic_content = $_POST['bbp_topic_content'];
-	}
+	$topic_content = bbp_get_string_arg( $_POST, 'bbp_topic_content' );
 
 	// Filter and sanitize
 
@@ -227,6 +228,9 @@ function bbp_new_topic_handler( $action = '' ) {
 	 * @param string $topic_content The topic content before creating it.
 	 */
 	$topic_content = apply_filters( 'bbp_new_topic_pre_content', $topic_content );
+	if ( ! is_string( $topic_content ) ) {
+		$topic_content = '';
+	}
 
 	// No topic content
 	if ( empty( $topic_content ) ) {
@@ -715,15 +719,16 @@ function bbp_edit_topic_handler( $action = '' ) {
 	 * @param int $topic_id Topic id.
 	 */
 	$topic_title = apply_filters( 'bbp_edit_topic_pre_title', $topic_title, $topic_id );
+	if ( ! is_string( $topic_title ) ) {
+		$topic_title = '';
+	}
 
 	// Validate the topic title
 	bbp_validate_topic_title( $topic_title, 'bbp_edit_topic_title' );
 
 	/** Topic Content *********************************************************/
 
-	if ( ! empty( $_POST['bbp_topic_content'] ) ) {
-		$topic_content = $_POST['bbp_topic_content'];
-	}
+	$topic_content = bbp_get_string_arg( $_POST, 'bbp_topic_content' );
 
 	// Filter and sanitize
 
@@ -736,6 +741,9 @@ function bbp_edit_topic_handler( $action = '' ) {
 	 * @param int $topic_id Topic id.
 	 */
 	$topic_content = apply_filters( 'bbp_edit_topic_pre_content', $topic_content, $topic_id );
+	if ( ! is_string( $topic_content ) ) {
+		$topic_content = '';
+	}
 
 	// No topic content
 	if ( empty( $topic_content ) ) {
