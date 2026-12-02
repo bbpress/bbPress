@@ -53,6 +53,9 @@ abstract class BBP_Admin_Batch_Worker {
 	/**
 	 * Current worker checkpoint.
 	 *
+	 * The empty array means no active checkpoint. Each worker saves its own
+	 * fields in an option and validates them before resuming a saved run.
+	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 * @since 2.7.0 bbPress (r8338) Moved to the shared batch worker.
 	 *
@@ -162,6 +165,8 @@ abstract class BBP_Admin_Batch_Worker {
 
 	/**
 	 * Set an active checkpoint, or clear it after initialization fails.
+	 *
+	 * This keeps failed initialization out of the saved checkpoint state.
 	 *
 	 * @since 2.7.0 bbPress (r8564)
 	 *

@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  * Full previews retain calculated topic activity in memory without writing it.
  * Small automatic runs continue through the existing shared runner. Each field
  * and hierarchy edge consumes work.
+ * Freshness nodes also keep source activity, observed metadata, direct values,
+ * and returned child activity. Saved fields are checked before a node is used.
  *
  * @since 2.7.0 bbPress (r8299)
  * @access private
@@ -127,6 +129,9 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 
 	/**
 	 * Validate a saved freshness checkpoint.
+	 *
+	 * In addition to the shared traversal fields, it stores the orphan scan
+	 * bounds and either an active topic node or false.
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *

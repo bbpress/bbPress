@@ -16,6 +16,8 @@ defined( 'ABSPATH' ) || exit;
  * Nodes live in non-autoloaded options so a request need not load the complete
  * hierarchy. Default child discovery is paginated. A custom child-list filter
  * receives its complete list up to an explicit compatibility bound.
+ * Checkpoints and nodes remain arrays in storage. Saved values are checked
+ * before traversal resumes or a node is used.
  *
  * @since 2.7.0 bbPress (r8299)
  * @since 2.7.0 bbPress (r8315) Revalidate shared source identity before writes and child merges.
@@ -53,6 +55,11 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	/**
 	 * Source types, statuses, and filter state captured for this run.
 	 *
+	 * Both repairs record forum, topic, and reply types, counted forum and
+	 * topic statuses, and whether the child-list filter is active. Recounts
+	 * also record hidden topic and reply statuses; freshness records the
+	 * public status and context version.
+	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
 	 * @var array<string, mixed>
@@ -70,6 +77,8 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 
 	/**
 	 * Traversal nodes loaded during the current request, keyed by post ID.
+	 *
+	 * Values read from options remain mixed until get_node() validates them.
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
@@ -303,6 +312,9 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	/**
 	 * Validate a saved traversal checkpoint.
 	 *
+	 * The shared checkpoint records its cursor and upper ID, current root and
+	 * node IDs, phase, run token, and the context captured when it began.
+	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
 	 * @param array<string, mixed> $state Saved checkpoint.
@@ -335,6 +347,8 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 
 	/**
 	 * Create a new traversal checkpoint.
+	 *
+	 * The returned array has the shared fields checked by valid_state().
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
@@ -382,6 +396,10 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 
 	/**
 	 * Load and validate one traversal node.
+	 *
+	 * Shared fields include the node and parent IDs, depth, phase, counted
+	 * and changed flags, metadata values, child scan position, and source
+	 * identity. Each repair validates its additional fields separately.
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *

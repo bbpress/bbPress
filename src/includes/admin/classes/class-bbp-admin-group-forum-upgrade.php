@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * Each forum and group claim is a separate, non-autoloaded temporary option.
  * Checkpoints contain only cursors, not the complete relationship graph.
  * Serialized metadata remains one native field, including modern group lists.
+ * The saved plan arrays are validated before a forum or group mapping is used.
  *
  * @since 2.7.0 bbPress (r8315)
  * @access private
@@ -203,6 +204,9 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 
 	/**
 	 * Validate a saved group-forum migration checkpoint.
+	 *
+	 * The checkpoint records scan cursors, phase, token, and source-table
+	 * context. Preview totals are checked separately when present.
 	 *
 	 * @since 2.7.0 bbPress (r8315)
 	 *

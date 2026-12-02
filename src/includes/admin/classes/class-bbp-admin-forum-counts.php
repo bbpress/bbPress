@@ -16,6 +16,8 @@ defined( 'ABSPATH' ) || exit;
  * Nodes live in non-autoloaded options so a request need not load the complete
  * hierarchy. Default child discovery is paginated. A custom child-list filter
  * still receives its complete list, as required by that existing API.
+ * Recount nodes also keep direct counts so they can be checked again before
+ * writing accumulated totals.
  *
  * @since 2.7.0 bbPress (r8284)
  * @access private
