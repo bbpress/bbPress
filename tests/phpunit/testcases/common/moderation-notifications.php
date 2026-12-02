@@ -88,6 +88,32 @@ class BBP_Tests_Common_Moderation_Notifications extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_notify_moderation_recipients
+	 */
+	public function test_pending_topic_handles_malformed_site_name() {
+		$this->create_user_with_bbp_role( bbp_get_keymaster_role() );
+		$forum_id = $this->factory->forum->create();
+		$invalid  = function() {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'pre_option_blogname', $invalid );
+
+		try {
+			$this->factory->topic->create( array(
+				'post_parent' => $forum_id,
+				'post_status' => bbp_get_pending_status_id(),
+				'post_title'  => 'Held topic title',
+			) );
+			$this->assertCount( 1, $this->mail );
+			$this->assertStringStartsWith( '[] New topic awaiting moderation:', $this->mail[0]['subject'] );
+			$this->assertStringContainsString( 'From:  <', $this->get_headers() );
+		} finally {
+			remove_filter( 'pre_option_blogname', $invalid );
+		}
+	}
+
+	/**
 	 * @ticket BBP3349
 	 * @covers ::bbp_notify_moderation_recipients_on_post_pending
 	 * @covers ::bbp_notify_moderation_recipients

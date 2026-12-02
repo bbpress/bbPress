@@ -1786,13 +1786,19 @@ function bbp_get_wp_login_action( $args = array() ) {
 		),
 		'login_action'
 	);
+	$action  = bbp_get_string_arg( $r, 'action' );
+	$context = bbp_get_string_arg( $r, 'context' );
+	$url     = bbp_get_string_arg( $r, 'url', 'wp-login.php' );
+	if ( ( '' === $url ) && isset( $r['url'] ) && ! is_string( $r['url'] ) ) {
+		$url = 'wp-login.php';
+	}
 
 	// Add action as query arg
-	$login_url = ! empty( $r['action'] )
-		? add_query_arg( array( 'action' => $r['action'] ), $r['url'] )
-		: $r['url'];
+	$login_url = ! empty( $action )
+		? add_query_arg( array( 'action' => $action ), $url )
+		: $url;
 
-	$login_url = site_url( $login_url, $r['context'] );
+	$login_url = site_url( $login_url, $context );
 
 	/**
 	 * Filters the login form action URL.
@@ -2620,7 +2626,8 @@ function bbp_get_teeny_mce_buttons( $buttons = array() ) {
 function bbp_get_quicktags_settings( $settings = array() ) {
 
 	// Get buttons out of settings
-	$buttons_array = explode( ',', $settings['buttons'] );
+	$button_list   = bbp_get_string_arg( $settings, 'buttons' );
+	$buttons_array = explode( ',', $button_list );
 
 	// Diff the ones we don't want out
 	$buttons = array_diff(
@@ -2818,7 +2825,9 @@ function bbp_is_query_name( $name = '' ) {
  * @return string To return the query var value.
  */
 function bbp_get_query_name() {
-	return get_query_var( '_bbp_query_name' );
+	$name = get_query_var( '_bbp_query_name' );
+
+	return is_scalar( $name ) ? (string) $name : '';
 }
 
 /**
@@ -3630,7 +3639,9 @@ function bbp_title( $title = '', $sep = '&raquo;', $seplocation = '' ) {
 	);
 
 	// Get the formatted raw title
-	$new_title = sprintf( $new_title['format'], $new_title['text'] );
+	$format    = bbp_get_string_arg( $new_title, 'format', '%s' );
+	$text      = bbp_get_string_arg( $new_title, 'text' );
+	$new_title = sprintf( $format, $text );
 
 	// Filter the raw title
 

@@ -241,6 +241,12 @@ register_shutdown_function( function () use ( $reply_id, $topic_id, $protected_t
 	wp_delete_post( $forum_id, true );
 } );
 
+if ( isset( $argv[3] ) && ( 'malformed-charset' === $argv[3] ) ) {
+	add_filter( 'pre_option_blog_charset', function() {
+		return array( 'invalid' );
+	} );
+}
+
 if ( 'topics' === $mode ) {
 	bbp_display_topics_feed_rss2( array( 'post__in' => array( $topic_id, $protected_topic_id ), 'posts_per_page' => 2 ) );
 } else {

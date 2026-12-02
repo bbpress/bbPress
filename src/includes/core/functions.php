@@ -99,7 +99,9 @@ function bbp_db_version_raw() {
  * @return string The current bbPress version.
  */
 function bbp_get_db_version_raw() {
-	return get_option( '_bbp_db_version', '' );
+	$version = get_option( '_bbp_db_version', '' );
+
+	return is_scalar( $version ) ? (string) $version : '';
 }
 
 /** Post Meta *****************************************************************/
@@ -818,6 +820,7 @@ function bbp_is_post_action( $action = '' ) {
  */
 function bbp_is_post_request() {
 	return isset( $_SERVER['REQUEST_METHOD'] )
+		&& is_string( $_SERVER['REQUEST_METHOD'] )
 		&& ( 'POST' === strtoupper( $_SERVER['REQUEST_METHOD'] ) );
 }
 
@@ -830,6 +833,7 @@ function bbp_is_post_request() {
  */
 function bbp_is_get_request() {
 	return isset( $_SERVER['REQUEST_METHOD'] )
+		&& is_string( $_SERVER['REQUEST_METHOD'] )
 		&& ( 'GET' === strtoupper( $_SERVER['REQUEST_METHOD'] ) );
 }
 

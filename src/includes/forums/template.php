@@ -3393,11 +3393,13 @@ function bbp_get_form_forum_type_dropdown( $args = array() ) {
 	 *
 	 * @since 2.1.0 bbPress (r3563)
 	 *
-	 * @param mixed $value Forum type dropdown markup, or false when unavailable.
+	 * @param string $value Forum type dropdown markup.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed>|int $args Arguments passed to the function.
 	 */
-	return apply_filters( 'bbp_get_form_forum_type_dropdown', ob_get_clean(), $r, $args );
+	$dropdown = (string) ob_get_clean();
+
+	return apply_filters( 'bbp_get_form_forum_type_dropdown', $dropdown, $r, $args );
 }
 
 /**
@@ -3497,11 +3499,13 @@ function bbp_get_form_forum_status_dropdown( $args = array() ) {
 	 *
 	 * @since 2.1.0 bbPress (r3563)
 	 *
-	 * @param mixed $value Forum status dropdown markup, or false when unavailable.
+	 * @param string $value Forum status dropdown markup.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed>|int $args Arguments passed to the function.
 	 */
-	return apply_filters( 'bbp_get_form_forum_status_dropdown', ob_get_clean(), $r, $args );
+	$dropdown = (string) ob_get_clean();
+
+	return apply_filters( 'bbp_get_form_forum_status_dropdown', $dropdown, $r, $args );
 }
 
 /**
@@ -3598,7 +3602,8 @@ function bbp_get_form_forum_visibility_dropdown( $args = array() ) {
 
 	// Preserve the existing type filter for visibility dropdowns.
 	/** This filter is documented in src/includes/forums/template.php. */
-	$html = apply_filters( 'bbp_get_form_forum_type_dropdown', ob_get_clean(), $r, $args );
+	$dropdown = (string) ob_get_clean();
+	$html     = apply_filters( 'bbp_get_form_forum_type_dropdown', $dropdown, $r, $args );
 
 	/**
 	 * Filters the forum visibility dropdown.

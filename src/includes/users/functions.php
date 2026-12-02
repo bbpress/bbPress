@@ -675,8 +675,10 @@ The %4$s Team
 	$message = sprintf( $content, $user_login, $confirm_url, $new_email, get_site_option( 'site_name' ), network_home_url() );
 
 	// Build the email subject
+	$blog_name = get_option( 'blogname' );
+	$blog_name = is_scalar( $blog_name ) ? (string) $blog_name : '';
 	/* translators: %s: Site name */
-	$subject = sprintf( __( '[%s] New Email Address', 'bbpress' ), wp_specialchars_decode( get_option( 'blogname' ) ) );
+	$subject   = sprintf( __( '[%s] New Email Address', 'bbpress' ), wp_specialchars_decode( $blog_name ) );
 
 	// Send the email
 	wp_mail( $new_email, $subject, $message );

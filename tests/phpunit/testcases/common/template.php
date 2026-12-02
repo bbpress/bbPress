@@ -385,6 +385,20 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_query_name
+	 */
+	public function test_query_name_ignores_malformed_query_values() {
+		$old_name = get_query_var( '_bbp_query_name' );
+
+		try {
+			set_query_var( '_bbp_query_name', array( 'bbp_single_topic' ) );
+			$this->assertSame( '', bbp_get_query_name() );
+		} finally {
+			set_query_var( '_bbp_query_name', $old_name );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_is_forum_archive
 	 * @covers ::bbp_is_single_forum
 	 * @covers ::bbp_is_single_topic
@@ -1055,6 +1069,20 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_wp_login_action
+	 */
+	public function test_wp_login_action_ignores_malformed_arguments() {
+		$args = array(
+			'action'  => array( 'resetpass' ),
+			'context' => array( 'login' ),
+			'url'     => array( 'custom-login.php' ),
+		);
+
+		$this->assertSame( site_url( 'wp-login.php' ), bbp_get_wp_login_action( $args ) );
+		$this->assertSame( site_url( '' ), bbp_get_wp_login_action( array( 'url' => '' ) ) );
+	}
+
+	/**
 	 * @covers ::bbp_redirect_to_field
 	 */
 	public function test_redirect_to_field_removes_loggedout_and_passes_filter_context() {
@@ -1531,6 +1559,13 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 		} finally {
 			remove_filter( 'bbp_get_quicktags_settings', $filter );
 		}
+	}
+
+	/**
+	 * @covers ::bbp_get_quicktags_settings
+	 */
+	public function test_quicktags_settings_ignores_malformed_buttons() {
+		$this->assertSame( array( 'buttons' => '' ), bbp_get_quicktags_settings( array( 'buttons' => array( 'strong' ) ) ) );
 	}
 
 	/**

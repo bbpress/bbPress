@@ -364,6 +364,26 @@ class BBP_Tests_Topics_Template_Topic extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_topic_post_date
+	 */
+	public function test_topic_post_date_handles_malformed_format_options() {
+		$topic_id = $this->factory->topic->create();
+		$invalid  = function() {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'pre_option_date_format', $invalid );
+		add_filter( 'pre_option_time_format', $invalid );
+
+		try {
+			$this->assertSame( ' at ', bbp_get_topic_post_date( $topic_id ) );
+		} finally {
+			remove_filter( 'pre_option_date_format', $invalid );
+			remove_filter( 'pre_option_time_format', $invalid );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_topic_pagination
 	 * @covers ::bbp_get_topic_pagination
 	 */

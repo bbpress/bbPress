@@ -4916,9 +4916,14 @@ function bbp_display_topics_feed_rss2( $topics_query = array() ) {
 	$title = apply_filters( 'wp_title_rss', $title );
 
 	// Display the feed
-	header( 'Content-Type: ' . feed_content_type( 'rss2' ) . '; charset=' . get_option( 'blog_charset' ), true );
+	$charset = get_option( 'blog_charset' );
+	$charset = is_scalar( $charset ) ? (string) $charset : '';
+	if ( '' === $charset ) {
+		$charset = 'UTF-8';
+	}
+	header( 'Content-Type: ' . feed_content_type( 'rss2' ) . '; charset=' . $charset, true );
 	header( 'Status: 200 OK' );
-	echo '<?xml version="1.0" encoding="' . get_option( 'blog_charset' ) . '"?' . '>'; ?>
+	echo '<?xml version="1.0" encoding="' . $charset . '"?' . '>'; ?>
 
 	<rss version="2.0"
 		xmlns:content="http://purl.org/rss/1.0/modules/content/"

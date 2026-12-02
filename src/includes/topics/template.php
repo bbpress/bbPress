@@ -1054,7 +1054,10 @@ function bbp_topic_post_date( $topic_id = 0, $humanize = false, $gmt = false, $d
  */
 function bbp_get_topic_post_date( $topic_id = 0, $humanize = false, $gmt = false, $date_format = '' ) {
 	$topic_id    = bbp_get_topic_id( $topic_id );
-	$date_format = ! empty( $date_format ) ? $date_format : get_option( 'date_format' );
+	if ( empty( $date_format ) ) {
+		$date_format = get_option( 'date_format' );
+	}
+	$date_format = is_scalar( $date_format ) ? (string) $date_format : '';
 
 	// 4 days, 4 hours ago
 	if ( ! empty( $humanize ) ) {
@@ -1065,8 +1068,10 @@ function bbp_get_topic_post_date( $topic_id = 0, $humanize = false, $gmt = false
 
 	// August 4, 2012 at 2:37 pm
 	} else {
-		$date   = get_post_time( $date_format, $gmt, $topic_id, true );
-		$time   = get_post_time( get_option( 'time_format' ), $gmt, $topic_id, true );
+		$time_format = get_option( 'time_format' );
+		$time_format = is_scalar( $time_format ) ? (string) $time_format : '';
+		$date        = get_post_time( $date_format, $gmt, $topic_id, true );
+		$time        = get_post_time( $time_format, $gmt, $topic_id, true );
 		/* translators: 1: Date, 2: Time */
 		$result = sprintf( _x( '%1$s at %2$s', 'date at time', 'bbpress' ), $date, $time );
 	}
@@ -4388,11 +4393,13 @@ function bbp_get_form_topic_type_dropdown( $args = array() ) {
 	 *
 	 * @since 2.4.0 bbPress (r5060)
 	 *
-	 * @param mixed $value Topic type dropdown markup, or an empty string when unavailable.
+	 * @param string $value Topic type dropdown markup, or an empty string when unavailable.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Arguments passed to the function.
 	 */
-	return apply_filters( 'bbp_get_form_topic_type_dropdown', ob_get_clean(), $r, $args );
+	$dropdown = (string) ob_get_clean();
+
+	return apply_filters( 'bbp_get_form_topic_type_dropdown', $dropdown, $r, $args );
 }
 
 /**
@@ -4488,11 +4495,13 @@ function bbp_get_form_topic_status_dropdown( $args = array() ) {
 	 *
 	 * @since 2.4.0 bbPress (r5060)
 	 *
-	 * @param mixed $value Topic status dropdown markup.
+	 * @param string $value Topic status dropdown markup.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Arguments passed to the function.
 	 */
-	return apply_filters( 'bbp_get_form_topic_status_dropdown', ob_get_clean(), $r, $args );
+	$dropdown = (string) ob_get_clean();
+
+	return apply_filters( 'bbp_get_form_topic_status_dropdown', $dropdown, $r, $args );
 }
 
 /** Single Topic **************************************************************/

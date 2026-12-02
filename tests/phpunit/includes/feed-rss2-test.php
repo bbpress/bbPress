@@ -4,9 +4,10 @@
  * Run an RSS2 feed in another process so its exit does not end PHPUnit.
  *
  * @param string $mode Feed fixture to run.
+ * @param bool $malformed_charset Whether to replace the charset option with an array.
  * @return string RSS XML without the test bootstrap diagnostics.
  */
-function bbp_test_run_feed_rss2( $mode ) {
+function bbp_test_run_feed_rss2( $mode, $malformed_charset = false ) {
 	$script  = __DIR__ . '/feed-rss2-runner.php';
 	$command = array(
 		PHP_BINARY,
@@ -15,6 +16,7 @@ function bbp_test_run_feed_rss2( $mode ) {
 		$script,
 		$mode,
 		is_multisite() ? 'multisite' : 'single',
+		$malformed_charset ? 'malformed-charset' : 'normal-charset',
 	);
 	$pipes   = array();
 	$process = proc_open( $command, array(

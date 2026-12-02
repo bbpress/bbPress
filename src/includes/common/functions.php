@@ -2340,14 +2340,16 @@ function bbp_notify_moderation_recipients( $post_id = 0 ) {
 		return false;
 	}
 
-	$blog_name  = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
-	$forum_name = ! empty( $forum_id )
+	$blog_name_raw = get_option( 'blogname' );
+	$blog_name_raw = is_scalar( $blog_name_raw ) ? (string) $blog_name_raw : '';
+	$blog_name     = wp_specialchars_decode( $blog_name_raw, ENT_QUOTES );
+	$forum_name    = ! empty( $forum_id )
 		? bbp_make_plain_text( bbp_get_forum_title( $forum_id ) )
 		: __( 'None', 'bbpress' );
-	$title      = bbp_make_plain_text( $title );
-	$content    = bbp_make_plain_text( $post->post_content );
-	$content    = wp_trim_words( $content, 100, '...' );
-	$url        = bbp_add_view_all( $url, true );
+	$title         = bbp_make_plain_text( $title );
+	$content       = bbp_make_plain_text( $post->post_content );
+	$content       = wp_trim_words( $content, 100, '...' );
+	$url           = bbp_add_view_all( $url, true );
 
 	if ( 'topic' === $type ) {
 		$author_name = bbp_get_topic_author_display_name( $post_id );
@@ -2415,17 +2417,18 @@ function bbp_notify_moderation_recipients( $post_id = 0 ) {
 	}
 
 	$no_reply = bbp_get_do_not_reply_address();
-	$headers  = array(
-		bbp_get_email_header(),
 
-		/**
-		 * Filters the sender email address of moderation notifications.
-		 *
-		 * @since 2.7.0 bbPress (r8089)
-		 *
-		 * @param string $no_reply The sender email address of moderation notifications.
-		 */
-		'From: ' . get_bloginfo( 'name' ) . ' <' . apply_filters( 'bbp_moderation_from_email', $no_reply ) . '>'
+	/**
+	 * Filters the sender email address of moderation notifications.
+	 *
+	 * @since 2.7.0 bbPress (r8089)
+	 *
+	 * @param string $no_reply The sender email address of moderation notifications.
+	 */
+	$from_email = apply_filters( 'bbp_moderation_from_email', $no_reply );
+	$headers    = array(
+		bbp_get_email_header(),
+		'From: ' . $blog_name_raw . ' <' . $from_email . '>'
 	);
 
 	foreach ( $emails as $email ) {

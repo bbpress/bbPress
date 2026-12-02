@@ -458,6 +458,28 @@ class BBP_Tests_Replies_Template_Reply extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_reply_post_date
+	 */
+	public function test_reply_post_date_handles_malformed_format_options() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$invalid  = function() {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'pre_option_date_format', $invalid );
+		add_filter( 'pre_option_time_format', $invalid );
+
+		try {
+			$this->assertSame( ' at ', bbp_get_reply_post_date( $reply_id ) );
+		} finally {
+			remove_filter( 'pre_option_date_format', $invalid );
+			remove_filter( 'pre_option_time_format', $invalid );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_reply_topic_title
 	 * @covers ::bbp_get_reply_topic_title
 	 */

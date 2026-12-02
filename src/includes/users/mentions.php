@@ -485,8 +485,10 @@ function bbp_send_mention_notifications() {
 				 * @param int $user_id User id.
 				 */
 				$settings_url = bbp_validate_url( apply_filters( 'bbp_mention_email_settings_url', bbp_get_user_profile_edit_url( $user_id ), $user_id ) );
+				$blog_name = get_option( 'blogname' );
+				$blog_name = is_scalar( $blog_name ) ? (string) $blog_name : '';
 				/* translators: %s: Site name */
-				$subject = sprintf( __( '[%s] You were mentioned in a forum discussion', 'bbpress' ), wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES ) );
+				$subject   = sprintf( __( '[%s] You were mentioned in a forum discussion', 'bbpress' ), wp_specialchars_decode( $blog_name, ENT_QUOTES ) );
 				$message  = __( 'Someone mentioned you in a forum discussion:', 'bbpress' );
 				$message .= "\n\n" . $link;
 				$message .= "\n\n" . __( 'To reply, visit the above link and log in.', 'bbpress' );

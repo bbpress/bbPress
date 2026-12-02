@@ -1819,6 +1819,16 @@ class BBP_Tests_Topics_Functions_Topic extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_display_topics_feed_rss2
+	 */
+	public function test_topics_feed_uses_utf8_for_malformed_charset() {
+		require_once dirname( __DIR__, 3 ) . '/includes/feed-rss2-test.php';
+
+		$xml = bbp_test_run_feed_rss2( 'topics', true );
+		$this->assertStringStartsWith( '<?xml version="1.0" encoding="UTF-8"?>', $xml );
+	}
+
+	/**
 	 * @covers ::bbp_check_topic_edit
 	 */
 	public function test_bbp_check_topic_edit() {

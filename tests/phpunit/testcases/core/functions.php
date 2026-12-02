@@ -118,6 +118,32 @@ class BBP_Tests_Core_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_db_version_raw
+	 */
+	public function test_db_version_raw_keeps_scalar_values_and_ignores_arrays() {
+		$integer = function() {
+			return 263;
+		};
+		$invalid = function() {
+			return array( 263 );
+		};
+
+		add_filter( 'pre_option__bbp_db_version', $integer );
+		try {
+			$this->assertSame( '263', bbp_get_db_version_raw() );
+		} finally {
+			remove_filter( 'pre_option__bbp_db_version', $integer );
+		}
+
+		add_filter( 'pre_option__bbp_db_version', $invalid );
+		try {
+			$this->assertSame( '', bbp_get_db_version_raw() );
+		} finally {
+			remove_filter( 'pre_option__bbp_db_version', $invalid );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_asset_version
 	 * @covers ::bbp_get_asset_version
 	 * @covers ::bbp_doing_script_debug
@@ -534,6 +560,26 @@ class BBP_Tests_Core_Functions extends BBP_UnitTestCase {
 
 		$this->assertFalse( bbp_is_post_request() );
 		$this->assertFalse( bbp_is_get_request() );
+	}
+
+	/**
+	 * @covers ::bbp_is_post_request
+	 * @covers ::bbp_is_get_request
+	 */
+	public function test_request_helpers_return_false_for_malformed_methods() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : null;
+
+		try {
+			$_SERVER['REQUEST_METHOD'] = array( 'POST' );
+			$this->assertFalse( bbp_is_post_request() );
+			$this->assertFalse( bbp_is_get_request() );
+		} finally {
+			if ( null === $method ) {
+				unset( $_SERVER['REQUEST_METHOD'] );
+			} else {
+				$_SERVER['REQUEST_METHOD'] = $method;
+			}
+		}
 	}
 
 	/**

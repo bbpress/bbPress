@@ -881,7 +881,10 @@ function bbp_reply_post_date( $reply_id = 0, $humanize = false, $gmt = false, $d
  */
 function bbp_get_reply_post_date( $reply_id = 0, $humanize = false, $gmt = false, $date_format = '' ) {
 	$reply_id    = bbp_get_reply_id( $reply_id );
-	$date_format = ! empty( $date_format ) ? $date_format : get_option( 'date_format' );
+	if ( empty( $date_format ) ) {
+		$date_format = get_option( 'date_format' );
+	}
+	$date_format = is_scalar( $date_format ) ? (string) $date_format : '';
 
 	// 4 days, 4 hours ago
 	if ( ! empty( $humanize ) ) {
@@ -892,8 +895,10 @@ function bbp_get_reply_post_date( $reply_id = 0, $humanize = false, $gmt = false
 
 	// August 4, 2012 at 2:37 pm
 	} else {
-		$date   = get_post_time( $date_format, $gmt, $reply_id, true );
-		$time   = get_post_time( get_option( 'time_format' ), $gmt, $reply_id, true );
+		$time_format = get_option( 'time_format' );
+		$time_format = is_scalar( $time_format ) ? (string) $time_format : '';
+		$date        = get_post_time( $date_format, $gmt, $reply_id, true );
+		$time        = get_post_time( $time_format, $gmt, $reply_id, true );
 		/* translators: 1: Date, 2: Time */
 		$result = sprintf( _x( '%1$s at %2$s', 'date at time', 'bbpress' ), $date, $time );
 	}
@@ -3634,11 +3639,13 @@ function bbp_get_form_reply_status_dropdown( $args = array() ) {
 	 *
 	 * @since 2.6.0 bbPress (r5399)
 	 *
-	 * @param mixed $value Reply status dropdown markup.
+	 * @param string $value Reply status dropdown markup.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Arguments passed to the function.
 	 */
-	return apply_filters( 'bbp_get_form_reply_status_dropdown', ob_get_clean(), $r, $args );
+	$dropdown = (string) ob_get_clean();
+
+	return apply_filters( 'bbp_get_form_reply_status_dropdown', $dropdown, $r, $args );
 }
 
 /**
