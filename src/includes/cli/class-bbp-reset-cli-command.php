@@ -45,7 +45,7 @@ class BBP_Reset_CLI_Command extends BBP_CLI_Command {
 			WP_CLI::error( __( 'Only a forum keymaster can reset bbPress. Use --user with a keymaster account.', 'bbpress' ) );
 		}
 
-		$delete_imported_users = \WP_CLI\Utils\get_flag_value( $assoc_args, 'delete-imported-users', false );
+		$delete_imported_users = (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'delete-imported-users', false );
 		if ( $delete_imported_users && is_multisite() ) {
 			WP_CLI::error( __( 'Imported users cannot be deleted by the bbPress reset on multisite.', 'bbpress' ) );
 		}

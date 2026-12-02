@@ -23,6 +23,12 @@ if ( ! in_array( 'bbp-topic-replies', explode( ' ', trim( $tool_ids ) ), true ) 
 	WP_CLI::error( 'The tool IDs output is incorrect.' );
 }
 
+$invalid_options = array( 'launch' => false, 'return' => 'all', 'exit_error' => false );
+$invalid_batch   = WP_CLI::runcommand( 'bbp tool run bbp-topic-replies --batch-size=', $invalid_options );
+if ( 1 !== $invalid_batch->return_code ) {
+	WP_CLI::error( 'An empty CLI batch size was accepted.' );
+}
+
 update_post_meta( $topic_id, '_bbp_reply_count', 7 );
 WP_CLI::runcommand( 'bbp tool run bbp-topic-replies --dry-run', $tool_options );
 if ( 7 !== (int) get_post_meta( $topic_id, '_bbp_reply_count', true ) ) {

@@ -47,8 +47,8 @@ class BBP_Forum_CLI_Command extends BBP_CLI_Command {
 	public function create( $args, $assoc_args ) {
 		$this->require_cap( 'create_forums' );
 		$this->require_cap( 'publish_forums' );
-		$title  = isset( $assoc_args['title'] ) ? trim( $assoc_args['title'] ) : '';
-		$status = isset( $assoc_args['status'] ) ? $assoc_args['status'] : 'open';
+		$title  = trim( bbp_get_string_arg( $assoc_args, 'title' ) );
+		$status = bbp_get_string_arg( $assoc_args, 'status', 'open' );
 
 		if ( '' === $title || ! in_array( $status, array( 'open', 'closed' ), true ) ) {
 			WP_CLI::error( __( 'Provide a title and choose open or closed for --status.', 'bbpress' ) );
@@ -62,7 +62,7 @@ class BBP_Forum_CLI_Command extends BBP_CLI_Command {
 			array(
 				'post_parent'  => $parent,
 				'post_title'   => wp_slash( $title ),
-				'post_content' => isset( $assoc_args['content'] ) ? wp_slash( $assoc_args['content'] ) : '',
+				'post_content' => wp_slash( bbp_get_string_arg( $assoc_args, 'content' ) ),
 				'post_author'  => $author
 			),
 			array( 'status' => $status )

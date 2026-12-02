@@ -863,7 +863,7 @@ function bbp_is_get_action( $action = '' ) {
  *
  * @see  bbp_redirect_to_field()
  *
- * @param string|false $location The URL to redirect the user to, or false to use the forum root.
+ * @param mixed $location The URL to redirect the user to, or false to use the forum root.
  * @param int    $status   Optional. The numeric code to give in the redirect
  *                         headers. Default: 302.
  * @return never This function redirects and exits.
@@ -871,7 +871,7 @@ function bbp_is_get_action( $action = '' ) {
 function bbp_redirect( $location = '', $status = 302 ) {
 
 	// Prevent errors from empty $location
-	if ( empty( $location ) ) {
+	if ( ! is_string( $location ) || empty( $location ) ) {
 		$location = bbp_get_forums_url();
 	}
 

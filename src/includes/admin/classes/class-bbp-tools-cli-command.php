@@ -40,18 +40,26 @@ class BBP_Tools_CLI_Command {
 		$this->load_tools();
 		$type   = $this->get_type( $assoc_args );
 		$this->require_permission( $type );
-		$format = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table';
+		$format = bbp_get_string_arg( $assoc_args, 'format', 'table' );
 		$rows   = array();
 
 		foreach ( bbp_get_admin_repair_tools( $type ) as $id => $tool ) {
+			if ( ! isset( $tool['type'] ) || ! in_array( $tool['type'], array( 'repair', 'upgrade' ), true ) ) {
+				continue;
+			}
 			if ( ! current_user_can( 'bbp_tools_' . $tool['type'] . '_page' ) ) {
 				continue;
+			}
+
+			$title = '';
+			if ( isset( $tool['title'] ) && ( is_string( $tool['title'] ) || is_wp_error( $tool['title'] ) ) ) {
+				$title = $tool['title'];
 			}
 
 			$rows[] = array(
 				'id'          => $id,
 				'type'        => $tool['type'],
-				'title'       => wp_specialchars_decode( bbp_admin_repair_tool_result_message( $tool['title'] ), ENT_QUOTES ),
+				'title'       => wp_specialchars_decode( bbp_admin_repair_tool_result_message( $title ), ENT_QUOTES ),
 				'overhead'    => $tool['overhead'],
 				'dry_run'     => is_callable( bbp_get_admin_repair_tool_callback( $tool, 'dry-run' ) ) ? 'yes' : 'no'
 			);
@@ -115,10 +123,17 @@ class BBP_Tools_CLI_Command {
 			WP_CLI::error( __( 'This forum tool does not support the requested action.', 'bbpress' ) );
 		}
 
-		$batch_size  = isset( $assoc_args['batch-size'] ) ? $assoc_args['batch-size'] : null;
-		$max_batches = isset( $assoc_args['max-batches'] ) ? $assoc_args['max-batches'] : 0;
-		if ( ( null !== $batch_size && ( ! ctype_digit( (string) $batch_size ) || (int) $batch_size < 1 || (int) $batch_size > 1000 ) )
-			|| ! ctype_digit( (string) $max_batches ) ) {
+		$has_batch_size      = isset( $assoc_args['batch-size'] );
+		$batch_size          = bbp_get_string_arg( $assoc_args, 'batch-size' );
+		$max_batches         = bbp_get_string_arg( $assoc_args, 'max-batches', '0' );
+		$batch_size_int      = (int) $batch_size;
+		$invalid_batch_size  = $has_batch_size && (
+			! ctype_digit( $batch_size ) ||
+			( $batch_size_int < 1 ) ||
+			( $batch_size_int > 1000 )
+		);
+		$invalid_max_batches = ! ctype_digit( $max_batches );
+		if ( $invalid_batch_size || $invalid_max_batches ) {
 			WP_CLI::error( __( 'Choose a batch size from 1 to 1000 and a whole-number batch limit.', 'bbpress' ) );
 		}
 
@@ -144,9 +159,9 @@ class BBP_Tools_CLI_Command {
 		}
 
 		$limit = null;
-		if ( null !== $batch_size ) {
-			$limit = static function ( $size, $id ) use ( $tool_id, $batch_size ) {
-				return $tool_id === $id ? (int) $batch_size : $size;
+		if ( $has_batch_size ) {
+			$limit = static function ( $size, $id ) use ( $tool_id, $batch_size_int ) {
+				return $tool_id === $id ? $batch_size_int : $size;
 			};
 			add_filter( 'bbp_admin_repair_tool_batch_size', $limit, PHP_INT_MAX, 2 );
 		}
@@ -209,7 +224,7 @@ class BBP_Tools_CLI_Command {
 		$this->load_tools();
 		$type   = $this->get_type( $assoc_args );
 		$this->require_permission( $type );
-		$format = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table';
+		$format = bbp_get_string_arg( $assoc_args, 'format', 'table' );
 		$types  = $type ? array( $type ) : array( 'repair', 'upgrade' );
 		$rows   = array();
 

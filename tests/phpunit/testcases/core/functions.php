@@ -76,6 +76,7 @@ class BBP_Tests_Core_Functions extends BBP_UnitTestCase {
 				array(
 					array( home_url( '/destination/' ), 307, home_url( '/destination/' ) ),
 					array( '', 302, bbp_get_forums_url() ),
+					array( array( 'broken' ), 302, bbp_get_forums_url() ),
 				) as $case
 			) {
 				try {

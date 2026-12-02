@@ -46,8 +46,8 @@ class BBP_Topic_CLI_Command extends BBP_CLI_Command {
 		$this->require_cap( 'create_topics' );
 		$this->require_cap( 'publish_topics' );
 		$forum_id = $this->post_id( $assoc_args['forum'], bbp_get_forum_post_type() );
-		$title    = trim( $assoc_args['title'] );
-		$content  = trim( $assoc_args['content'] );
+		$title    = trim( bbp_get_string_arg( $assoc_args, 'title' ) );
+		$content  = trim( bbp_get_string_arg( $assoc_args, 'content' ) );
 
 		if ( '' === $title || '' === $content ) {
 			WP_CLI::error( __( 'Provide a topic title and content.', 'bbpress' ) );

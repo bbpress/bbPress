@@ -2815,6 +2815,13 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		$defaults = array( 'count' => 1, 'order' => 'ASC' );
 		$this->assertSame( array( 'count' => 2, 'order' => 'ASC' ), bbp_parse_args( array( 'count' => 2 ), $defaults ) );
 		$this->assertSame( array( 'count' => '3', 'order' => 'DESC' ), bbp_parse_args( 'count=3&order=DESC', $defaults ) );
+		$this->assertSame( $defaults, bbp_parse_args( false, $defaults ) );
+		$resource = fopen( 'php://memory', 'r' );
+		try {
+			$this->assertSame( $defaults, bbp_parse_args( $resource, $defaults ) );
+		} finally {
+			fclose( $resource );
+		}
 
 		$this->original_parse_args = null;
 		add_filter( 'bbp_before_integer_parse_args', array( $this, 'capture_integer_parse_args' ), 10, 2 );
@@ -4242,6 +4249,45 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			$this->assertSame( array(), $sent );
 		} finally {
 			remove_filter( 'bbp_get_bcc_chunk_limit', $filter );
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_chunk_emails
+	 */
+	public function test_bbp_chunk_emails_skips_invalid_mail_arguments() {
+		$args = array(
+			'to'          => 'forum@example.org',
+			'subject'     => 'New reply',
+			'message'     => 'A reply was posted.',
+			'headers'     => array(
+				'Bcc: first@example.org',
+				'Bcc: second@example.org',
+				'Bcc: third@example.org',
+			),
+			'attachments' => array(),
+		);
+		$limit   = static function() {
+			return 2;
+		};
+		$mail    = array();
+		$capture = static function( $return, $atts ) use ( &$mail ) {
+			$mail[] = $atts;
+			return true;
+		};
+		add_filter( 'bbp_get_bcc_chunk_limit', $limit );
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			foreach ( array( 'to', 'subject', 'message', 'attachments' ) as $key ) {
+				$invalid         = $args;
+				$invalid[ $key ] = array( array( 'invalid' ) );
+				$this->assertSame( $invalid, bbp_chunk_emails( $invalid ) );
+			}
+			$this->assertSame( array(), $mail );
+		} finally {
+			remove_filter( 'bbp_get_bcc_chunk_limit', $limit );
 			remove_filter( 'pre_wp_mail', $capture, 10 );
 		}
 	}

@@ -41,16 +41,20 @@ abstract class BBP_CLI_Command {
 	 * @since 2.7.0 bbPress (r8552)
 	 * @access protected
 	 *
-	 * @param int|string $value     Post ID supplied by WP-CLI.
+	 * @param mixed      $value     Post ID supplied by WP-CLI.
 	 * @param string     $post_type Expected post type.
 	 * @return int Valid post ID.
 	 */
 	protected function post_id( $value, $post_type ) {
-		if ( ! ctype_digit( (string) $value ) || ! (int) $value || get_post_type( (int) $value ) !== $post_type ) {
+		if ( ( ! is_int( $value ) && ! is_string( $value ) ) || ! ctype_digit( (string) $value ) ) {
+			WP_CLI::error( __( 'The requested forum item does not exist.', 'bbpress' ) );
+		}
+		$id = (int) $value;
+		if ( ! $id || get_post_type( $id ) !== $post_type ) {
 			WP_CLI::error( __( 'The requested forum item does not exist.', 'bbpress' ) );
 		}
 
-		return (int) $value;
+		return $id;
 	}
 
 	/**
@@ -59,10 +63,14 @@ abstract class BBP_CLI_Command {
 	 * @since 2.7.0 bbPress (r8552)
 	 * @access protected
 	 *
-	 * @param int|string $value User ID or login supplied by WP-CLI.
+	 * @param mixed $value User ID or login supplied by WP-CLI.
 	 * @return int Valid user ID.
 	 */
 	protected function user_id( $value ) {
+		if ( ! is_int( $value ) && ! is_string( $value ) ) {
+			WP_CLI::error( __( 'The requested user does not exist.', 'bbpress' ) );
+		}
+
 		$user = ctype_digit( (string) $value )
 			? get_user_by( 'id', (int) $value )
 			: get_user_by( 'login', $value );

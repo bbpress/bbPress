@@ -3722,6 +3722,41 @@ function bbp_chunk_emails( $args = array() ) {
 		return $args;
 	}
 
+	// Only send extra messages when their wp_mail() arguments are usable.
+	$recipients  = $args['to'] ?? null;
+	$subject     = $args['subject'] ?? null;
+	$message     = $args['message'] ?? null;
+	$attachments = $args['attachments'] ?? array();
+	if ( is_array( $recipients ) ) {
+		$to = array();
+		foreach ( $recipients as $key => $recipient ) {
+			if ( ! is_string( $recipient ) ) {
+				return $args;
+			}
+			$to[ $key ] = $recipient;
+		}
+	} elseif ( is_string( $recipients ) ) {
+		$to = $recipients;
+	} else {
+		return $args;
+	}
+	if ( is_array( $attachments ) ) {
+		$mail_attachments = array();
+		foreach ( $attachments as $key => $attachment ) {
+			if ( ! is_string( $attachment ) ) {
+				return $args;
+			}
+			$mail_attachments[ $key ] = $attachment;
+		}
+	} elseif ( is_string( $attachments ) ) {
+		$mail_attachments = $attachments;
+	} else {
+		return $args;
+	}
+	if ( ! is_string( $subject ) || ! is_string( $message ) ) {
+		return $args;
+	}
+
 	// Reindex the headers arrays
 	$old_headers = array_values( $old_headers );
 	$bcc_headers = array_values( $bcc_headers );
@@ -3741,11 +3776,11 @@ function bbp_chunk_emails( $args = array() ) {
 
 		// Recursion alert, but should be OK!
 		wp_mail(
-			$args['to'],
-			$args['subject'],
-			$args['message'],
+			$to,
+			$subject,
+			$message,
 			$chunk_headers,
-			$args['attachments']
+			$mail_attachments
 		);
 	}
 
@@ -3854,7 +3889,7 @@ function bbp_logout_url( $url = '', $redirect_to = '' ) {
  *
  * @since 2.1.0 bbPress (r3840)
  *
- * @param string|int|array<array-key, mixed>|object $args Value to merge with $defaults.
+ * @param mixed $args Value to merge with $defaults.
  * @param array<array-key, mixed>|string       $defaults Array of defaults, or an empty string for none.
  * @param string              $filter_key String to key the filters from.
  * @return array<array-key, mixed> Merged user defined values with defaults.
@@ -3867,7 +3902,7 @@ function bbp_parse_args( $args, $defaults = array(), $filter_key = '' ) {
 	} elseif ( is_array( $args ) ) {
 		$r =& $args;
 	} else {
-		$input = (string) $args;
+		$input = is_scalar( $args ) ? (string) $args : '';
 		wp_parse_str( $input, $r );
 	}
 
@@ -3882,7 +3917,7 @@ function bbp_parse_args( $args, $defaults = array(), $filter_key = '' ) {
 		 * @since 2.1.0 bbPress (r3840)
 		 *
 		 * @param array $r Arguments before merging them with defaults.
-		 * @param string|int|array<array-key, mixed>|object $args Original arguments.
+		 * @param mixed $args Original arguments.
 		 * @param array<array-key, mixed>|string $defaults Defaults.
 		 */
 		$r = apply_filters( "bbp_before_{$filter_key}_parse_args", $r, $args, $defaults );
@@ -3904,7 +3939,7 @@ function bbp_parse_args( $args, $defaults = array(), $filter_key = '' ) {
 		 * @since 2.1.0 bbPress (r3840)
 		 *
 		 * @param array $r Arguments after merging them with defaults.
-		 * @param string|int|array<array-key, mixed>|object $args Original arguments.
+		 * @param mixed $args Original arguments.
 		 * @param array<array-key, mixed>|string $defaults Defaults.
 		 */
 		$r = apply_filters( "bbp_after_{$filter_key}_parse_args", $r, $args, $defaults );

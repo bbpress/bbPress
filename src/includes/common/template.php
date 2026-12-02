@@ -21,12 +21,17 @@ defined( 'ABSPATH' ) || exit;
  * @since 2.7.0 bbPress (r8637)
  * @access private
  *
- * @param array<string, mixed> $args Argument values.
- * @param string               $key  Argument name.
+ * @param array<string, mixed> $args    Argument values.
+ * @param string               $key     Argument name.
+ * @param string               $default Value for a missing or null argument.
  * @return string Renderable argument value.
  */
-function bbp_get_string_arg( $args, $key ) {
-	$value = isset( $args[ $key ] ) ? $args[ $key ] : '';
+function bbp_get_string_arg( $args, $key, $default = '' ) {
+	if ( ! isset( $args[ $key ] ) ) {
+		return $default;
+	}
+
+	$value = $args[ $key ];
 
 	if ( is_scalar( $value ) || ( is_object( $value ) && method_exists( $value, '__toString' ) ) ) {
 		return (string) $value;

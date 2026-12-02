@@ -44,7 +44,7 @@ class BBP_Reply_CLI_Command extends BBP_CLI_Command {
 		$this->require_cap( 'publish_replies' );
 		$topic_id = $this->post_id( $assoc_args['topic'], bbp_get_topic_post_type() );
 		$forum_id = bbp_get_topic_forum_id( $topic_id );
-		$content  = trim( $assoc_args['content'] );
+		$content  = trim( bbp_get_string_arg( $assoc_args, 'content' ) );
 
 		if ( '' === $content ) {
 			WP_CLI::error( __( 'Provide reply content.', 'bbpress' ) );
