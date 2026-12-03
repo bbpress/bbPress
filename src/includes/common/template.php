@@ -10,30 +10,6 @@
 // Exit if accessed directly
 defined( 'ABSPATH' ) || exit;
 
-/** Template Arguments ********************************************************/
-
-/**
- * Get a string value from an argument array.
- *
- * Parsed arguments can be changed by filters. Keep scalar and stringable values
- * for rendering, and ignore values that cannot be rendered as strings.
- *
- * @since 2.7.0 bbPress (r8637)
- * @access private
- *
- * @param array<string, mixed> $args    Argument values.
- * @param string               $key     Argument name.
- * @param string               $default Value for a missing or null argument.
- * @return string Renderable argument value.
- */
-function bbp_get_string_arg( $args, $key, $default = '' ) {
-	if ( ! isset( $args[ $key ] ) ) {
-		return $default;
-	}
-
-	return bbp_parse_string( $args[ $key ] );
-}
-
 /**
  * Keep renderable links from a filtered admin-link list.
  *

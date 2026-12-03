@@ -287,6 +287,33 @@ suite and applicable matrix before resuming.
   receive the revision already recorded in both patches. Stop on any intervening
   changeset or mismatch. Check trunk and maintenance branches separately.
 
+### Value conversion helpers
+
+Keep the shared value helpers together in `src/includes/common/functions.php`.
+Use them at request, option, metadata, and filter boundaries when their fallback
+matches the caller's existing contract:
+
+- `bbp_parse_string()` accepts scalar and stringable values and returns `''`
+  otherwise. It does not trim, sanitize, validate a URL, or escape output.
+- `bbp_get_string_arg()` reads one associative-array key through
+  `bbp_parse_string()`. Its default applies only when the key is missing or null;
+  a present malformed value becomes `''`.
+- `bbp_parse_int()` preserves scalar integer casts and returns zero for other
+  values. It does not establish that a post ID is positive or exists.
+- `bbp_parse_id_list()` accepts scalar lists and scalar array members before
+  passing them to WordPress's ID parser. It is for lists, not single IDs.
+
+Use `bbp_validate_url()` when a caller needs an absolute HTTP or HTTPS URL, and
+preserve its `false` return. Use `bbp_get_post_by_id()` when zero must not select
+the global post. Keep URL validation in helpers rather than theme templates.
+
+Keep filter arguments available when extensions may repair a value, then
+normalize the result before using it as a specific type. Preserve narrower
+domain rules, such as the converter's scalar-only row values and custom option
+defaults. Do not add a helper for each PHP type. Introduce another shared helper
+only when multiple components need the same accepted inputs, fallback, and
+validation contract.
+
 ## Version Metadata
 
 Development/package versions are intentionally duplicated. When changing the

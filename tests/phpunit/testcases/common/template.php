@@ -6,23 +6,6 @@
 class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 
 	/**
-	 * @covers ::bbp_get_string_arg
-	 */
-	public function test_get_string_arg_uses_default_only_for_missing_values() {
-		$args = array(
-			'present' => 'closed',
-			'null'    => null,
-			'invalid' => array( 'closed' )
-		);
-
-		$this->assertSame( 'closed', bbp_get_string_arg( $args, 'present', 'open' ) );
-		$this->assertSame( 'open', bbp_get_string_arg( $args, 'missing', 'open' ) );
-		$this->assertSame( 'open', bbp_get_string_arg( $args, 'null', 'open' ) );
-		$this->assertSame( '', bbp_get_string_arg( $args, 'invalid', 'open' ) );
-		$this->assertSame( '', bbp_get_string_arg( $args, 'missing' ) );
-	}
-
-	/**
 	 * @covers ::bbp_forums_url
 	 * @covers ::bbp_get_forums_url
 	 */

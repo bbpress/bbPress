@@ -299,6 +299,9 @@ abstract class BBP_Converter_Base {
 	/**
 	 * Return a converter setting as a string.
 	 *
+	 * Use the supplied default for non-scalar values, including objects that
+	 * could be converted to strings. Converter settings expect scalar values.
+	 *
 	 * @since 2.7.0 bbPress (r8655)
 	 *
 	 * @param string $name    Option name.
@@ -313,6 +316,9 @@ abstract class BBP_Converter_Base {
 
 	/**
 	 * Read a scalar value from an imported row as text.
+	 *
+	 * Imported rows use scalar database fields. Do not convert unexpected
+	 * objects to strings.
 	 *
 	 * @since 2.7.0 bbPress (r8655)
 	 *
