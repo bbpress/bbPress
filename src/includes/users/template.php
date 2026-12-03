@@ -1865,7 +1865,7 @@ function bbp_get_subscriptions_permalink( $user_id = 0 ) {
  * @return bool Whether this is an unsubscribe request with the requested status.
  */
 function bbp_is_subscription_unsubscribe( $status = '' ) {
-	$current = get_query_var( 'bbp_subscription_unsubscribe' );
+	$current = bbp_parse_string( get_query_var( 'bbp_subscription_unsubscribe' ) );
 
 	// Compare the current result when a status was requested
 	if ( ! empty( $status ) ) {
@@ -1906,7 +1906,7 @@ function bbp_is_subscription_unsubscribe( $status = '' ) {
  * @return string Unsubscribe page title.
  */
 function bbp_get_subscription_unsubscribe_title() {
-	$status = get_query_var( 'bbp_subscription_unsubscribe' );
+	$status = bbp_parse_string( get_query_var( 'bbp_subscription_unsubscribe' ) );
 
 	if ( 'confirm' === $status ) {
 		$title = __( 'Confirm Unsubscribe', 'bbpress' );
@@ -1946,7 +1946,7 @@ function bbp_subscription_unsubscribe_feedback_class() {
  * @return string Feedback class.
  */
 function bbp_get_subscription_unsubscribe_feedback_class() {
-	$status = get_query_var( 'bbp_subscription_unsubscribe' );
+	$status = bbp_parse_string( get_query_var( 'bbp_subscription_unsubscribe' ) );
 	$class  = ( 'success' === $status )
 		? 'info'
 		: 'error';
@@ -1981,7 +1981,7 @@ function bbp_subscription_unsubscribe_feedback() {
  * @return string Feedback message.
  */
 function bbp_get_subscription_unsubscribe_feedback() {
-	$status = get_query_var( 'bbp_subscription_unsubscribe' );
+	$status = bbp_parse_string( get_query_var( 'bbp_subscription_unsubscribe' ) );
 
 	if ( 'success' === $status ) {
 		$feedback = __( 'You have been unsubscribed.', 'bbpress' );

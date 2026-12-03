@@ -1751,6 +1751,7 @@ function bbp_get_topic_author( $topic_id = 0 ) {
 	} else {
 		$author = get_post_meta( $topic_id, '_bbp_anonymous_name', true );
 	}
+	$author = bbp_parse_string( $author );
 
 	/**
 	 * Filters the author of topic.
@@ -1829,15 +1830,18 @@ function bbp_get_topic_author_display_name( $topic_id = 0 ) {
 
 		// Try to get a display name
 		$author_name = get_the_author_meta( 'display_name', $author_id );
+		$author_name = bbp_parse_string( $author_name );
 
 		// Fall back to user login
 		if ( empty( $author_name ) ) {
 			$author_name = get_the_author_meta( 'user_login', $author_id );
+			$author_name = bbp_parse_string( $author_name );
 		}
 
 	// User does not have an account
 	} else {
 		$author_name = get_post_meta( $topic_id, '_bbp_anonymous_name', true );
+		$author_name = bbp_parse_string( $author_name );
 	}
 
 	// Fallback if nothing could be found
@@ -2067,7 +2071,7 @@ function bbp_topic_author_url( $topic_id = 0 ) {
  * @since 2.0.0 bbPress (r2590)
  *
  * @param int $topic_id Optional. Topic id.
- * @return string Author URL of topic.
+ * @return string|false Author URL of topic, or false when the user's profile URL is unavailable.
  */
 function bbp_get_topic_author_url( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
@@ -2077,6 +2081,7 @@ function bbp_get_topic_author_url( $topic_id = 0 ) {
 		$author_url = bbp_get_user_profile_url( bbp_get_topic_author_id( $topic_id ) );
 	} else {
 		$author_url = get_post_meta( $topic_id, '_bbp_anonymous_website', true );
+		$author_url = bbp_parse_string( $author_url );
 
 		// Set empty author_url as empty string
 		if ( empty( $author_url ) ) {
@@ -2089,7 +2094,7 @@ function bbp_get_topic_author_url( $topic_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2590)
 	 *
-	 * @param string $author_url Author URL of topic.
+	 * @param string|false $author_url Author URL of topic, or false when the user's profile URL is unavailable.
 	 * @param int $topic_id Topic id.
 	 */
 	return apply_filters( 'bbp_get_topic_author_url', $author_url, $topic_id );
@@ -2131,6 +2136,7 @@ function bbp_get_topic_author_email( $topic_id = 0 ) {
 
 		// Get email from post meta
 		$author_email = get_post_meta( $topic_id, '_bbp_anonymous_email', true );
+		$author_email = bbp_parse_string( $author_email );
 
 		// Sanity check for missing email address
 		if ( empty( $author_email ) ) {
@@ -4793,7 +4799,7 @@ function bbp_get_topic_tag_id( $tag = '' ) {
 	if ( ! empty( $tag ) ) {
 		$term = get_term_by( 'slug', $tag, bbp_get_topic_tag_tax_id() );
 	} else {
-		$tag  = get_query_var( 'term' );
+		$tag  = bbp_parse_string( get_query_var( 'term' ) );
 		$term = get_queried_object();
 	}
 
@@ -4840,7 +4846,7 @@ function bbp_get_topic_tag_name( $tag = '' ) {
 	if ( ! empty( $tag ) ) {
 		$term = get_term_by( 'slug', $tag, bbp_get_topic_tag_tax_id() );
 	} else {
-		$tag  = get_query_var( 'term' );
+		$tag  = bbp_parse_string( get_query_var( 'term' ) );
 		$term = get_queried_object();
 	}
 
@@ -4887,7 +4893,7 @@ function bbp_get_topic_tag_slug( $tag = '' ) {
 	if ( ! empty( $tag ) ) {
 		$term = get_term_by( 'slug', $tag, bbp_get_topic_tag_tax_id() );
 	} else {
-		$tag  = get_query_var( 'term' );
+		$tag  = bbp_parse_string( get_query_var( 'term' ) );
 		$term = get_queried_object();
 	}
 
@@ -4934,7 +4940,7 @@ function bbp_get_topic_tag_link( $tag = '' ) {
 	if ( ! empty( $tag ) ) {
 		$term = get_term_by( 'slug', $tag, bbp_get_topic_tag_tax_id() );
 	} else {
-		$tag  = get_query_var( 'term' );
+		$tag  = bbp_parse_string( get_query_var( 'term' ) );
 		$term = get_queried_object();
 	}
 
@@ -5046,7 +5052,7 @@ function bbp_get_topic_tag_edit_link( $tag = '' ) {
 	if ( ! empty( $tag ) ) {
 		$term = get_term_by( 'slug', $tag, bbp_get_topic_tag_tax_id() );
 	} else {
-		$tag  = get_query_var( 'term' );
+		$tag  = bbp_parse_string( get_query_var( 'term' ) );
 		$term = get_queried_object();
 	}
 
@@ -5113,12 +5119,13 @@ function bbp_get_topic_tag_description( $args = array() ) {
 	$after_html  = bbp_get_string_arg( $r, 'after' );
 
 	// Get the term
-	$tag = $r['tag'];
+	$tag = bbp_get_string_arg( $r, 'tag' );
 	if ( ! empty( $tag ) ) {
 		$term = get_term_by( 'slug', $tag, bbp_get_topic_tag_tax_id() );
 	} else {
-		$tag = $r['tag'] = get_query_var( 'term' );
-		$term = get_queried_object();
+		$tag      = bbp_parse_string( get_query_var( 'term' ) );
+		$r['tag'] = $tag;
+		$term     = get_queried_object();
 	}
 
 	// Add before & after if description exists

@@ -31,13 +31,7 @@ function bbp_get_string_arg( $args, $key, $default = '' ) {
 		return $default;
 	}
 
-	$value = $args[ $key ];
-
-	if ( is_scalar( $value ) || ( is_object( $value ) && method_exists( $value, '__toString' ) ) ) {
-		return (string) $value;
-	}
-
-	return '';
+	return bbp_parse_string( $args[ $key ] );
 }
 
 /**
@@ -1824,13 +1818,16 @@ function bbp_get_wp_login_action( $args = array() ) {
  * @return void
  */
 function bbp_redirect_to_field( $redirect_to = '' ) {
+	$redirect_to = bbp_parse_string( $redirect_to );
 
 	// Make sure we are directing somewhere
 	if ( empty( $redirect_to ) ) {
-		if ( isset( $_SERVER['REQUEST_URI'] ) ) {
-			$redirect_to = bbp_get_url_scheme() . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
+		$request_host = bbp_get_string_arg( $_SERVER, 'HTTP_HOST' );
+		$request_uri  = bbp_get_string_arg( $_SERVER, 'REQUEST_URI' );
+		if ( ( '' !== $request_host ) && ( '' !== $request_uri ) ) {
+			$redirect_to = bbp_get_url_scheme() . $request_host . $request_uri;
 		} else {
-			$redirect_to = wp_get_referer();
+			$redirect_to = bbp_parse_string( wp_get_referer() );
 		}
 	}
 
@@ -2096,7 +2093,7 @@ function bbp_get_dropdown( $args = array() ) {
 	// Fallback to our walker
 	if ( empty( $r['walker'] ) ) {
 		$r['walker'] = new BBP_Walker_Dropdown();
-		$r['walker']->tree_type = $r['post_type'];
+		$r['walker']->tree_type = bbp_get_string_arg( $r, 'post_type' );
 	}
 
 	// Force 0
@@ -2328,6 +2325,7 @@ function bbp_reply_form_fields() {
 			 * @param mixed $value The reply form redirect URL, or false when unavailable.
 			 */
 			$redirect_to = apply_filters( 'bbp_reply_form_redirect_to', get_permalink() );
+			$redirect_to = bbp_parse_string( $redirect_to );
 			bbp_redirect_to_field( $redirect_to );
 		}
 	}

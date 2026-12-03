@@ -1645,10 +1645,8 @@ function bbp_move_reply_handler( $action = '' ) {
 	}
 
 	// How to move
-	$move_option = '';
-	if ( ! empty( $_POST['bbp_reply_move_option'] ) ) {
-		$move_option = (string) trim( $_POST['bbp_reply_move_option'] );
-	}
+	$move_option = bbp_get_string_arg( $_POST, 'bbp_reply_move_option' );
+	$move_option = trim( $move_option );
 
 	// Invalid move option
 	if ( empty( $move_option ) || ! in_array( $move_option, array( 'existing', 'topic' ), true ) ) {
@@ -2030,7 +2028,8 @@ function bbp_toggle_reply_handler( $action = '' ) {
 
 	// Handle errors
 	} else {
-		bbp_add_error( 'bbp_toggle_reply', $retval['message'] );
+		$message = bbp_get_string_arg( $retval, 'message' );
+		bbp_add_error( 'bbp_toggle_reply', $message );
 	}
 }
 

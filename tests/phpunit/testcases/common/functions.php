@@ -889,6 +889,31 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_get_redirect_to
+	 */
+	public function test_bbp_get_redirect_to_filters_invalid_request_before_converting() {
+		$old_request = $_REQUEST;
+		$seen_value  = null;
+		$repair      = function( $value ) use ( &$seen_value ) {
+			$seen_value = $value;
+			return '/forums/';
+		};
+
+		try {
+			$_REQUEST['redirect_to'] = array( '/invalid/' );
+			$this->assertSame( '', bbp_get_redirect_to() );
+
+			add_filter( 'bbp_get_redirect_to', $repair );
+			$this->assertSame( '/forums/', bbp_get_redirect_to() );
+			$this->assertSame( array( '/invalid/' ), $seen_value );
+		} finally {
+			remove_filter( 'bbp_get_redirect_to', $repair );
+			$_REQUEST = $old_request;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_add_view_all
 	 */
 	public function test_bbp_add_view_all() {
@@ -1472,7 +1497,7 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	 */
 	public function test_bbp_filter_anonymous_post_data() {
 		$error_messages = bbpress()->errors->get_error_messages();
-		$result = bbp_filter_anonymous_post_data( array(
+		$result         = bbp_filter_anonymous_post_data( array(
 			'bbp_anonymous_name'    => 'Forum Visitor',
 			'bbp_anonymous_email'   => 'visitor@example.org',
 			'bbp_anonymous_website' => '',
@@ -1481,6 +1506,43 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		$this->assertSame( 'visitor@example.org', $result['bbp_anonymous_email'] );
 		$this->assertSame( '', $result['bbp_anonymous_website'] );
 		$this->assertSame( $error_messages, bbpress()->errors->get_error_messages() );
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_filter_anonymous_post_data
+	 */
+	public function test_bbp_filter_anonymous_post_data_collects_malformed_filter_errors() {
+		$invalid_value = function() {
+			return array( 'invalid' );
+		};
+		$filters       = array(
+			'bbp_pre_anonymous_post_author_name',
+			'bbp_pre_anonymous_post_author_email',
+			'bbp_pre_anonymous_post_author_website'
+		);
+
+		foreach ( $filters as $filter ) {
+			add_filter( $filter, $invalid_value, 40 );
+		}
+
+		try {
+			$result = bbp_filter_anonymous_post_data( array(
+				'bbp_anonymous_name'    => 'Forum Visitor',
+				'bbp_anonymous_email'   => 'visitor@example.org',
+				'bbp_anonymous_website' => 'https://example.org/'
+			) );
+
+			$this->assertSame( '', $result['bbp_anonymous_name'] );
+			$this->assertSame( '', $result['bbp_anonymous_email'] );
+			$this->assertSame( '', $result['bbp_anonymous_website'] );
+			$this->assertContains( 'bbp_anonymous_name', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_anonymous_email', bbpress()->errors->get_error_codes() );
+		} finally {
+			foreach ( $filters as $filter ) {
+				remove_filter( $filter, $invalid_value, 40 );
+			}
+		}
 	}
 
 	/**
@@ -3166,6 +3228,26 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		$this->assertSame( array( 0 => 3, 2 => 7 ), bbp_parse_id_list( array( '3', new stdClass(), '7' ) ) );
 		$this->assertSame( array(), bbp_parse_id_list( new stdClass() ) );
 		$this->assertSame( array(), bbp_parse_id_list( null ) );
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_parse_string
+	 */
+	public function test_bbp_parse_string_keeps_text_and_rejects_other_values() {
+		$stringable = new class {
+			public function __toString() {
+				return 'rendered';
+			}
+		};
+
+		$this->assertSame( 'text', bbp_parse_string( 'text' ) );
+		$this->assertSame( '12', bbp_parse_string( 12 ) );
+		$this->assertSame( '1', bbp_parse_string( true ) );
+		$this->assertSame( 'rendered', bbp_parse_string( $stringable ) );
+		$this->assertSame( '', bbp_parse_string( array( 'text' ) ) );
+		$this->assertSame( '', bbp_parse_string( new stdClass() ) );
+		$this->assertSame( '', bbp_parse_string( null ) );
 	}
 
 	/**

@@ -1388,6 +1388,7 @@ function bbp_get_reply_author( $reply_id = 0 ) {
 	} else {
 		$author = get_post_meta( $reply_id, '_bbp_anonymous_name', true );
 	}
+	$author = bbp_parse_string( $author );
 
 	/**
 	 * Filters the author of reply.
@@ -1466,15 +1467,18 @@ function bbp_get_reply_author_display_name( $reply_id = 0 ) {
 
 		// Try to get a display name
 		$author_name = get_the_author_meta( 'display_name', $author_id );
+		$author_name = bbp_parse_string( $author_name );
 
 		// Fall back to user login
 		if ( empty( $author_name ) ) {
 			$author_name = get_the_author_meta( 'user_login', $author_id );
+			$author_name = bbp_parse_string( $author_name );
 		}
 
 	// User does not have an account
 	} else {
 		$author_name = get_post_meta( $reply_id, '_bbp_anonymous_name', true );
+		$author_name = bbp_parse_string( $author_name );
 	}
 
 	// Fallback if nothing could be found
@@ -1701,7 +1705,7 @@ function bbp_reply_author_url( $reply_id = 0 ) {
  * @since 2.0.0 bbPress (r2667)
  *
  * @param int $reply_id Optional. Reply id.
- * @return string Author URL of the reply.
+ * @return string|false Author URL of the reply, or false when the user's profile URL is unavailable.
  */
 function bbp_get_reply_author_url( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
@@ -1711,6 +1715,7 @@ function bbp_get_reply_author_url( $reply_id = 0 ) {
 		$author_url = bbp_get_user_profile_url( bbp_get_reply_author_id( $reply_id ) );
 	} else {
 		$author_url = get_post_meta( $reply_id, '_bbp_anonymous_website', true );
+		$author_url = bbp_parse_string( $author_url );
 
 		if ( empty( $author_url ) ) {
 			$author_url = '';
@@ -1722,7 +1727,7 @@ function bbp_get_reply_author_url( $reply_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2667)
 	 *
-	 * @param string $author_url Author URL of the reply.
+	 * @param string|false $author_url Author URL of the reply, or false when the user's profile URL is unavailable.
 	 * @param int $reply_id Reply id.
 	 */
 	return apply_filters( 'bbp_get_reply_author_url', $author_url, $reply_id );
@@ -1764,6 +1769,7 @@ function bbp_get_reply_author_email( $reply_id = 0 ) {
 
 		// Get email from post meta
 		$author_email = get_post_meta( $reply_id, '_bbp_anonymous_email', true );
+		$author_email = bbp_parse_string( $author_email );
 
 		// Sanity check for missing email address
 		if ( empty( $author_email ) ) {

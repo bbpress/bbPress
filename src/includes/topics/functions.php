@@ -2688,7 +2688,8 @@ function bbp_toggle_topic_handler( $action = '' ) {
 
 	// Handle errors
 	} else {
-		bbp_add_error( 'bbp_toggle_topic', $retval['message'] );
+		$message = bbp_get_string_arg( $retval, 'message' );
+		bbp_add_error( 'bbp_toggle_topic', $message );
 	}
 }
 

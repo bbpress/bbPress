@@ -437,9 +437,11 @@ function bbp_get_redirect_to() {
 	 *
 	 * @since 2.3.0 bbPress (r4655)
 	 *
-	 * @param string $retval The URL to redirect to, if set.
+	 * @param mixed $retval The URL to redirect to, if set.
 	 */
-	return apply_filters( 'bbp_get_redirect_to', $retval );
+	$retval = apply_filters( 'bbp_get_redirect_to', $retval );
+
+	return bbp_parse_string( $retval );
 }
 
 /**
@@ -675,6 +677,27 @@ function bbp_parse_id_list( $value ) {
 	}
 
 	return wp_parse_id_list( $value );
+}
+
+/**
+ * Convert a renderable value to a string.
+ *
+ * Filters, options, metadata, and query variables may contain values that
+ * cannot be used as text. Keep scalar and stringable values, or use an empty
+ * string when no text is available.
+ *
+ * @since 2.7.0 bbPress (r8687)
+ * @access private
+ *
+ * @param mixed $value Value to convert.
+ * @return string Renderable value, or an empty string.
+ */
+function bbp_parse_string( $value ) {
+	if ( is_scalar( $value ) || ( is_object( $value ) && method_exists( $value, '__toString' ) ) ) {
+		return (string) $value;
+	}
+
+	return '';
 }
 
 /**
@@ -1598,7 +1621,9 @@ function bbp_filter_anonymous_post_data( $args = array() ) {
 	 *
 	 * @param string $bbp_anonymous_name An anonymous author's name before saving a post.
 	 */
-	$r['bbp_anonymous_name'] = apply_filters( 'bbp_pre_anonymous_post_author_name', $r['bbp_anonymous_name'] );
+	$name                    = bbp_get_string_arg( $r, 'bbp_anonymous_name' );
+	$name                    = apply_filters( 'bbp_pre_anonymous_post_author_name', $name );
+	$r['bbp_anonymous_name'] = bbp_parse_string( $name );
 	if ( empty( $r['bbp_anonymous_name'] ) ) {
 		bbp_add_error( 'bbp_anonymous_name',  __( '<strong>Error</strong>: Invalid author name.', 'bbpress' ) );
 	}
@@ -1612,7 +1637,9 @@ function bbp_filter_anonymous_post_data( $args = array() ) {
 	 *
 	 * @param string $bbp_anonymous_email An anonymous author's email before saving a post.
 	 */
-	$r['bbp_anonymous_email'] = apply_filters( 'bbp_pre_anonymous_post_author_email', $r['bbp_anonymous_email'] );
+	$email                    = bbp_get_string_arg( $r, 'bbp_anonymous_email' );
+	$email                    = apply_filters( 'bbp_pre_anonymous_post_author_email', $email );
+	$r['bbp_anonymous_email'] = bbp_parse_string( $email );
 	if ( empty( $r['bbp_anonymous_email'] ) ) {
 		bbp_add_error( 'bbp_anonymous_email', __( '<strong>Error</strong>: Invalid email address.', 'bbpress' ) );
 	}
@@ -1626,7 +1653,9 @@ function bbp_filter_anonymous_post_data( $args = array() ) {
 	 *
 	 * @param string $bbp_anonymous_website An anonymous author's website before saving a post.
 	 */
-	$r['bbp_anonymous_website'] = apply_filters( 'bbp_pre_anonymous_post_author_website', $r['bbp_anonymous_website'] );
+	$website                    = bbp_get_string_arg( $r, 'bbp_anonymous_website' );
+	$website                    = apply_filters( 'bbp_pre_anonymous_post_author_website', $website );
+	$r['bbp_anonymous_website'] = bbp_parse_string( $website );
 
 	/**
 	 * Filters the filtered anonymous author data.
@@ -5109,7 +5138,7 @@ function bbp_request_feed_trap( $query_vars = array() ) {
 			$view_id = bbp_get_view_rewrite_id();
 
 			// Get the view
-			$view = $query_vars[ $view_id ];
+			$view = bbp_parse_string( $query_vars[ $view_id ] );
 
 			// We have a view to display a feed
 			if ( ! empty( $view ) ) {
