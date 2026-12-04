@@ -152,6 +152,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 				$this->fail( 'progress' );
 			}
 		} else {
+			/** @var array<string, mixed> $saved Validated checkpoint. */
 			$this->state = $saved;
 		}
 		if ( $this->async && $this->state ) {
@@ -228,8 +229,10 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			return false;
 		}
 
-		$totals = $state['_preview_state']['totals'];
-		$data   = $state['_preview_state']['data'];
+		/** @var array{totals: array<string, mixed>, data: array<string, mixed>} $preview Validated by the shared helper. */
+		$preview = $state['_preview_state'];
+		$totals  = $preview['totals'];
+		$data    = $preview['data'];
 		return isset( $totals['roles'], $data['mapping_error'] )
 			&& is_array( $totals['roles'] )
 			&& count( $totals['roles'] ) === count( array_filter( $totals['roles'], 'is_string' ) )

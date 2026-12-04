@@ -325,6 +325,7 @@ function bbp_admin_upgrade_user_mentions_batch( $dry_run = false ) {
 		$fields = array( 'posts', 'scanned', 'added', 'removed', 'baselines', 'batches' );
 		bbp_admin_repair_tool_restore_preview( $state, $batch, $fields );
 		do {
+			/** @var array{cursor: int, upper_id: int, processed: int} $state Validated checkpoint. */
 			$preview = bbp_preview_mention_backfill(
 				array(
 					'cursor'   => $state['cursor'],
@@ -352,8 +353,9 @@ function bbp_admin_upgrade_user_mentions_batch( $dry_run = false ) {
 		return $batch;
 	}
 
+	/** @var array{cursor: int, upper_id: int, processed: int} $state Validated checkpoint. */
 	$batch['processed'] = $state['processed'];
-	$posts = bbp_get_mention_backfill_posts(
+	$posts              = bbp_get_mention_backfill_posts(
 		array(
 			'cursor' => $state['cursor'],
 			'upper'  => $state['upper_id']
@@ -944,6 +946,7 @@ function bbp_admin_upgrade_user_meta_batch( $tool_id, $old_key, $new_key, $dry_r
 	bbp_admin_repair_tool_restore_preview( $state, $batch, $fields );
 	$planned = array();
 	do {
+		/** @var array{cursor: int, upper_id: int, offset: int, row_hash: string, phase: string, token: string} $state Validated checkpoint. */
 		$work = 0;
 		if ( 'prepare' === $state['phase'] ) {
 			list( $success, $cleanup_work, $complete ) = bbp_admin_repair_tool_cleanup_scratch( $tool_id, $size );
@@ -1438,6 +1441,7 @@ function bbp_admin_upgrade_remove_user_meta_batch( $type = 'favorites', $dry_run
 		$size = bbp_admin_repair_tool_batch_size( $tool_id );
 		bbp_admin_repair_tool_restore_preview( $state, $batch, $fields );
 		do {
+			/** @var array{cursor: int, upper_id: int, key: string} $state Validated checkpoint. */
 			$rows = $db->get_results( $db->prepare( "SELECT umeta_id, user_id FROM {$db->usermeta} WHERE meta_key = %s AND umeta_id > %d AND umeta_id <= %d ORDER BY umeta_id LIMIT %d", $key, $state['cursor'], $state['upper_id'], $size + 1 ) );
 			if ( ! is_array( $rows ) || ! empty( $db->last_error ) ) {
 				bbp_admin_repair_tool_batch_fail( $batch, 'metadata-read' );

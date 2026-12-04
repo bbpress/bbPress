@@ -448,7 +448,9 @@ function bbp_admin_repair_topic_voice_count_is_valid_checkpoint( $state, $contex
 		return false;
 	}
 	if ( isset( $state['_preview_state'] ) ) {
-		$data = $state['_preview_state']['data'];
+		/** @var array{data: array<string, mixed>} $preview Validated by the shared helper. */
+		$preview = $state['_preview_state'];
+		$data    = $preview['data'];
 		if ( array_diff_key( $data, array( 'metadata' => true ) )
 			|| ( isset( $data['metadata'] ) && ! is_array( $data['metadata'] ) ) ) {
 			return false;
@@ -515,6 +517,7 @@ function bbp_admin_repair_topic_voice_count_batch( $dry_run = false ) {
 	$topics        = array();
 	$metadata      = isset( $preview_state['metadata'] ) ? $preview_state['metadata'] : null;
 	do {
+		/** @var array{phase: string, cursor: int, upper_id: int, topic_upper: int, token: string} $state Validated checkpoint. */
 		$work   = 0;
 		$source = bbp_admin_repair_get_engagements_query( $context[2], $context[3] );
 		if ( null === $source ) {
@@ -1908,6 +1911,7 @@ function bbp_admin_repair_user_meta_batch( $type = 'favorites', $dry_run = false
 	$planned        = array();
 	$scratch_chunks = 0;
 	do {
+		/** @var array{cursor: int, upper_id: int, offset: int, row_hash: string, ready: bool, scratch_retry: bool, available: bool, phase: string, token: string} $state Validated checkpoint. */
 		if ( 'prepare' === $state['phase'] || 'cleanup' === $state['phase'] ) {
 			list( $success, $work, $complete ) = bbp_admin_repair_tool_cleanup_scratch( $tool_id, $size );
 			if ( ! $success ) {
@@ -1930,6 +1934,7 @@ function bbp_admin_repair_user_meta_batch( $type = 'favorites', $dry_run = false
 		}
 		$work = 0;
 		while ( $work < $size && $state['cursor'] <= $state['upper_id'] ) {
+			/** @var array{cursor: int, upper_id: int, offset: int, row_hash: string, ready: bool, scratch_retry: bool, available: bool, phase: string, token: string} $state Validated checkpoint. */
 			$row = bbp_admin_repair_user_meta_row( $key, $state['cursor'], $state['upper_id'], $batch );
 			if ( false === $row ) {
 				return $batch;
@@ -2490,8 +2495,9 @@ function bbp_admin_repair_user_roles_batch( $dry_run = false ) {
 	$size          = bbp_admin_repair_tool_batch_size( $tool_id );
 	bbp_admin_repair_tool_restore_preview( $state, $batch, $fields );
 	$planned = array();
-	$keys          = array_keys( $roles );
+	$keys    = array_keys( $roles );
 	do {
+		/** @var array{cursor: int, upper_id: int, phase: int, mode: string, token: string} $state Validated checkpoint. */
 		$work    = 0;
 		if ( 'prepare' === $state['mode'] ) {
 			list( $success, $cleanup_work, $complete ) = bbp_admin_repair_tool_cleanup_scratch( $tool_id, $size );
@@ -2880,6 +2886,7 @@ function bbp_admin_repair_sticky_batch( $dry_run = false ) {
 		}
 		$work = 0;
 		while ( $work < $size ) {
+			/** @var array{cursor: int, upper_id: int, current: int, length: int, offset: int, changed: int, source_hash: string, ready: bool, scratch_retry: bool, phase: string, token: string, context: array<string, mixed>} $state */
 			$id = $state['current'];
 			if ( ! $id ) {
 				$id = (int) $db->get_var( $db->prepare( "SELECT ID FROM {$db->posts} WHERE post_type = %s AND ID > %d AND ID <= %d ORDER BY ID LIMIT 1", $context['forum'], $state['cursor'], $state['upper_id'] ) );
@@ -3500,6 +3507,7 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 	do {
 		$work = 0;
 		while ( $work < $size && $state['phase'] < 4 ) {
+			/** @var array{cursor: int, upper_id: int, phase: int, sources: array{private: string, hidden: string}, changed: bool} $state Validated checkpoint. */
 			$index  = $state['phase'] % 2;
 			$type   = $types[ $index ];
 			$option = '_bbp_' . $type . '_forums';
@@ -4061,6 +4069,7 @@ function bbp_admin_repair_reply_menu_order_is_valid_checkpoint( $state ) {
 		return false;
 	}
 
+	/** @var array{data: array{ranks: array<int, mixed>}} $preview Validated by the shared helper. */
 	$preview = $state['_preview_state'];
 	foreach ( $preview['data']['ranks'] as $topic_id => $rank ) {
 		if ( ! is_int( $topic_id ) || $topic_id < 1 || ! is_array( $rank )
@@ -4120,6 +4129,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 	$size          = bbp_admin_repair_tool_batch_size( $tool_id );
 	$preview_state = bbp_admin_repair_tool_restore_preview( $state, $batch, array( 'relationships', 'positions', 'batches' ) );
 	$ranks         = isset( $preview_state['ranks'] ) ? $preview_state['ranks'] : array();
+	/** @var array<int, array<string, mixed>> $ranks Validated preview ranks. */
 	do {
 		$preview     = null;
 		$window_rows = array();
