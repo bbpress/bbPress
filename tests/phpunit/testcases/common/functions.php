@@ -3226,6 +3226,8 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		$this->assertSame( array( 3, 7 ), bbp_parse_id_list( '3, 7' ) );
 		$this->assertSame( array( 3 ), bbp_parse_id_list( 3 ) );
 		$this->assertSame( array( 0 => 3, 2 => 7 ), bbp_parse_id_list( array( '3', new stdClass(), '7' ) ) );
+		$this->assertSame( array( 1 => 7 ), bbp_parse_id_list( array( -3, 7 ) ) );
+		$this->assertSame( array( 1 => 7 ), bbp_parse_id_list( '-3, 7' ) );
 		$this->assertSame( array(), bbp_parse_id_list( new stdClass() ) );
 		$this->assertSame( array(), bbp_parse_id_list( null ) );
 	}

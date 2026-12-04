@@ -659,7 +659,8 @@ function bbp_get_string_array_values( $arr = array() ) {
  *
  * WordPress accepts lists and strings, but an untyped source can also contain
  * objects or other values that its list parser cannot handle. Keep scalar
- * members of an array and pass the supported input to WordPress.
+ * values that are not negative before WordPress converts IDs to absolute
+ * integers.
  *
  * @since 2.7.0 bbPress (r8639)
  * @access private
@@ -669,14 +670,22 @@ function bbp_get_string_array_values( $arr = array() ) {
  */
 function bbp_parse_id_list( $value ) {
 	if ( is_array( $value ) ) {
-		$value = array_filter( $value, 'is_scalar' );
+		$values = $value;
 	} elseif ( is_scalar( $value ) ) {
-		$value = (string) $value;
+		$values = wp_parse_list( (string) $value );
 	} else {
 		return array();
 	}
 
-	return wp_parse_id_list( $value );
+	// Do not turn negative IDs into existing positive IDs.
+	$ids = array();
+	foreach ( $values as $key => $id ) {
+		if ( is_scalar( $id ) && ( bbp_parse_int( $id ) >= 0 ) ) {
+			$ids[ $key ] = $id;
+		}
+	}
+
+	return wp_parse_id_list( $ids );
 }
 
 /**
