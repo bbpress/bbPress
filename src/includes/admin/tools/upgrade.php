@@ -87,6 +87,7 @@ function bbp_admin_upgrade_user_mentions_process( $dry_run = false, $automatic =
 	$baselines_count = bbp_admin_repair_tool_batch_count( $batch, 'baselines' );
 	$posts_count     = bbp_admin_repair_tool_batch_count( $batch, 'posts' );
 	$removed_count   = bbp_admin_repair_tool_batch_count( $batch, 'removed' );
+	/** @var array{code:int, error:string, complete:bool, restarted:bool, batches:int, processed:int, posts:int, scanned:int, added:int, removed:int, baselines:int, message:WP_Error|false} $batch */
 	if ( $batch['code'] ) {
 		$message = $batch['message'] ? $batch['message'] : new WP_Error( 'bbp_mention_backfill_checkpoint', __( 'Could not save mention backfill progress. Run the tool again to resume.', 'bbpress' ) );
 		return array(
@@ -783,6 +784,7 @@ function bbp_admin_upgrade_group_forum_relationships_results( $batch, $dry_run =
 	$statuses     = bbp_admin_repair_tool_batch_count( $batch, 'statuses' );
 	$root_updates = bbp_admin_repair_tool_batch_count( $batch, 'root' );
 	$renames      = bbp_admin_repair_tool_batch_count( $batch, 'rename' );
+	/** @var array{code:int, error:string, complete:bool, groups:int, forums:int, statuses:int, root:int, rename:int, roles:array<array-key, string>, mapping_error:bool, restarted:bool, no_data:bool, phase:string, work:int, batches:int} $batch */
 	$legacy_roles = $batch['roles'];
 	$statement    = $dry_run
 		/* translators: %s: Status of the dry-run process */
@@ -1106,6 +1108,7 @@ function bbp_admin_upgrade_user_meta_process( $type, $dry_run = false ) {
 	$batch        = bbp_admin_upgrade_user_meta_batch( $tool_id, $old_key, $new_key, $dry_run );
 	$total        = bbp_admin_repair_tool_batch_count( $batch, 'added' );
 	$failed_total = bbp_admin_repair_tool_batch_count( $batch, 'failed' );
+	/** @var array{code:int, error:string, complete:bool, restarted:bool, batches:int, found:bool} $batch */
 
 	switch ( $type ) {
 		case 'favorites':
@@ -1487,6 +1490,7 @@ function bbp_admin_upgrade_remove_user_meta_batch( $type = 'favorites', $dry_run
  */
 function bbp_admin_upgrade_remove_user_meta_process( $type = 'favorites', $dry_run = false ) {
 	$batch = bbp_admin_upgrade_remove_user_meta_batch( $type, $dry_run );
+	/** @var array{code:int, error:string, complete:bool, restarted:bool, batches:int, removed:int, initial:bool, message:string} $batch */
 	if ( ! empty( $batch['code'] ) ) {
 		if ( ! empty( $batch['message'] ) ) {
 			$result = $batch['message'];
@@ -1505,6 +1509,7 @@ function bbp_admin_upgrade_remove_user_meta_process( $type = 'favorites', $dry_r
 	}
 
 	$total = bbp_admin_repair_tool_batch_count( $batch, 'removed' );
+	/** @var array{complete:bool, restarted:bool, batches:int, initial:bool} $batch */
 	switch ( $type ) {
 		case 'topic-subscriptions':
 			if ( $dry_run ) {

@@ -2132,6 +2132,7 @@ function bbp_admin_repair_user_meta_process( $type = 'favorites', $dry_run = fal
 	$batch     = bbp_admin_repair_user_meta_batch( $type, $dry_run );
 
 	$repaired_count = bbp_admin_repair_tool_batch_count( $batch, 'repaired' );
+	/** @var array{code:int, complete:bool, restarted:bool, batches:int, initial:bool, empty:bool} $batch */
 	$statement = bbp_admin_repair_tool_restart_statement( $statement, $batch['restarted'], $dry_run );
 	if ( $batch['code'] ) {
 		return bbp_admin_repair_tool_batch_result( $batch, $statement );
@@ -2410,7 +2411,7 @@ function bbp_admin_repair_user_role_plan_is_valid( $roles ) {
  * @access private
  *
  * @param mixed $state   Saved checkpoint.
- * @param array<string, mixed> $context Current role map and site context.
+ * @param array{roles:array<array-key, mixed>, ...} $context Current role map and site context.
  * @return bool Whether the mapping checkpoint can be resumed.
  */
 function bbp_admin_repair_user_roles_is_valid_checkpoint( $state, $context ) {
@@ -3448,6 +3449,7 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 	if ( ! bbp_admin_repair_tool_batch_start( $tool_id, $state, $batch, 'bbp_admin_repair_forum_visibility_is_valid_checkpoint', $context, $dry_run ) ) {
 		return $batch;
 	}
+	/** @var array{cursor:int, upper_id:int, phase:int, sources:array{private:string, hidden:string}, changed:bool, ...}|false $state */
 	$stored = array();
 	foreach ( $types as $index => $type ) {
 		$option = '_bbp_' . $type . '_forums';
@@ -3501,6 +3503,8 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 	}
 	$size          = bbp_admin_repair_tool_batch_size( $tool_id );
 	$preview_state = bbp_admin_repair_tool_restore_preview( $state, $batch, $fields );
+	/** @var array{evaluated?:list<string>, ...} $preview_state */
+	/** @var array{evaluated:list<string>, ...} $batch */
 	if ( isset( $preview_state['evaluated'] ) ) {
 		$batch['evaluated'] = bbp_get_unique_array_values( array_merge( $batch['evaluated'], $preview_state['evaluated'] ) );
 	}
