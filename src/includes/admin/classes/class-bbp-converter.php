@@ -313,6 +313,17 @@ class BBP_Converter {
 	 * @return void
 	 */
 	private function maybe_set_memory() {
+		$memory_limit = ini_get( 'memory_limit' );
+
+		// Increase low limits without reducing higher or unlimited limits.
+		if ( false === $memory_limit ) {
+			$memory_limit = '256M';
+		} else {
+			$current_bytes = wp_convert_hr_to_bytes( $memory_limit );
+			if ( ( -1 !== $current_bytes ) && ( $current_bytes < ( 256 * MB_IN_BYTES ) ) ) {
+				$memory_limit = '256M';
+			}
+		}
 
 		// Filter args
 
@@ -327,7 +338,7 @@ class BBP_Converter {
 			'bbp_converter_php_ini_overrides',
 			array(
 				'implicit_flush'     => '1',
-				'memory_limit'       => '256M',
+				'memory_limit'       => $memory_limit,
 				'max_execution_time' => HOUR_IN_SECONDS * 6
 			)
 		);

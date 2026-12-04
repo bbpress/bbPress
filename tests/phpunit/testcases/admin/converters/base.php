@@ -212,6 +212,36 @@ class BBP_Tests_Admin_Converters_Base_Source_Database {
 class BBP_Tests_Admin_Converters_Base extends BBP_UnitTestCase {
 	protected static $anonymous_sync_table;
 
+	/**
+	 * @covers BBP_Converter::maybe_set_memory
+	 */
+	public function test_converter_does_not_lower_existing_memory_limit() {
+		$original_limit = ini_get( 'memory_limit' );
+		$original_abort = ignore_user_abort();
+		$memory_only    = static function( $overrides ) {
+			return array( 'memory_limit' => $overrides['memory_limit'] );
+		};
+		$set_memory     = new ReflectionMethod( 'BBP_Converter', 'maybe_set_memory' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$set_memory->setAccessible( true );
+		}
+
+		add_filter( 'bbp_converter_php_ini_overrides', $memory_only );
+		try {
+			ini_set( 'memory_limit', '512M' );
+			$set_memory->invoke( new BBP_Converter() );
+			$this->assertSame( '512M', ini_get( 'memory_limit' ) );
+
+			ini_set( 'memory_limit', '-1' );
+			$set_memory->invoke( new BBP_Converter() );
+			$this->assertSame( '-1', ini_get( 'memory_limit' ) );
+		} finally {
+			remove_filter( 'bbp_converter_php_ini_overrides', $memory_only );
+			ini_set( 'memory_limit', $original_limit );
+			ignore_user_abort( $original_abort );
+		}
+	}
+
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
 
