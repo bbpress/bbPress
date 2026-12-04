@@ -395,6 +395,7 @@ function bbp_forum_metabox( $post ) {
 	// Post ID
 	$post_parent = bbp_get_global_post_field( 'post_parent', 'raw'  );
 	$menu_order  = bbp_get_global_post_field( 'menu_order',  'edit' );
+	$menu_order  = bbp_parse_string( $menu_order );
 
 	/** Type ******************************************************************/
 

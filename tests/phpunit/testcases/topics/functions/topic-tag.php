@@ -106,6 +106,19 @@ class BBP_Tests_Topics_Functions_Topic_Tag extends BBP_UnitTestCase {
 			$this->assertSame( get_term_link( $updated, $taxonomy ), $redirect );
 
 			$_POST = array(
+				'tag-id'          => $update['term_id'],
+				'tag-name'        => 'Do not update',
+				'tag-slug'        => array( 'invalid' ),
+				'tag-description' => array( 'invalid' ),
+			);
+			$_REQUEST = array( '_wpnonce' => wp_create_nonce( 'update-tag_' . $update['term_id'] ) );
+			$this->assertNull( bbp_edit_topic_tag_handler( 'bbp-update-topic-tag' ) );
+			$this->assertContains( 'bbp_manage_topic_tag_update_slug', bbpress()->errors->get_error_codes() );
+			$this->assertContains( 'bbp_manage_topic_tag_update_description', bbpress()->errors->get_error_codes() );
+			$this->assertSame( 'Renamed', get_term( $update['term_id'], $taxonomy )->name );
+			bbpress()->errors = new WP_Error();
+
+			$_POST = array(
 				'tag-id'            => $update['term_id'],
 				'tag-existing-name' => 'Renamed',
 			);

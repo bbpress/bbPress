@@ -1829,6 +1829,30 @@ class BBP_Tests_Topics_Functions_Topic extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_display_topics_feed_rss2
+	 * @ticket 3794
+	 */
+	public function test_topics_feed_ignores_malformed_last_active_time() {
+		require_once dirname( __DIR__, 3 ) . '/includes/feed-rss2-test.php';
+
+		$xml   = bbp_test_run_feed_rss2( 'topics', false, true );
+		$feed  = new DOMDocument();
+		$valid = $feed->loadXML( $xml );
+		$this->assertTrue( $valid, $xml );
+
+		$items = $feed->getElementsByTagName( 'item' );
+		foreach ( $items as $item ) {
+			$title = $item->getElementsByTagName( 'title' )->item( 0 )->textContent;
+			if ( 'Feed Test Topic' === $title ) {
+				$this->assertSame( '', $item->getElementsByTagName( 'pubDate' )->item( 0 )->textContent );
+				return;
+			}
+		}
+
+		$this->fail( 'Feed Test Topic was not found.' );
+	}
+
+	/**
 	 * @covers ::bbp_check_topic_edit
 	 */
 	public function test_bbp_check_topic_edit() {

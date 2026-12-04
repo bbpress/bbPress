@@ -90,6 +90,30 @@ class BBP_Tests_Admin_Topic_Replies_List_Table extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_Topic_Replies_List_Table::column_cb
+	 * @covers BBP_Topic_Replies_List_Table::display
+	 * @ticket 3794
+	 */
+	public function test_list_table_uses_safe_singular_names() {
+		$invalid = static function( $args ) {
+			$args['singular'] = array( 'invalid' );
+			return $args;
+		};
+		add_filter( 'bbp_after_topic_replies_list_table_parse_args', $invalid );
+		try {
+			$list_table = new BBP_Topic_Replies_List_Table();
+			$this->assertStringContainsString( 'name="reply[]"', $list_table->column_cb( $this->reply ) );
+			$list_table->prepare_items( $this->topic_id );
+			ob_start();
+			$list_table->display();
+			$output = ob_get_clean();
+			$this->assertStringContainsString( "data-wp-lists='list:reply'", $output );
+		} finally {
+			remove_filter( 'bbp_after_topic_replies_list_table_parse_args', $invalid );
+		}
+	}
+
+	/**
 	 * @ticket BBP3794
 	 * @covers BBP_Topic_Replies_List_Table::single_row
 	 */

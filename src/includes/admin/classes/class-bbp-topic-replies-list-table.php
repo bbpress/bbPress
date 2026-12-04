@@ -117,10 +117,12 @@ class BBP_Topic_Replies_List_Table extends WP_List_Table {
 		if ( ! ( $item instanceof WP_Post ) ) {
 			return '';
 		}
+		$singular = bbp_get_string_arg( $this->_args, 'singular', 'reply' );
+		$singular = ( '' === $singular ) ? 'reply' : $singular;
 
 		return sprintf(
 			'<input type="checkbox" name="%1$s[]" value="%2$s" />',
-			$this->_args['singular'],
+			esc_attr( $singular ),
 			$item->ID
 		);
 	}
@@ -311,6 +313,8 @@ class BBP_Topic_Replies_List_Table extends WP_List_Table {
 	 * @return void
 	 */
 	public function display() {
+		$singular = bbp_get_string_arg( $this->_args, 'singular', 'reply' );
+		$singular = ( '' === $singular ) ? 'reply' : $singular;
 
 		// Top
 		$this->display_tablenav( 'top' ); ?>
@@ -322,7 +326,7 @@ class BBP_Topic_Replies_List_Table extends WP_List_Table {
 				</tr>
 			</thead>
 
-			<tbody data-wp-lists='list:<?php echo $this->_args['singular']; ?>'>
+			<tbody data-wp-lists='list:<?php echo esc_attr( $singular ); ?>'>
 				<?php $this->display_rows_or_placeholder(); ?>
 			</tbody>
 

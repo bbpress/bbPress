@@ -2177,14 +2177,36 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 				bbp_add_error( 'bbp_manage_topic_tag_update_name', __( '<strong>Error</strong>: You need to enter a tag name.', 'bbpress' ) );
 			}
 
-			if ( bbp_has_errors() || $tag_error || ! $valid_nonce || ! $can_edit_tag || ! $valid_name ) {
+			$valid_slug = empty( $_POST['tag-slug'] ) || is_scalar( $_POST['tag-slug'] );
+			if ( ! $valid_slug ) {
+				bbp_add_error( 'bbp_manage_topic_tag_update_slug', __( '<strong>Error</strong>: The tag slug is invalid.', 'bbpress' ) );
+			}
+
+			$valid_description = empty( $_POST['tag-description'] ) || is_scalar( $_POST['tag-description'] );
+			if ( ! $valid_description ) {
+				bbp_add_error( 'bbp_manage_topic_tag_update_description', __( '<strong>Error</strong>: The tag description is invalid.', 'bbpress' ) );
+			}
+
+			$valid_update = ! $tag_error
+				&& $valid_nonce
+				&& $can_edit_tag
+				&& $valid_name
+				&& $valid_slug
+				&& $valid_description;
+			if ( bbp_has_errors() || ! $valid_update ) {
 				return;
 			}
 
 			// Attempt to update the tag
 			$name        = (string) $_POST['tag-name'];
-			$slug        = ! empty( $_POST['tag-slug']        ) ? $_POST['tag-slug'] : '';
-			$description = ! empty( $_POST['tag-description'] ) ? $_POST['tag-description'] : '';
+			$slug        = '';
+			$description = '';
+			if ( ! empty( $_POST['tag-slug'] ) ) {
+				$slug = bbp_parse_string( $_POST['tag-slug'] );
+			}
+			if ( ! empty( $_POST['tag-description'] ) ) {
+				$description = bbp_parse_string( $_POST['tag-description'] );
+			}
 			$tag         = wp_update_term(
 				$tag_id,
 				bbp_get_topic_tag_tax_id(),
@@ -4969,13 +4991,15 @@ function bbp_display_topics_feed_rss2( $topics_query = array() ) {
 
 			<?php while ( bbp_topics() ) :
 
-				bbp_the_topic(); ?>
+				bbp_the_topic();
+				$last_active = get_post_meta( bbp_get_topic_id(), '_bbp_last_active_time', true );
+				$last_active = bbp_parse_string( $last_active ); ?>
 
 				<item>
 					<guid><?php bbp_topic_permalink(); ?></guid>
 					<title><?php echo apply_filters( 'the_title_rss', bbp_get_topic_title() ); ?></title>
 					<link><?php bbp_topic_permalink(); ?></link>
-					<pubDate><?php echo mysql2date( 'D, d M Y H:i:s +0000', get_post_meta( bbp_get_topic_id(), '_bbp_last_active_time', true ), false ); ?></pubDate>
+					<pubDate><?php echo mysql2date( 'D, d M Y H:i:s +0000', $last_active, false ); ?></pubDate>
 					<dc:creator><?php the_author(); ?></dc:creator>
 
 					<?php if ( ! bbp_get_password_required_id( bbp_get_topic_id() ) ) : ?>

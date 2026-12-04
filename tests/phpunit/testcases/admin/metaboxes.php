@@ -291,6 +291,24 @@ class BBP_Tests_Admin_Metaboxes extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_forum_metabox
+	 * @ticket 3794
+	 */
+	public function test_forum_metabox_ignores_malformed_order() {
+		$forum_id = $this->factory->forum->create();
+		$invalid  = static function( $value, $post, $field ) {
+			return ( 'menu_order' === $field ) ? array( 'invalid' ) : $value;
+		};
+		add_filter( 'bbp_get_global_post_field', $invalid, 10, 3 );
+		try {
+			$output = $this->capture_metabox( 'bbp_forum_metabox', get_post( $forum_id ) );
+			$this->assertStringContainsString( 'id="menu_order" value=""', $output );
+		} finally {
+			remove_filter( 'bbp_get_global_post_field', $invalid, 10 );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_topic_metabox
 	 */
 	public function test_topic_metabox_outputs_type_status_forum_and_nonce() {

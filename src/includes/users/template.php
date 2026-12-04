@@ -2654,9 +2654,17 @@ function bbp_edit_user_blog_role() {
 	<select name="role" id="role">
 		<option value=""><?php esc_html_e( '&mdash; No role for this site &mdash;', 'bbpress' ); ?></option>
 
-		<?php foreach ( $blog_roles as $role => $details ) : ?>
+		<?php foreach ( $blog_roles as $role => $details ) :
+			if ( ! is_array( $details ) ) {
+				continue;
+			}
+			$role_name = bbp_get_string_arg( $details, 'name' );
+			if ( '' === $role_name ) {
+				continue;
+			}
+			?>
 
-			<option <?php selected( $user_role, $role ); ?> value="<?php echo esc_attr( $role ); ?>"><?php echo bbp_translate_user_role( $details['name'] ); ?></option>
+			<option <?php selected( $user_role, $role ); ?> value="<?php echo esc_attr( $role ); ?>"><?php echo bbp_translate_user_role( $role_name ); ?></option>
 
 		<?php endforeach; ?>
 

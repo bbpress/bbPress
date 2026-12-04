@@ -224,6 +224,9 @@ $private_reply_id = wp_insert_post( array(
 
 update_post_meta( $topic_id, '_bbp_forum_id', $forum_id );
 update_post_meta( $topic_id, '_bbp_last_active_time', current_time( 'mysql', true ) );
+if ( isset( $argv[4] ) && ( 'malformed-time' === $argv[4] ) ) {
+	update_post_meta( $topic_id, '_bbp_last_active_time', array( 'invalid' ) );
+}
 update_post_meta( $reply_id, '_bbp_forum_id', $forum_id );
 update_post_meta( $reply_id, '_bbp_topic_id', $topic_id );
 update_post_meta( $protected_topic_id, '_bbp_forum_id', $forum_id );

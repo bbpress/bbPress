@@ -1050,6 +1050,23 @@ class BBP_Tests_Core_Update extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_version_updater
+	 * @ticket 3794
+	 */
+	public function test_malformed_mention_backfill_state_still_schedules_upgrade() {
+		update_option( '_bbp_db_version', 264 );
+		update_option( '_bbp_mention_backfill', 'invalid' );
+		delete_option( '_bbp_db_pending_upgrades' );
+		add_filter( 'bbp_is_large_install', '__return_true' );
+		try {
+			bbp_version_updater();
+			$this->assertContains( 'bbp-user-mentions', bbp_get_pending_upgrades() );
+		} finally {
+			remove_filter( 'bbp_is_large_install', '__return_true' );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_version_updater
 	 * @ticket BBP3503
 	 */
 	public function test_reply_position_upgrade_repairs_old_hidden_positions_on_small_sites() {
