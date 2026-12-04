@@ -114,6 +114,29 @@ class BBP_Tests_Admin_Freshness_Batches extends BBP_UnitTestCase {
 		}
 	}
 
+	public function test_topic_reply_scan_resumes_with_null_activity_time() {
+		$forum = $this->factory->forum->create();
+		$topic = $this->factory->topic->create( array( 'post_parent' => $forum ) );
+		$state = $this->advance_to_topic( $topic, 0 );
+
+		$this->assertSame( 'replies', $state['topic_node']['phase'] );
+		$state['topic_node']['values']['_bbp_last_active_time'] = null;
+		update_option( $this->option(), $state );
+
+		$restarted = false;
+		for ( $i = 0; $i < 1000; ++$i ) {
+			$result    = bbp_admin_repair_freshness_batch();
+			$restarted = $restarted || $result['restarted'];
+			$this->assertSame( 0, $result['code'] );
+			if ( $result['complete'] ) {
+				break;
+			}
+		}
+
+		$this->assertTrue( $result['complete'] );
+		$this->assertFalse( $restarted );
+	}
+
 	/** @dataProvider sizes */
 	public function test_previews_match_bounded_writes_and_completed_reruns_preserve_rows( $size ) {
 		$db = bbp_db();

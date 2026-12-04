@@ -40,7 +40,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 *
 	 * @since 2.7.0 bbPress (r8331)
 	 *
-	 * @var array<int, string>
+	 * @var array<int, string|null>
 	 */
 	private $topic_times = array();
 
@@ -348,8 +348,10 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 */
 	protected function prepare_node( $node, $post ) {
 		$node            = parent::prepare_node( $node, $post );
-		$node['kind']    = $this->context['topic'] === $post->post_type ? 'topics' : 'forums';
-		$node['observed'] = $this->metadata_snapshot( $node['id'] );
+		/** @var array{id:int, counted:bool, values:array<string, int|string|null>} $node */
+		$observed         = $this->metadata_snapshot( $node['id'] );
+		$node['kind']     = $this->context['topic'] === $post->post_type ? 'topics' : 'forums';
+		$node['observed'] = $observed;
 		if ( 'topics' === $node['kind'] ) {
 			$node['reply_cursor'] = 0;
 		}
@@ -484,6 +486,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 			$this->fail( 'metadata-read' );
 			return array_fill_keys( $this->meta_keys, '' );
 		}
+		/** @var array<int, string|null> $row */
 		$values = array();
 		foreach ( $this->meta_keys as $index => $key ) {
 			$values[ $key ] = null === $row[ $index ] ? '' : (string) $row[ $index ];
@@ -538,6 +541,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @return bool Whether the concurrent values were accepted.
 	 */
 	private function accept_concurrent_metadata( &$node, $current, $prefer_current = false, $expected = array() ) {
+		/** @var array{phase:string, counted:bool, key:int, observed:array<string, string>, values:array<string, int|string|null>, kind:string} $node */
 		$accepted     = $node;
 		$already_done = 'done' === $node['phase'];
 		if ( ! $accepted['counted'] ) {
@@ -612,10 +616,10 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @return bool Whether the node remains safe to write.
 	 */
 	protected function before_write( &$node ) {
-		/** @var array{id:int, observed:array<string, string>, values:array<string, int|string|null>} $node */
 		if ( ! parent::before_write( $node ) ) {
 			return false;
 		}
+		/** @var array{id:int, observed:array<string, string>, values:array<string, int|string|null>} $node */
 		$current = $this->metadata_snapshot( $node['id'] );
 		if ( $this->error || $current === $node['observed'] ) {
 			return ! $this->error;
@@ -648,6 +652,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @return int Work units consumed.
 	 */
 	private function scan_topic_replies( $node, $limit ) {
+		/** @var array{id:int, reply_cursor:int, values:array<string, int|string|null>} $node */
 		$rows = $this->db->get_results(
 			$this->db->prepare(
 				"SELECT ID, post_date FROM {$this->db->posts}
@@ -666,19 +671,22 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 			return 1;
 		}
 
-		$complete = count( $rows ) <= $limit;
-		$rows     = array_slice( $rows, 0, $limit );
+		$complete    = count( $rows ) <= $limit;
+		$rows        = array_slice( $rows, 0, $limit );
+		$active_time = (string) $node['values']['_bbp_last_active_time'];
 		foreach ( $rows as $reply ) {
 			$first_reply           = empty( $node['values']['_bbp_last_reply_id'] );
 			$node['reply_cursor'] = (int) $reply->ID;
-			if ( $first_reply || strcmp( $reply->post_date, $node['values']['_bbp_last_active_time'] ) >= 0 ) {
+			if ( $first_reply || strcmp( $reply->post_date, $active_time ) >= 0 ) {
 				$node['values']['_bbp_last_reply_id']    = (int) $reply->ID;
 				$node['values']['_bbp_last_active_id']   = (int) $reply->ID;
 				$node['values']['_bbp_last_active_time'] = $reply->post_date;
+
+				$active_time = $reply->post_date;
 			}
 		}
 		$node['direct']     = $node['values'];
-		$node['topic_time'] = $node['values']['_bbp_last_active_time'];
+		$node['topic_time'] = $active_time;
 
 		if ( ! $this->before_write( $node ) ) {
 			return max( 1, count( $rows ) );
@@ -968,6 +976,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @return void
 	 */
 	protected function completed_node( &$node, $count = true ) {
+		/** @var array{id:int, kind:'topics'|'forums', key:int, phase:string, values:array{_bbp_last_active_time:string|null, ...}} $node */
 		if ( 'topics' === $node['kind'] ) {
 			if ( $this->dry_run ) {
 				$this->topic_times[ $node['id'] ] = $node['values']['_bbp_last_active_time'];
@@ -1006,6 +1015,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @param array<string, mixed> $node Completed traversal node.
 	 */
 	protected function leaving_node( $node ) {
+		/** @var array{kind:'topics'|'forums'} $node */
 		if ( isset( $this->totals[ $node['kind'] ] ) ) {
 			++$this->totals[ $node['kind'] ];
 		}
