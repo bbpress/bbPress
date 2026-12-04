@@ -1484,7 +1484,7 @@ function bbp_topic_status( $topic_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2667)
  *
- * @param int $topic_id Optional. Topic id.
+ * @param mixed $topic_id Optional. Topic ID, validated before use.
  * @return string Status of topic.
  */
 function bbp_get_topic_status( $topic_id = 0 ) {
@@ -2845,7 +2845,7 @@ function bbp_topic_reply_count( $topic_id = 0, $integer = false ) {
  *
  * @since 2.0.0 bbPress (r2485)
  *
- * @param int     $topic_id Optional. Topic id.
+ * @param mixed   $topic_id Optional. Topic ID, validated before use.
  * @param boolean $integer Optional. Whether or not to format the result.
  * @return ($integer is true ? int : int|string) Topic reply count, formatted by default.
  */

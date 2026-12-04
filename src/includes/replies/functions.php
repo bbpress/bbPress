@@ -1081,13 +1081,13 @@ function bbp_edit_reply_handler( $action = '' ) {
 /**
  * Handle all the extra meta stuff from posting a new reply or editing a reply.
  *
- * @param int   $reply_id       Reply ID.
- * @param int   $topic_id       Topic ID.
- * @param int   $forum_id       Forum ID.
+ * @param mixed                $reply_id       Reply ID, validated by the function.
+ * @param mixed                $topic_id       Topic ID, validated by the function.
+ * @param mixed                $forum_id       Forum ID, validated by the function.
  * @param array<string, mixed> $anonymous_data Sanitized anonymous poster data, if applicable.
- * @param int   $author_id      Reply author ID.
- * @param bool  $is_edit        Whether this is an edit. Defaults to false.
- * @param int   $reply_to       Parent reply ID.
+ * @param mixed                $author_id      Reply author ID.
+ * @param bool                 $is_edit        Whether this is an edit. Defaults to false.
+ * @param mixed                $reply_to       Parent reply ID, validated by the function.
  *
  * @return void
  */

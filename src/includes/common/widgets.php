@@ -117,9 +117,9 @@ class BBP_Login_Widget extends WP_Widget {
 		 *
 		 * @since 2.0.0 bbPress (r3440)
 		 *
-		 * @param string $register The registration URL in the login widget.
+		 * @param mixed                $register The registration URL in the login widget.
 		 * @param array<string, mixed> $instance Widget instance settings.
-		 * @param string $id_base Widget base ID.
+		 * @param string               $id_base Widget base ID.
 		 */
 		$settings['register'] = apply_filters( 'bbp_login_widget_register', $settings['register'], $instance, $this->id_base );
 
@@ -128,9 +128,9 @@ class BBP_Login_Widget extends WP_Widget {
 		 *
 		 * @since 2.0.0 bbPress (r3440)
 		 *
-		 * @param string $lostpass The lost password URL in the login widget.
+		 * @param mixed                $lostpass The lost password URL in the login widget.
 		 * @param array<string, mixed> $instance Widget instance settings.
-		 * @param string $id_base Widget base ID.
+		 * @param string               $id_base Widget base ID.
 		 */
 		$settings['lostpass'] = apply_filters( 'bbp_login_widget_lostpass', $settings['lostpass'], $instance, $this->id_base );
 

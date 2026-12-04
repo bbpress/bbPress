@@ -524,7 +524,7 @@ function bbp_reply_permalink( $reply_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2553)
  *
- * @param int $reply_id Optional. Reply id.
+ * @param mixed $reply_id Optional. Reply ID, validated before use.
  *
  * @return string Permanent link to reply.
  */
@@ -2538,7 +2538,7 @@ function bbp_reply_edit_url( $reply_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2753)
  *
- * @param int $reply_id Optional. Reply id.
+ * @param mixed $reply_id Optional. Reply ID, validated before use.
  * @return string|null Reply edit URL, or null when unavailable.
  */
 function bbp_get_reply_edit_url( $reply_id = 0 ) {
@@ -2576,8 +2576,8 @@ function bbp_get_reply_edit_url( $reply_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2753)
 	 *
-	 * @param string|null $url Reply edit URL, or null when unavailable.
-	 * @param int $reply_id Reply id.
+	 * @param string|null $url      Reply edit URL, or null when unavailable.
+	 * @param mixed       $reply_id Reply ID passed to the getter.
 	 */
 	return apply_filters( 'bbp_get_reply_edit_url', $url, $reply_id );
 }

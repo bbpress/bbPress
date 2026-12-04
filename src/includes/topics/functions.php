@@ -966,11 +966,11 @@ function bbp_edit_topic_handler( $action = '' ) {
 /**
  * Handle all the extra meta stuff from posting a new topic.
  *
- * @param int   $topic_id       Optional topic ID.
- * @param int   $forum_id       Optional forum ID.
+ * @param mixed                $topic_id       Optional topic ID, validated by the function.
+ * @param mixed                $forum_id       Optional forum ID, validated by the function.
  * @param array<string, mixed> $anonymous_data Sanitized anonymous poster data, if applicable.
- * @param int   $author_id      Author ID for a registered user.
- * @param bool  $is_edit        Whether the topic is being edited. Defaults to false.
+ * @param mixed                $author_id      Author ID for a registered user.
+ * @param bool                 $is_edit        Whether the topic is being edited. Defaults to false.
  *
  * @return void
  */

@@ -424,8 +424,8 @@ function bbp_get_user_post_count( $user_id = 0, $integer = false ) {
  *
  * @since 2.1.0 bbPress (r3911)
  *
- * @param int $user_id User ID to update.
- * @param int $time Time in time() format.
+ * @param mixed $user_id User ID, validated before use.
+ * @param int   $time    Time in time() format.
  * @return int|bool User option ID when added, true when updated, false on failure or no change.
  */
 function bbp_update_user_last_posted( $user_id = 0, $time = 0 ) {
