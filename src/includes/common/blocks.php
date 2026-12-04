@@ -184,7 +184,7 @@ if ( ! class_exists( 'BBP_Blocks' ) ) :
 		 *
 		 * @since 2.7.0 bbPress (r7383)
 		 *
-		 * @return array<int, array<string, mixed>> Block metadata objects.
+		 * @return list<array<array-key, mixed>> Block metadata objects.
 		 */
 		public static function get_block_metadata() {
 			$blocks     = array();

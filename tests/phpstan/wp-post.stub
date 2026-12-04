@@ -64,6 +64,16 @@ function sanitize_post_field( $field, $value, $post_id, $context = 'display' ) {
 function get_post( $post = null, $output = OBJECT, $filter = 'raw' ) {}
 
 /**
+ * WordPress accepts post arrays with custom fields from callers and filters.
+ *
+ * @phpstan-param array<string, mixed> $postarr
+ * @param bool $wp_error
+ * @param bool $fire_after_hooks
+ * @phpstan-return ($wp_error is false ? int<0, max> : int<0, max>|WP_Error)
+ */
+function wp_insert_post( $postarr, $wp_error = false, $fire_after_hooks = true ) {}
+
+/**
  * WordPress accepts escaped post arrays and unescaped post objects. bbPress
  * passes false for post_name to have WordPress generate a slug.
  *

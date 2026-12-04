@@ -334,6 +334,10 @@
 			$ids = bbp_get_user_ids_from_nicenames( 'BBP NICENAME A,BBP NICENAME B' );
 			$this->assertEqualsCanonicalizing( array( $first_id, $second_id ), array_map( 'intval', $ids ) );
 			$this->assertSame( array( 'bbp-nicename-a', 'bbp-nicename-b' ), $seen );
+
+			$ids = bbp_get_user_ids_from_nicenames( array( 'BBP NICENAME A', array( 'bad' ), 7 ) );
+			$this->assertSame( array( $first_id ), array_map( 'intval', $ids ) );
+			$this->assertSame( array( 'bbp-nicename-a', '', '7' ), $seen );
 		} finally {
 			remove_filter( 'bbp_get_user_ids_from_nicenames', $record, 10 );
 		}

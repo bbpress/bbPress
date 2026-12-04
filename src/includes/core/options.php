@@ -1499,6 +1499,7 @@ function bbp_settings_integration( $default = 'basic' ) {
  * @param mixed $strategy Engagements strategy to check.
  * @return bool Whether the strategy class exists and is not the base class or
  *              an engagement type.
+ * @phpstan-assert-if-true string $strategy
  */
 function bbp_is_valid_engagements_strategy( $strategy ) {
 	if ( ! is_string( $strategy ) ) {

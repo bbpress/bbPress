@@ -1375,7 +1375,9 @@ function bbp_get_forum_last_topic_author_link( $forum_id = 0 ) {
 	 * @param mixed $author_link Last topic author link, or false when unavailable.
 	 * @param int $forum_id Forum id.
 	 */
-	return apply_filters( 'bbp_get_forum_last_topic_author_link', $author_link, $forum_id );
+	$author_link = apply_filters( 'bbp_get_forum_last_topic_author_link', $author_link, $forum_id );
+
+	return bbp_parse_string( $author_link );
 }
 
 /** Forum Last Reply **********************************************************/
@@ -1607,7 +1609,9 @@ function bbp_get_forum_last_reply_author_link( $forum_id = 0 ) {
 	 * @param int $forum_id Forum id.
 	 * @param int $author_id Author id.
 	 */
-	return apply_filters( 'bbp_get_forum_last_reply_author_link', $author_link, $forum_id, $author_id );
+	$author_link = apply_filters( 'bbp_get_forum_last_reply_author_link', $author_link, $forum_id, $author_id );
+
+	return bbp_parse_string( $author_link );
 }
 
 /** Forum Counts **************************************************************/

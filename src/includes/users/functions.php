@@ -760,7 +760,7 @@ function bbp_get_user_topics_started( $args = array() ) {
 	 * @since 2.1.0 bbPress (r3696)
 	 *
 	 * @param bool $query True if user has started topics, otherwise false.
-	 * @param int $user_id User id.
+	 * @param mixed $user_id User ID from parsed query arguments.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed>|int $args Query arguments or a user ID.
 	 */
@@ -824,7 +824,7 @@ function bbp_get_user_replies_created( $args = array() ) {
 	 * @since 2.2.0 bbPress (r4228)
 	 *
 	 * @param bool $query True if user has created replies, otherwise false.
-	 * @param int $user_id User id.
+	 * @param mixed $user_id User ID from parsed query arguments.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed>|int $args Query arguments or a user ID.
 	 */
@@ -855,6 +855,7 @@ function bbp_get_user_ids_from_nicenames( $user_nicenames = array() ) {
 			: (array) $user_nicenames;
 
 		// Sanitize each nicename in the array
+		$user_nicenames = array_map( 'bbp_parse_string', $user_nicenames );
 		$user_nicenames = array_map( 'sanitize_title', $user_nicenames );
 
 		// Get users

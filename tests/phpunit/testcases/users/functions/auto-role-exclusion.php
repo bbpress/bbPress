@@ -85,8 +85,8 @@ class BBP_Tests_Users_Functions_Auto_Role_Exclusion extends BBP_UnitTestCase {
 	 * @covers ::bbp_is_user_auto_role_excluded
 	 */
 	public function test_exclusion_getters_use_user_option_and_bbp_filters() {
-		$user_id = $this->factory->user->create( array( 'role' => 'subscriber' ) );
-		$option_filter = function ( $value, $option, $user ) use ( $user_id ) {
+		$user_id                 = $this->factory->user->create( array( 'role' => 'subscriber' ) );
+		$option_filter           = function ( $value, $option, $user ) use ( $user_id ) {
 			return ( ( $user_id === $user->ID ) && ( '_bbp_auto_role_exclusion' === $option ) )
 				? '1'
 				: $value;
@@ -96,11 +96,14 @@ class BBP_Tests_Users_Functions_Auto_Role_Exclusion extends BBP_UnitTestCase {
 				? '1'
 				: $value;
 		};
-		$scope_filter = function ( $scope, $filtered_user_id ) use ( $user_id ) {
+		$scope_filter            = function ( $scope, $filtered_user_id ) use ( $user_id ) {
 			return ( $user_id === $filtered_user_id ) ? false : $scope;
 		};
-		$excluded_filter = function ( $excluded, $filtered_user_id ) use ( $user_id ) {
+		$excluded_filter         = function ( $excluded, $filtered_user_id ) use ( $user_id ) {
 			return ( $user_id === $filtered_user_id ) ? true : $excluded;
+		};
+		$invalid_option          = function () {
+			return array( '1' );
 		};
 
 		$this->assertFalse( bbp_get_user_auto_role_exclusion_scope( $user_id ) );
@@ -111,6 +114,10 @@ class BBP_Tests_Users_Functions_Auto_Role_Exclusion extends BBP_UnitTestCase {
 		try {
 			$this->assertSame( 'site', bbp_get_user_auto_role_exclusion_scope( $user_id ) );
 			$this->assertTrue( bbp_is_user_auto_role_excluded( $user_id ) );
+
+			add_filter( 'get_user_option__bbp_auto_role_exclusion', $invalid_option, 20 );
+			$this->assertFalse( bbp_get_user_auto_role_exclusion_scope( $user_id ) );
+			remove_filter( 'get_user_option__bbp_auto_role_exclusion', $invalid_option, 20 );
 
 			if ( is_multisite() ) {
 				add_filter( 'get_user_option__bbp_auto_role_exclusion_all_sites', $all_sites_option_filter, 10, 3 );
@@ -127,6 +134,7 @@ class BBP_Tests_Users_Functions_Auto_Role_Exclusion extends BBP_UnitTestCase {
 			$this->assertTrue( bbp_is_user_auto_role_excluded( $user_id ) );
 		} finally {
 			remove_filter( 'get_user_option__bbp_auto_role_exclusion', $option_filter, 10 );
+			remove_filter( 'get_user_option__bbp_auto_role_exclusion', $invalid_option, 20 );
 			remove_filter( 'get_user_option__bbp_auto_role_exclusion_all_sites', $all_sites_option_filter, 10 );
 			remove_filter( 'bbp_get_user_auto_role_exclusion_scope', $scope_filter, 10 );
 			remove_filter( 'bbp_is_user_auto_role_excluded', $excluded_filter, 10 );

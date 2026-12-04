@@ -336,6 +336,7 @@ function bbp_get_user_block_actions() {
  * @param mixed $action           Registered action details.
  * @param bool  $check_capability Whether to check the current user's capability.
  * @return bool Whether the action is available.
+ * @phpstan-assert-if-true array{callback:callable, ...} $action
  */
 function bbp_is_user_block_action_available( $action, $check_capability = true ) {
 	if (
@@ -852,10 +853,20 @@ function bbp_get_user_auto_role_exclusion_scope( $user_id = 0 ) {
 	$scope   = false;
 
 	if ( ! empty( $user_id ) ) {
-		if ( is_multisite() && ( '1' === (string) get_user_option( '_bbp_auto_role_exclusion_all_sites', $user_id ) ) ) {
+		$all_sites = false;
+		if ( is_multisite() ) {
+			$all_sites = get_user_option( '_bbp_auto_role_exclusion_all_sites', $user_id );
+		}
+		$all_sites = bbp_parse_string( $all_sites );
+
+		if ( '1' === $all_sites ) {
 			$scope = 'all_sites';
-		} elseif ( '1' === (string) get_user_option( '_bbp_auto_role_exclusion', $user_id ) ) {
-			$scope = 'site';
+		} else {
+			$site = get_user_option( '_bbp_auto_role_exclusion', $user_id );
+			$site = bbp_parse_string( $site );
+			if ( '1' === $site ) {
+				$scope = 'site';
+			}
 		}
 	}
 
