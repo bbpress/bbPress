@@ -2187,16 +2187,19 @@ function bbp_update_forum_last_topic_id( $forum_id = 0, $topic_id = 0 ) {
 		}
 
 		// Select the candidate with the newest raw activity timestamp
+		$candidate_ids    = bbp_parse_id_list( $candidate_ids );
+		$candidate_ids    = array_values( array_filter( $candidate_ids ) );
 		$topic_id         = 0;
 		$last_active_time = '';
-		foreach ( bbp_get_unique_array_values( $candidate_ids ) as $candidate_id ) {
+		foreach ( $candidate_ids as $candidate_id ) {
 			$candidate_time = get_post_meta( $candidate_id, '_bbp_last_active_time', true );
 
 			if ( empty( $candidate_time ) ) {
 				$candidate_time = get_post_field( 'post_date', $candidate_id, 'db' );
 			}
 
-			$time_comparison = strcmp( (string) $candidate_time, (string) $last_active_time );
+			$candidate_time  = bbp_parse_string( $candidate_time );
+			$time_comparison = strcmp( $candidate_time, $last_active_time );
 			if ( ( $time_comparison > 0 ) || ( ( 0 === $time_comparison ) && ( $candidate_id > $topic_id ) ) ) {
 				$topic_id         = $candidate_id;
 				$last_active_time = $candidate_time;
@@ -3150,9 +3153,9 @@ function bbp_get_hidden_forum_ids() {
 	 *
 	 * @param int[] $forum_ids Hidden forum IDs, or an empty array.
 	 */
-	$forum_ids = apply_filters( 'bbp_get_hidden_forum_ids', $forum_ids );
+	$filtered_ids = apply_filters( 'bbp_get_hidden_forum_ids', $forum_ids );
 
-	return bbp_parse_id_list( $forum_ids );
+	return bbp_parse_filtered_id_list( $forum_ids, $filtered_ids );
 }
 
 /**
@@ -3177,9 +3180,9 @@ function bbp_get_private_forum_ids() {
 	 *
 	 * @param int[] $forum_ids Private forum IDs, or an empty array.
 	 */
-	$forum_ids = apply_filters( 'bbp_get_private_forum_ids', $forum_ids );
+	$filtered_ids = apply_filters( 'bbp_get_private_forum_ids', $forum_ids );
 
-	return bbp_parse_id_list( $forum_ids );
+	return bbp_parse_filtered_id_list( $forum_ids, $filtered_ids );
 }
 
 /**
@@ -3220,9 +3223,10 @@ function bbp_get_password_protected_forum_ids() {
 	 * @param int[] $forum_ids The IDs of password-protected forums and their descendants.
 	 */
 	$forum_ids = bbp_parse_id_list( $forum_ids );
-	$forum_ids = apply_filters( 'bbp_get_password_protected_forum_ids', $forum_ids );
 
-	return bbp_parse_id_list( $forum_ids );
+	$filtered_ids = apply_filters( 'bbp_get_password_protected_forum_ids', $forum_ids );
+
+	return bbp_parse_filtered_id_list( $forum_ids, $filtered_ids );
 }
 
 /**
@@ -3285,9 +3289,10 @@ function bbp_get_unclassified_forum_ids() {
 	 * @param int[] $forum_ids Forum IDs without a recognized visibility.
 	 */
 	$forum_ids = bbp_parse_id_list( $forum_ids );
-	$forum_ids = apply_filters( 'bbp_get_unclassified_forum_ids', $forum_ids );
 
-	return bbp_parse_id_list( $forum_ids );
+	$filtered_ids = apply_filters( 'bbp_get_unclassified_forum_ids', $forum_ids );
+
+	return bbp_parse_filtered_id_list( $forum_ids, $filtered_ids );
 }
 
 /**
@@ -3339,9 +3344,9 @@ function bbp_get_excluded_forum_ids() {
 	 * @param array<int, int> $hidden Hidden forum IDs.
 	 * @param array<int, int> $unclassified Unclassified forum IDs.
 	 */
-	$forum_ids = apply_filters( 'bbp_get_excluded_forum_ids', $forum_ids, $private, $hidden, $unclassified );
+	$filtered_ids = apply_filters( 'bbp_get_excluded_forum_ids', $forum_ids, $private, $hidden, $unclassified );
 
-	return bbp_parse_id_list( $forum_ids );
+	return bbp_parse_filtered_id_list( $forum_ids, $filtered_ids );
 }
 
 /**
@@ -3580,7 +3585,8 @@ function bbp_pre_get_posts_normalize_forum_visibility( $posts_query = null ) {
 	$posts_query->set( '_bbp_forum_visibility_normalized', true );
 
 	// Singular requests can still contain a search term that WordPress uses in SQL.
-	$password_search = $posts_query->is_search() || ( '' !== (string) $posts_query->get( 's' ) );
+	$search_term             = bbp_parse_string( $posts_query->get( 's' ) );
+	$password_search         = $posts_query->is_search() || ( '' !== $search_term );
 	$is_moderator_ajax_query = wp_doing_ajax()
 		&& $posts_query->get( 'suppress_filters' )
 		&& current_user_can( 'moderate' );
@@ -3783,10 +3789,14 @@ function bbp_pre_get_posts_normalize_forum_visibility( $posts_query = null ) {
 	if ( is_array( $forum_meta_query ) && ! empty( $forum_meta_query['key'] ) && ! empty( $forum_meta_query['value'] ) ) {
 
 		// Get any existing meta queries
-		$meta_query   = (array) $posts_query->get( 'meta_query', array() );
+		$meta_query = (array) $posts_query->get( 'meta_query', array() );
 
 		// Keep the exclusion required when existing clauses use OR
-		if ( isset( $meta_query['relation'] ) && ( 'OR' === strtoupper( $meta_query['relation'] ) ) ) {
+		$relation = '';
+		if ( isset( $meta_query['relation'] ) ) {
+			$relation = bbp_parse_string( $meta_query['relation'] );
+		}
+		if ( 'OR' === strtoupper( $relation ) ) {
 			$meta_query = array(
 				'relation' => 'AND',
 				$meta_query,
@@ -3990,9 +4000,10 @@ function bbp_forum_query_subforum_ids( $forum_id ) {
 	 * @param int $forum_id Forum id.
 	 */
 	$subforum_ids = bbp_parse_id_list( $subforum_ids );
-	$subforum_ids = apply_filters( 'bbp_forum_query_subforum_ids', $subforum_ids, $forum_id );
 
-	return bbp_parse_id_list( $subforum_ids );
+	$filtered_ids = apply_filters( 'bbp_forum_query_subforum_ids', $subforum_ids, $forum_id );
+
+	return bbp_parse_filtered_id_list( $subforum_ids, $filtered_ids );
 }
 
 /**
@@ -4060,7 +4071,7 @@ function bbp_forum_query_last_reply_id( $forum_id = 0, $topic_ids = 0 ) {
  *
  * @since 2.7.0 bbPress (r8406)
  *
- * @param int[] $post_ids Candidate post IDs.
+ * @param mixed $post_ids Candidate post IDs. Malformed values are ignored.
  * @return int|false Latest post ID, or false on a database error.
  */
 function bbp_forum_query_latest_post_id( $post_ids ) {

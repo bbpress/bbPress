@@ -8,6 +8,36 @@
 class BBP_Tests_Common_Classes extends BBP_UnitTestCase {
 
 	/**
+	 * @covers BBP_Component::__construct
+	 */
+	public function test_component_ignores_malformed_filtered_identifiers() {
+		$invalid = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_test_component_id', $invalid );
+		add_filter( 'bbp_test_component_slug', $invalid );
+
+		try {
+			$component = new BBP_Component(
+				array(
+					'name' => 'test_component',
+					'id'   => 'test-component',
+					'slug' => 'test-component',
+				)
+			);
+			$this->assertSame( '', $component->id );
+			$this->assertSame( '', $component->slug );
+		} finally {
+			remove_filter( 'bbp_test_component_id', $invalid );
+			remove_filter( 'bbp_test_component_slug', $invalid );
+			remove_action( 'bbp_register_post_types', array( $component, 'register_post_types' ) );
+			remove_action( 'bbp_register_taxonomies', array( $component, 'register_taxonomies' ) );
+			remove_action( 'bbp_add_rewrite_tags', array( $component, 'add_rewrite_tags' ) );
+			remove_action( 'bbp_generate_rewrite_rules', array( $component, 'generate_rewrite_rules' ) );
+		}
+	}
+
+	/**
 	 * @covers BBP_Component::generate_rewrite_rules
 	 */
 	public function test_component_forwards_rewrite_object_to_specific_hook() {

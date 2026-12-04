@@ -3233,6 +3233,17 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_parse_filtered_id_list
+	 */
+	public function test_bbp_parse_filtered_id_list_keeps_unchanged_ids() {
+		$ids = array( 3, 7 );
+
+		$this->assertSame( $ids, bbp_parse_filtered_id_list( $ids, $ids ) );
+		$this->assertSame( $ids, bbp_parse_filtered_id_list( $ids, '3, 7' ) );
+		$this->assertSame( array(), bbp_parse_filtered_id_list( $ids, false ) );
+	}
+
+	/**
 	 * @ticket 3794
 	 * @covers ::bbp_parse_string
 	 */

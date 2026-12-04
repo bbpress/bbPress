@@ -2891,7 +2891,7 @@ function bbp_get_breadcrumb( $args = array() ) {
 	// No custom home text
 	if ( empty( $args['home_text'] ) ) {
 
-		$front_id = get_option( 'page_on_front' );
+		$front_id = bbp_parse_int( get_option( 'page_on_front' ) );
 
 		// Set home text to page title
 		if ( ! empty( $front_id ) ) {

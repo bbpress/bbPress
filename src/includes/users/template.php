@@ -557,7 +557,7 @@ function bbp_the_term() {
  *
  * @since 2.0.0 bbPress (r2729)
  *
- * @param int|float|string|false $user_id                 Optional user ID, or false to use a fallback.
+ * @param mixed                  $user_id                 Optional user ID, or false to use a fallback.
  * @param bool                   $displayed_user_fallback Whether to use the displayed user.
  * @param bool                   $current_user_fallback   Whether to use the current user.
  * @return void
@@ -571,7 +571,7 @@ function bbp_user_id( $user_id = 0, $displayed_user_fallback = true, $current_us
  *
  * @since 2.0.0 bbPress (r2729)
  *
- * @param int|float|string|false $user_id                 Optional user ID, or false to use a fallback.
+ * @param mixed                  $user_id                 Optional user ID, or false to use a fallback.
  * @param bool                   $displayed_user_fallback Whether to use the displayed user.
  * @param bool                   $current_user_fallback   Whether to use the current user.
  * @return int Validated user id.
@@ -588,7 +588,7 @@ function bbp_get_user_id( $user_id = 0, $displayed_user_fallback = true, $curren
 		$bbp_user_id = $bbp->user_query->user->ID;
 
 	// Currently viewing or editing a user
-	} elseif ( ( true === $displayed_user_fallback ) && ! empty( $bbp->displayed_user->ID ) ) {
+	} elseif ( ( true === $displayed_user_fallback ) && is_object( $bbp->displayed_user ) && ! empty( $bbp->displayed_user->ID ) ) {
 		$bbp_user_id = $bbp->displayed_user->ID;
 
 	// Maybe fallback on the current_user ID
@@ -609,7 +609,9 @@ function bbp_get_user_id( $user_id = 0, $displayed_user_fallback = true, $curren
 	 * @param bool $displayed_user_fallback Whether to use the displayed user.
 	 * @param bool $current_user_fallback Whether to use the current user.
 	 */
-	return (int) apply_filters( 'bbp_get_user_id', (int) $bbp_user_id, $displayed_user_fallback, $current_user_fallback );
+	$user_id = apply_filters( 'bbp_get_user_id', (int) $bbp_user_id, $displayed_user_fallback, $current_user_fallback );
+
+	return bbp_parse_int( $user_id );
 }
 
 /**
@@ -708,19 +710,23 @@ function bbp_displayed_user_field( $field = '', $filter = 'display' ) {
 function bbp_get_displayed_user_field( $field = '', $filter = 'display' ) {
 
 	// Get the displayed user
-	$user         = bbpress()->displayed_user;
+	$user = bbpress()->displayed_user;
+	if ( ! ( $user instanceof WP_User ) ) {
+		$value = false;
+	} else {
 
-	// Juggle the user filter property because we don't want to muck up how
-	// other code might interact with this object.
-	$old_filter   = $user->filter;
-	$user->filter = $filter;
+		// Juggle the user filter property because we don't want to muck up how
+		// other code might interact with this object.
+		$old_filter   = $user->filter;
+		$user->filter = $filter;
 
-	// Get the field value from the WP_User object. We don't need to perform
-	// an isset() because the WP_User::__get() does it for us.
-	$value        = $user->$field;
+		// Get the field value from the WP_User object. We don't need to perform
+		// an isset() because the WP_User::__get() does it for us.
+		$value        = $user->$field;
 
-	// Put back the user filter property that was previously juggled above.
-	$user->filter = $old_filter;
+		// Put back the user filter property that was previously juggled above.
+		$user->filter = $old_filter;
+	}
 
 	/**
 	 * Filters a sanitized user field value.
@@ -2802,7 +2808,9 @@ function bbp_filter_user_edit_password_fields( $show, $profile_user ) {
 function bbp_edit_user_contact_methods() {
 
 	// Get the core WordPress contact methods
-	$contact_methods = wp_get_user_contact_methods( bbpress()->displayed_user );
+	$user            = bbpress()->displayed_user;
+	$user            = $user instanceof WP_User ? $user : null;
+	$contact_methods = wp_get_user_contact_methods( $user );
 
 	/**
 	 * Filters the user contact methods select box.

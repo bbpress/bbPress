@@ -1508,7 +1508,7 @@ class BBP_Topics_Admin {
 		$topic_url = bbp_get_topic_permalink( $post_ID );
 
 		// Current topic's post_date
-		$post_date = bbp_get_global_post_field( 'post_date', 'raw' );
+		$post_date = bbp_parse_string( bbp_get_global_post_field( 'post_date', 'raw' ) );
 
 		// Messages array
 		$messages[ $this->post_type ] = array(

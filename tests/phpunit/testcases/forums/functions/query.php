@@ -111,6 +111,25 @@ class BBP_Tests_Forums_Functions_Query extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_forum_query_subforum_ids
+	 */
+	public function test_bbp_forum_query_subforum_ids_ignores_negative_filtered_ids() {
+		$parent_id = $this->factory->forum->create();
+		$public_id = $this->factory->forum->create();
+		$negative  = static function() use ( $public_id ) {
+			return array( -$public_id );
+		};
+
+		add_filter( 'bbp_forum_query_subforum_ids', $negative );
+		try {
+			$this->assertSame( array(), bbp_forum_query_subforum_ids( $parent_id ) );
+		} finally {
+			remove_filter( 'bbp_forum_query_subforum_ids', $negative );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forum_query_subforum_ids
 	 * @ticket BBP3678
 	 */

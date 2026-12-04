@@ -320,10 +320,11 @@ function bbp_has_topics( $args = array() ) {
 		 *
 		 * @param array $args The topic pagination arguments.
 		 */
+		$parent_forum_id      = bbp_parse_int( $r['post_parent'] );
 		$bbp_topic_pagination = apply_filters(
 			'bbp_topic_pagination',
 			array(
-				'base'      => bbp_get_topics_pagination_base( $r['post_parent'] ),
+				'base'      => bbp_get_topics_pagination_base( $parent_forum_id ),
 				'format'    => '',
 				'total'     => $total_pages,
 				'current'   => $bbp->topic_query->paged,
@@ -510,9 +511,10 @@ function bbp_add_sticky_topics( &$query, $args = array() ) {
 	);
 
 	// Get super stickies and stickies in this forum
-	$super_stickies = bbp_get_super_stickies();
-	$forum_stickies = ! empty( $r['post_parent'] )
-		? bbp_get_stickies( $r['post_parent'] )
+	$parent_forum_id = bbp_parse_int( $r['post_parent'] );
+	$super_stickies  = bbp_get_super_stickies();
+	$forum_stickies  = $parent_forum_id
+		? bbp_get_stickies( $parent_forum_id )
 		: array();
 
 	// Merge stickies (supers first) and remove duplicates
@@ -572,7 +574,7 @@ function bbp_add_sticky_topics( &$query, $args = array() ) {
 
 		// Conditionally exclude private/hidden forum ID's
 		$exclude_forum_ids = bbp_exclude_forum_ids( 'array' );
-		$post_parent_id    = $r['post_parent'];
+		$post_parent_id    = $parent_forum_id;
 
 		// Maybe remove the current forum from excluded forum IDs
 		if ( ! empty( $post_parent_id ) ) {
@@ -1134,19 +1136,25 @@ function bbp_get_topic_pagination( $args = array() ) {
 	);
 
 	// Slug must be checked for topics that have never been approved/published
-	$topic    = bbp_get_topic( $r['topic_id'] );
-	$has_slug = ( $topic instanceof WP_Post ) ? $topic->post_name : '';
+	$topic_id    = bbp_parse_int( $r['topic_id'] );
+	$before_html = bbp_get_string_arg( $r, 'before' );
+	$after_html  = bbp_get_string_arg( $r, 'after' );
+	$topic       = bbp_get_topic( $topic_id );
+	$has_slug    = ( $topic instanceof WP_Post ) ? $topic->post_name : '';
 
 	// Get the topic permalink
-	$topic_permalink = bbp_get_topic_permalink( $r['topic_id'] );
+	$topic_permalink = bbp_get_topic_permalink( $topic_id );
 
 	// If pretty permalinks are enabled, make our pagination pretty
-	$base = ! empty( $has_slug ) && bbp_use_pretty_urls() && bbp_is_topic_public( $r['topic_id'] )
-		? trailingslashit( $topic_permalink ) . user_trailingslashit( bbp_get_paged_slug() . '/%#%/' )
-		: add_query_arg( 'paged', '%#%', $topic_permalink );
+	$pretty = ! empty( $has_slug ) && bbp_use_pretty_urls() && bbp_is_topic_public( $topic_id );
+	if ( $pretty ) {
+		$base = trailingslashit( $topic_permalink ) . user_trailingslashit( bbp_get_paged_slug() . '/%#%/' );
+	} else {
+		$base = add_query_arg( 'paged', '%#%', $topic_permalink );
+	}
 
 	// Get total and add 1 if topic is included in the reply loop
-	$total = bbp_get_topic_reply_count( $r['topic_id'], true );
+	$total = bbp_get_topic_reply_count( $topic_id, true );
 
 	// Bump if topic is in loop
 	if ( ! bbp_show_lead_topic() ) {
@@ -1157,7 +1165,7 @@ function bbp_get_topic_pagination( $args = array() ) {
 	$total_pages = ceil( $total / bbp_get_replies_per_page() );
 
 	// Maybe add view-all args
-	$add_args = bbp_get_view_all_for_object( 'edit_others_replies', $r['topic_id'] )
+	$add_args = bbp_get_view_all_for_object( 'edit_others_replies', $topic_id )
 		? array( 'view' => 'all' )
 		: false;
 
@@ -1180,8 +1188,8 @@ function bbp_get_topic_pagination( $args = array() ) {
 	$pagination_links = bbp_paginate_links( $bbp_topic_pagination );
 
 	// Maybe add before and after to pagination links
-	if ( ! empty( $pagination_links ) ) {
-		$pagination_links = $r['before'] . $pagination_links . $r['after'];
+	if ( is_string( $pagination_links ) && ( '' !== $pagination_links ) ) {
+		$pagination_links = $before_html . $pagination_links . $after_html;
 	}
 
 	/**
@@ -2207,7 +2215,8 @@ function bbp_get_topic_author_role( $args = array() ) {
 
 	// Backwards compatibilty with old 'class' argument
 	if ( ! empty( $r['class'] ) ) {
-		$author_role = sprintf( '%1$s<div class="%2$s">%3$s</div>%4$s', $before_html, $r['class'], $role, $after_html );
+		$class       = bbp_get_string_arg( $r, 'class' );
+		$author_role = sprintf( '%1$s<div class="%2$s">%3$s</div>%4$s', $before_html, $class, $role, $after_html );
 
 	// Simpler before & after arguments
 	// https://bbpress.trac.wordpress.org/ticket/2557
@@ -2384,6 +2393,7 @@ function bbp_get_topic_last_active_time( $topic_id = 0 ) {
 		}
 	}
 
+	$last_active = bbp_parse_string( $last_active );
 	$last_active = ! empty( $last_active ) ? bbp_get_time_since( bbp_convert_date( $last_active ) ) : '';
 
 	/**
@@ -3053,8 +3063,10 @@ function bbp_get_topic_tag_list( $topic_id = 0, $args = array() ) {
 		$terms = get_post_meta( $topic_id, '_bbp_spam_topic_tags', true );
 
 		// If terms exist, implode them and compile the return value
-		if ( ! empty( $terms ) ) {
+		if ( is_array( $terms ) && ! empty( $terms ) ) {
 			$terms = $before_html . implode( $sep_html, $terms ) . $after_html;
+		} else {
+			$terms = '';
 		}
 
 	// Topic is not spam so display a clickable term list
@@ -5014,7 +5026,9 @@ function bbp_get_topic_tag_subscription_link( $args = array() ) {
 		'get_topic_tag_subscribe_link'
 	);
 
-	$retval = bbp_is_subscribable( $r['object_id'], $r['object_type'] )
+	$r['object_id']   = bbp_parse_int( $r['object_id'] );
+	$r['object_type'] = bbp_parse_string( $r['object_type'] );
+	$retval          = bbp_is_subscribable( $r['object_id'], $r['object_type'] )
 		? bbp_get_user_subscribe_link( $r )
 		: false;
 

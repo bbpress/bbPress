@@ -42,6 +42,22 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_user_id
+	 */
+	public function test_user_id_ignores_malformed_filtered_value() {
+		$invalid = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_get_user_id', $invalid );
+
+		try {
+			$this->assertSame( 0, bbp_get_user_id( $this->keymaster_id ) );
+		} finally {
+			remove_filter( 'bbp_get_user_id', $invalid );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_current_user_id
 	 * @covers ::bbp_get_current_user_id
 	 */
@@ -90,6 +106,26 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 			$this->expectOutputString( $expected_display_name );
 			bbp_displayed_user_field( 'display_name' );
 		} finally {
+			bbpress()->displayed_user = $old_displayed_user;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_displayed_user_field
+	 */
+	public function test_missing_displayed_user_still_filters_the_field() {
+		$old_displayed_user       = bbpress()->displayed_user;
+		bbpress()->displayed_user = null;
+		$this->assertSame( '', bbp_get_displayed_user_field( 'display_name' ) );
+		$replacement             = static function() {
+			return 'provided';
+		};
+		add_filter( 'bbp_get_displayed_user_field', $replacement, 20 );
+
+		try {
+			$this->assertSame( 'provided', bbp_get_displayed_user_field( 'display_name' ) );
+		} finally {
+			remove_filter( 'bbp_get_displayed_user_field', $replacement, 20 );
 			bbpress()->displayed_user = $old_displayed_user;
 		}
 	}
@@ -984,6 +1020,8 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 
 		try {
 			$this->assertSame( wp_get_user_contact_methods( $this->keymaster_userdata ), bbp_edit_user_contact_methods() );
+			bbpress()->displayed_user = null;
+			$this->assertSame( wp_get_user_contact_methods( null ), bbp_edit_user_contact_methods() );
 		} finally {
 			bbpress()->displayed_user = $old_displayed_user;
 		}

@@ -900,6 +900,7 @@ function bbp_parse_query( $posts_query ) {
 	} elseif ( ! is_null( $bbp_view ) ) {
 
 		// Check if the view exists by checking if there are query args are set
+		$bbp_view  = bbp_parse_string( $bbp_view );
 		$view_args = bbp_get_view_query_args( $bbp_view );
 
 		// Bail if view args are empty

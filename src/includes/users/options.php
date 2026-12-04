@@ -453,7 +453,8 @@ function bbp_update_user_last_posted( $user_id = 0, $time = 0 ) {
  * @return void
  */
 function bbp_user_last_posted( $user_id = 0 ) {
-	echo esc_html( bbp_get_user_last_posted( $user_id ) );
+	$last_posted = bbp_parse_string( bbp_get_user_last_posted( $user_id ) );
+	echo esc_html( $last_posted );
 }
 
 /**

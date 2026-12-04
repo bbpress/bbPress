@@ -108,6 +108,17 @@ class BBP_Tests_Topic_Tags_Template_Topic_Tag extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_topic_tag_list
+	 */
+	public function test_spam_topic_tag_list_ignores_malformed_saved_terms() {
+		$topic_id = $this->factory->topic->create();
+		wp_update_post( array( 'ID' => $topic_id, 'post_status' => bbp_get_spam_status_id() ) );
+		update_post_meta( $topic_id, '_bbp_spam_topic_tags', 'invalid' );
+
+		$this->assertSame( 'No tags', bbp_get_topic_tag_list( $topic_id, array( 'none' => 'No tags' ) ) );
+	}
+
+	/**
 	 * @covers ::bbp_topic_tag_tax_id
 	 * @covers ::bbp_get_topic_tag_tax_id
 	 */

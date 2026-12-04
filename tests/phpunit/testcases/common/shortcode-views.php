@@ -57,4 +57,11 @@ class BBP_Tests_Common_Shortcode_Views extends BBP_UnitTestCase {
 			bbp_deregister_view( 'unit-test-view' );
 		}
 	}
+
+	/**
+	 * @covers BBP_Shortcodes::display_view
+	 */
+	public function test_single_view_shortcode_ignores_malformed_view_id() {
+		$this->assertSame( 'Original content', bbpress()->shortcodes->display_view( array( 'id' => array( 'invalid' ) ), 'Original content' ) );
+	}
 }

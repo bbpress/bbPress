@@ -132,6 +132,9 @@ function bbp_user_add_role_on_invite( $user_id = '', $role = '', $newuser_key = 
 
 	// Get the user option
 	$user_option = get_option( $option_key, array() );
+	if ( ! is_array( $user_option ) ) {
+		$user_option = array();
+	}
 
 	// Add the new role
 	$user_option['bbp_new_role'] = $valid_role;

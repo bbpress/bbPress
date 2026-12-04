@@ -689,6 +689,27 @@ function bbp_parse_id_list( $value ) {
 }
 
 /**
+ * Parse a filtered ID list only when it changes.
+ *
+ * Keep an already parsed list when its filter leaves it alone, while still
+ * accepting filtered strings and lists.
+ *
+ * @since 2.7.0 bbPress (r8692)
+ * @access private
+ *
+ * @param int[] $ids          Parsed IDs.
+ * @param mixed $filtered_ids Filtered IDs.
+ * @return int[] Parsed filtered IDs.
+ */
+function bbp_parse_filtered_id_list( $ids, $filtered_ids ) {
+	if ( $filtered_ids === $ids ) {
+		return $ids;
+	}
+
+	return bbp_parse_id_list( $filtered_ids );
+}
+
+/**
  * Convert a renderable value to a string.
  *
  * Filters, options, metadata, and query variables may contain values that
@@ -4726,7 +4747,8 @@ function bbp_update_post_family_caches( $objects = array() ) {
 	}
 
 	// Unique, non-zero values
-	$post_ids = bbp_get_unique_array_values( $post_ids );
+	$post_ids = bbp_parse_id_list( $post_ids );
+	$post_ids = array_values( array_filter( $post_ids ) );
 
 	// Bail if no IDs to prime
 	if ( empty( $post_ids ) ) {

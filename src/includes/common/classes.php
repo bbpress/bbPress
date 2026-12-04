@@ -93,7 +93,9 @@ class BBP_Component {
 	 * @return void
 	 */
 	private function setup_globals( $args = array() ) {
-		$this->name = $args['name'];
+		$this->name = bbp_get_string_arg( $args, 'name' );
+		$id         = bbp_get_string_arg( $args, 'id' );
+		$slug       = bbp_get_string_arg( $args, 'slug' );
 
 		/**
 		 * Filters a component ID during setup.
@@ -104,7 +106,7 @@ class BBP_Component {
 		 *
 		 * @param string $id Component ID.
 		 */
-		$this->id   = apply_filters( 'bbp_' . $this->name . '_id',   $args['id']   );
+		$this->id   = bbp_parse_string( apply_filters( 'bbp_' . $this->name . '_id', $id ) );
 
 		/**
 		 * Filters a component slug during setup.
@@ -115,7 +117,7 @@ class BBP_Component {
 		 *
 		 * @param string $slug Component slug.
 		 */
-		$this->slug = apply_filters( 'bbp_' . $this->name . '_slug', $args['slug'] );
+		$this->slug = bbp_parse_string( apply_filters( 'bbp_' . $this->name . '_slug', $slug ) );
 	}
 
 	/**

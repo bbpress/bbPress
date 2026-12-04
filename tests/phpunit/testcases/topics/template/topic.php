@@ -401,6 +401,26 @@ class BBP_Tests_Topics_Template_Topic extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_topic_pagination
+	 */
+	public function test_topic_pagination_ignores_malformed_wrappers() {
+		$topic_id = $this->factory->topic->create();
+		$this->factory->reply->create_many( 2, array( 'post_parent' => $topic_id ) );
+		update_option( '_bbp_replies_per_page', 1 );
+
+		$args = array(
+			'topic_id' => (string) $topic_id,
+			'before'   => array( 'invalid' ),
+			'after'    => array( 'invalid' ),
+		);
+		$pagination = bbp_get_topic_pagination( $args );
+
+		$this->assertIsString( $pagination );
+		$this->assertStringContainsString( 'paged=', $pagination );
+		$this->assertStringNotContainsString( 'Array', $pagination );
+	}
+
+	/**
 	 * @covers ::bbp_get_single_topic_description
 	 */
 	public function test_topic_description_skips_non_string_wrappers() {

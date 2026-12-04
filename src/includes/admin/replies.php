@@ -1275,7 +1275,7 @@ class BBP_Replies_Admin {
 		$topic_url = bbp_get_topic_permalink( bbp_get_reply_topic_id( $post_ID ) );
 
 		// Current reply's post_date
-		$post_date = bbp_get_global_post_field( 'post_date', 'raw' );
+		$post_date = bbp_parse_string( bbp_get_global_post_field( 'post_date', 'raw' ) );
 
 		// Messages array
 		$messages[ $this->post_type ] = array(

@@ -304,7 +304,11 @@ matches the caller's existing contract:
   values become `false`. Use it only where the getter accepts `false`. Forum and
   topic count getters used in arithmetic have different return contracts.
 - `bbp_parse_id_list()` accepts scalar lists and scalar array members before
-  passing them to WordPress's ID parser. It is for lists, not single IDs.
+  passing them to WordPress's ID parser. It skips negative integer IDs before
+  WordPress can turn them positive, but may preserve zero. It is for lists, not
+  single IDs.
+- `bbp_parse_filtered_id_list()` compares an already parsed list with a
+  filter result and parses the result only when it changes.
 
 Use `bbp_validate_url()` when a caller needs an absolute HTTP or HTTPS URL, and
 preserve its `false` return. Use `bbp_get_post_by_id()` when zero must not select
@@ -316,6 +320,10 @@ domain rules, such as the converter's scalar-only row values and custom option
 defaults. Do not add a helper for each PHP type. Introduce another shared helper
 only when multiple components need the same accepted inputs, fallback, and
 validation contract.
+
+Keep each named `apply_filters()` call beside its hook documentation, with the
+literal hook name visible. Do not move named filters into a helper that accepts
+a dynamic hook name; that hides them from code search and documentation tools.
 
 ## Version Metadata
 

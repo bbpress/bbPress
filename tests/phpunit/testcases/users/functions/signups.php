@@ -177,6 +177,10 @@ class BBP_Tests_Users_Functions_Signups extends BBP_UnitTestCase {
 				get_option( 'new_user_' . $key )
 			);
 
+			update_option( 'new_user_' . $key, false );
+			bbp_user_add_role_on_invite( 0, '', $key );
+			$this->assertSame( array( 'bbp_new_role' => bbp_get_default_role() ), get_option( 'new_user_' . $key ) );
+
 			update_option( 'new_user_' . $key, array( 'other' => 'keep' ) );
 			bbp_user_add_role_on_invite( 0, '', array( $key ) );
 			$this->assertSame( array( 'other' => 'keep' ), get_option( 'new_user_' . $key ) );

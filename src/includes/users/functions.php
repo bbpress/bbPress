@@ -188,9 +188,9 @@ function bbp_current_author_ip() {
  * @return string
  */
 function bbp_current_author_ua() {
-	$retval = ! empty( $_SERVER['HTTP_USER_AGENT'] )
-		? mb_substr( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ), 0, 254 )
-		: '';
+	$user_agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? $_SERVER['HTTP_USER_AGENT'] : '';
+	$user_agent = bbp_parse_string( $user_agent );
+	$retval     = mb_substr( wp_unslash( $user_agent ), 0, 254 );
 
 	/**
 	 * Filters the poster user agent.
@@ -672,7 +672,9 @@ The %4$s Team
 	$content = apply_filters( 'bbp_user_email_update_content', $email_text, $r );
 
 	// Build the email message
-	$message = sprintf( $content, $user_login, $confirm_url, $new_email, get_site_option( 'site_name' ), network_home_url() );
+	$content   = bbp_parse_string( $content );
+	$site_name = bbp_parse_string( get_site_option( 'site_name' ) );
+	$message   = sprintf( $content, $user_login, $confirm_url, $new_email, $site_name, network_home_url() );
 
 	// Build the email subject
 	$blog_name = get_option( 'blogname' );
@@ -888,7 +890,8 @@ function bbp_get_user_ids_from_nicenames( $user_nicenames = array() ) {
 function bbp_get_user_nicenames_from_ids( $user_ids = array() ) {
 
 	// Default value
-	$retval = array();
+	$retval   = array();
+	$user_ids = bbp_parse_id_list( $user_ids );
 
 	// Only query if nicenames
 	if ( ! empty( $user_ids ) ) {

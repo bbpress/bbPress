@@ -169,13 +169,18 @@ class BBP_Tools_CLI_Command {
 		try {
 			for ( $batch = 0; ; ++$batch ) {
 				$response = bbp_admin_repair_tool_process_batch( $type, $action, $tool_id, $state['id'] );
+				$data     = is_array( $response['data'] ) ? $response['data'] : array();
 				if ( ! $response['success'] ) {
-					$message = isset( $response['data']['message'] ) ? $response['data']['message'] : __( 'The forum tool could not continue.', 'bbpress' );
+					$message = isset( $data['message'] ) ? bbp_parse_string( $data['message'] ) : '';
+					if ( '' === $message ) {
+						$message = __( 'The forum tool could not continue.', 'bbpress' );
+					}
 					WP_CLI::error( $message );
 				}
 
-				$data = $response['data'];
-				WP_CLI::log( $data['title'] . ': ' . $data['message'] );
+				$title   = isset( $data['title'] ) ? bbp_parse_string( $data['title'] ) : '';
+				$message = isset( $data['message'] ) ? bbp_parse_string( $data['message'] ) : '';
+				WP_CLI::log( $title . ': ' . $message );
 
 				// Bound process-local cache growth without flushing shared caches.
 				if ( $flush_runtime ) {
@@ -184,7 +189,7 @@ class BBP_Tools_CLI_Command {
 					wp_cache_flush();
 				}
 
-				if ( $data['complete'] ) {
+				if ( ! empty( $data['complete'] ) ) {
 					WP_CLI::success( __( 'Forum tool complete.', 'bbpress' ) );
 					break;
 				}

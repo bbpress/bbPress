@@ -230,6 +230,8 @@
 			$this->assertSame( '', bbp_current_author_ua() );
 			$_SERVER['HTTP_USER_AGENT'] = str_repeat( 'a', 255 );
 			$this->assertSame( str_repeat( 'a', 254 ), bbp_current_author_ua() );
+			$_SERVER['HTTP_USER_AGENT'] = array( 'invalid' );
+			$this->assertSame( '', bbp_current_author_ua() );
 		} finally {
 			if ( null === $old_agent ) {
 				unset( $_SERVER['HTTP_USER_AGENT'] );
@@ -344,6 +346,7 @@
 			$nicenames = bbp_get_user_nicenames_from_ids( $input );
 			$this->assertEqualsCanonicalizing( array( 'bbp-nicename-a', 'bbp-nicename-b' ), $nicenames );
 			$this->assertSame( $input, $seen );
+			$this->assertEqualsCanonicalizing( array( 'bbp-nicename-a', 'bbp-nicename-b' ), bbp_get_user_nicenames_from_ids( array( (string) $first_id, array( 'invalid' ), $second_id ) ) );
 		} finally {
 			remove_filter( 'bbp_get_user_nicenames_from_ids', $record, 10 );
 		}

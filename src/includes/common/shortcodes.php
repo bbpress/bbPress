@@ -669,12 +669,10 @@ class BBP_Shortcodes {
 	public function display_view( $attr, $content = '' ) {
 
 		// Sanity check required info
-		if ( empty( $attr['id'] ) ) {
+		$view_id = bbp_get_string_arg( $attr, 'id' );
+		if ( '' === $view_id ) {
 			return $content;
 		}
-
-		// Set passed attribute to $view_id for clarity
-		$view_id = $attr['id'];
 
 		// Start output buffer
 		$this->start( 'bbp_single_view' );
@@ -746,7 +744,8 @@ class BBP_Shortcodes {
 
 		// Trim search attribute if it's set
 		if ( isset( $attr['search'] ) ) {
-			$attr['search'] = trim( $attr['search'] );
+			$search         = bbp_parse_string( $attr['search'] );
+			$attr['search'] = trim( $search );
 		}
 
 		// Set passed attribute to $search_terms for clarity
