@@ -1490,7 +1490,9 @@ function bbp_get_topic_status( $topic_id = 0 ) {
 	 * @param mixed $value Status of topic.
 	 * @param int $topic_id Topic id.
 	 */
-	return apply_filters( 'bbp_get_topic_status', get_post_status( $topic_id ), $topic_id );
+	$status = apply_filters( 'bbp_get_topic_status', get_post_status( $topic_id ), $topic_id );
+
+	return bbp_parse_string( $status );
 }
 
 /**
@@ -1903,7 +1905,9 @@ function bbp_get_topic_author_avatar( $topic_id = 0, $size = 40 ) {
 	 * @param int $topic_id Topic id.
 	 * @param int $size Avatar size. Defaults to 40.
 	 */
-	return apply_filters( 'bbp_get_topic_author_avatar', $author_avatar, $topic_id, $size );
+	$author_avatar = apply_filters( 'bbp_get_topic_author_avatar', $author_avatar, $topic_id, $size );
+
+	return bbp_parse_string( $author_avatar );
 }
 
 /**

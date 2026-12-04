@@ -27,6 +27,7 @@ parameters:
         - tests/phpstan/wp-query.stub
         - tests/phpstan/wp-term.stub
         - tests/phpstan/wp-user.stub
+        - tests/phpstan/wp-widget.stub
         - tests/phpstan/wpdb.stub
     dynamicConstantNames:
         - DB_HOST

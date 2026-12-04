@@ -2687,10 +2687,12 @@ function bbp_get_replies_per_page( $default = 15 ) {
 	 *
 	 * @since 2.0.1 bbPress (r3540)
 	 *
-	 * @param int $retval The replies per page setting.
+	 * @param mixed $retval The stored replies per page setting.
 	 * @param int $default Default replies per page (15).
 	 */
-	return (int) apply_filters( 'bbp_get_replies_per_page', $retval, $default );
+	$retval = apply_filters( 'bbp_get_replies_per_page', $retval, $default );
+
+	return bbp_parse_int( $retval );
 }
 
 /**
@@ -2716,10 +2718,12 @@ function bbp_get_replies_per_rss_page( $default = 25 ) {
 	 *
 	 * @since 2.0.1 bbPress (r3540)
 	 *
-	 * @param int $retval The replies per rss page setting.
+	 * @param mixed $retval The stored replies per RSS page setting.
 	 * @param int $default Default replies per page (25).
 	 */
-	return (int) apply_filters( 'bbp_get_replies_per_rss_page', $retval, $default );
+	$retval = apply_filters( 'bbp_get_replies_per_rss_page', $retval, $default );
+
+	return bbp_parse_int( $retval );
 }
 
 /** Autoembed *****************************************************************/

@@ -2217,9 +2217,9 @@ function bbp_edit_topic_tag_handler( $action = '' ) {
 			 *
 			 * @param int $tag_id The tag ID.
 			 * @param mixed $tag The result of updating the topic tag.
-			 * @param string $name The name.
-			 * @param string $slug The slug.
-			 * @param string $description The description.
+			 * @param string $name The submitted name.
+			 * @param mixed $slug The submitted slug.
+			 * @param mixed $description The submitted description.
 			 */
 			do_action( 'bbp_update_topic_tag', $tag_id, $tag, $name, $slug, $description );
 
@@ -4677,10 +4677,12 @@ function bbp_get_topics_per_page( $default = 15 ) {
 	 *
 	 * @since 2.0.1 bbPress (r3540)
 	 *
-	 * @param int $retval Number of topics per page.
+	 * @param mixed $retval The stored topics per page setting.
 	 * @param int $default Number of topics per page if no value exists.
 	 */
-	return (int) apply_filters( 'bbp_get_topics_per_page', $retval, $default );
+	$retval = apply_filters( 'bbp_get_topics_per_page', $retval, $default );
+
+	return bbp_parse_int( $retval );
 }
 
 /**
@@ -4707,10 +4709,12 @@ function bbp_get_topics_per_rss_page( $default = 25 ) {
 	 *
 	 * @since 2.0.1 bbPress (r3540)
 	 *
-	 * @param int $retval Number of topics per RSS page.
+	 * @param mixed $retval The stored topics per RSS page setting.
 	 * @param int $default Default replies per page (25).
 	 */
-	return (int) apply_filters( 'bbp_get_topics_per_rss_page', $retval, $default );
+	$retval = apply_filters( 'bbp_get_topics_per_rss_page', $retval, $default );
+
+	return bbp_parse_int( $retval );
 }
 
 /** Topic Tags ****************************************************************/

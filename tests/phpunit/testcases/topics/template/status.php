@@ -10,6 +10,23 @@
 class BBP_Tests_Topics_Template_Status extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_topic_status
+	 */
+	public function test_bbp_get_topic_status_rejects_malformed_filter_results() {
+		$topic_id = $this->factory->topic->create();
+		$filter   = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_get_topic_status', $filter );
+
+		try {
+			$this->assertSame( '', bbp_get_topic_status( $topic_id ) );
+		} finally {
+			remove_filter( 'bbp_get_topic_status', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_is_topic_sticky
 	 */
 	public function test_bbp_is_topic_sticky() {

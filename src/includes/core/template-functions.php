@@ -656,7 +656,9 @@ function bbp_get_query_template( $type, $templates = array() ) {
 	 * @param mixed $template Full template path, or false when none is found.
 	 * @param array<int, string> $templates An optional list of template candidates.
 	 */
-	return apply_filters( "bbp_{$type}_template", $template, $templates );
+	$template = apply_filters( "bbp_{$type}_template", $template, $templates );
+
+	return bbp_parse_string( $template );
 }
 
 /**

@@ -300,6 +300,9 @@ matches the caller's existing contract:
   a present malformed value becomes `''`.
 - `bbp_parse_int()` preserves scalar integer casts and returns zero for other
   values. It does not establish that a post ID is positive or exists.
+- `bbp_parse_count()` preserves integers, formatted strings, and `false`; other
+  values become `false`. Use it only where the getter accepts `false`. Forum and
+  topic count getters used in arithmetic have different return contracts.
 - `bbp_parse_id_list()` accepts scalar lists and scalar array members before
   passing them to WordPress's ID parser. It is for lists, not single IDs.
 

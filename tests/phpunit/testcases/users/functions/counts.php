@@ -10,6 +10,43 @@
 class BBP_Tests_Users_Functions_Counts extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_user_topic_count
+	 * @covers ::bbp_get_user_reply_count
+	 * @covers ::bbp_get_user_post_count
+	 */
+	public function test_user_count_getters_reject_malformed_filter_results() {
+		$user_id = $this->factory->user->create();
+		$filter  = static function() {
+			return array( 'invalid' );
+		};
+		$hooks   = array(
+			'bbp_get_user_topic_count',
+			'bbp_get_user_topic_count_int',
+			'bbp_get_user_reply_count',
+			'bbp_get_user_reply_count_int',
+			'bbp_get_user_post_count',
+			'bbp_get_user_post_count_int'
+		);
+
+		foreach ( $hooks as $hook ) {
+			add_filter( $hook, $filter );
+		}
+
+		try {
+			$this->assertFalse( bbp_get_user_topic_count( $user_id ) );
+			$this->assertFalse( bbp_get_user_topic_count( $user_id, true ) );
+			$this->assertFalse( bbp_get_user_reply_count( $user_id ) );
+			$this->assertFalse( bbp_get_user_reply_count( $user_id, true ) );
+			$this->assertFalse( bbp_get_user_post_count( $user_id ) );
+			$this->assertFalse( bbp_get_user_post_count( $user_id, true ) );
+		} finally {
+			foreach ( $hooks as $hook ) {
+				remove_filter( $hook, $filter );
+			}
+		}
+	}
+
+	/**
 	 * @covers ::bbp_update_user_reply_count
 	 */
 	function test_bbp_update_user_topic_count() {

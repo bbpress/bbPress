@@ -1219,7 +1219,7 @@ function bbp_get_default_role( $default = 'bbp_participant' ) {
 	 *
 	 * @since 2.2.0 bbPress (r4294)
 	 *
-	 * @param string $value The default forums user role.
+	 * @param mixed $value The stored default forums user role.
 	 */
 	return apply_filters( 'bbp_get_default_role', get_option( '_bbp_default_role', $default ) );
 }
@@ -1300,7 +1300,7 @@ function bbp_get_theme_package_id( $default = 'default' ) {
 	 *
 	 * @since 2.1.0 bbPress (r3830)
 	 *
-	 * @param string $value ID of the theme-package.
+	 * @param mixed $value The stored theme-package ID.
 	 */
 	return apply_filters( 'bbp_get_theme_package_id', get_option( '_bbp_theme_package_id', $default ) );
 }
@@ -1496,7 +1496,7 @@ function bbp_settings_integration( $default = 'basic' ) {
  * @since 2.6.20 bbPress (r8008)
  * @since 2.7.0 bbPress (r8306) Disallow engagement type classes.
  *
- * @param string $strategy Engagements strategy to check.
+ * @param mixed $strategy Engagements strategy to check.
  * @return bool Whether the strategy class exists and is not the base class or
  *              an engagement type.
  */
@@ -1546,7 +1546,7 @@ function bbp_engagements_strategy( $default = 'meta' ) {
 	 *
 	 * @since 2.6.0 bbPress (r6876)
 	 *
-	 * @param string $integration The user engagement storage strategy.
+	 * @param mixed $integration The filtered user engagement storage strategy.
 	 * @param string $default Default.
 	 */
 	$integration = apply_filters( 'bbp_engagements_strategy', $integration, $default );
@@ -1615,7 +1615,7 @@ function bbp_show_on_root( $default = 'forums' ) {
 	 *
 	 * @since 2.4.0 bbPress (r4932)
 	 *
-	 * @param string $value What appears at the forum root.
+	 * @param mixed $value The stored forum-root setting.
 	 */
 	return apply_filters( 'bbp_show_on_root', get_option( '_bbp_show_on_root', $default ) );
 }
@@ -2013,7 +2013,7 @@ function bbp_get_config_location( $default = '' ) {
 	 *
 	 * @since 2.1.0 bbPress (r3791)
 	 *
-	 * @param string $value The location of the bb-config.php file, if any.
+	 * @param mixed $value The stored bb-config.php location, if any.
 	 */
 	return apply_filters( 'bbp_get_config_location', get_option( 'bb-config-location', $default ) );
 }

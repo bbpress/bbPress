@@ -62,6 +62,38 @@ class BBP_Tests_Core_Options extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_topics_per_page
+	 * @covers ::bbp_get_topics_per_rss_page
+	 * @covers ::bbp_get_replies_per_page
+	 * @covers ::bbp_get_replies_per_rss_page
+	 */
+	public function test_page_count_filters_reject_non_scalar_values() {
+		$hooks = array(
+			'bbp_get_topics_per_page',
+			'bbp_get_topics_per_rss_page',
+			'bbp_get_replies_per_page',
+			'bbp_get_replies_per_rss_page'
+		);
+
+		foreach ( $hooks as $hook ) {
+			$replacement = '12';
+			$filter      = static function() use ( &$replacement ) {
+				return $replacement;
+			};
+			add_filter( $hook, $filter );
+
+			try {
+				$this->assertSame( 12, $hook() );
+
+				$replacement = array( 'invalid' );
+				$this->assertSame( 0, $hook() );
+			} finally {
+				remove_filter( $hook, $filter );
+			}
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_default_options
 	 */
 	public function test_bbp_get_default_options() {

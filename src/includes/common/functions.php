@@ -739,6 +739,26 @@ function bbp_parse_int( $value ) {
 }
 
 /**
+ * Keep a filtered count as an integer or formatted string.
+ *
+ * Count getters can return false when a count is unavailable. Preserve those
+ * values and ignore arrays or other values that cannot be used as counts.
+ *
+ * @since 2.7.0 bbPress (r8689)
+ * @access private
+ *
+ * @param mixed $value Filtered count.
+ * @return int|string|false Count value, or false when malformed.
+ */
+function bbp_parse_count( $value ) {
+	if ( is_int( $value ) || is_string( $value ) || ( false === $value ) ) {
+		return $value;
+	}
+
+	return false;
+}
+
+/**
  * Get a post by ID without falling back to the global post.
  *
  * WordPress uses the global post when get_post() receives zero. Resolve only
@@ -4778,7 +4798,7 @@ function bbp_update_post_author_caches( $objects = array() ) {
  *
  * @param string $field Name of the key.
  * @param string $context How to sanitize - raw|edit|db|display|attribute|js.
- * @return string Field value.
+ * @return mixed Field value.
  */
 function bbp_get_global_post_field( $field = 'ID', $context = 'edit' ) {
 
@@ -4793,7 +4813,7 @@ function bbp_get_global_post_field( $field = 'ID', $context = 'edit' ) {
 	 *
 	 * @since 2.1.0 bbPress (r3702)
 	 *
-	 * @param string $retval Field value.
+	 * @param mixed $retval Field value.
 	 * @param WP_Post|null $post Post object.
 	 * @param string $field Name of the key.
 	 * @param string $context How to sanitize - raw|edit|db|display|attribute|js.

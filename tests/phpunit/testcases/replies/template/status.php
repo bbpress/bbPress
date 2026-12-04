@@ -25,6 +25,25 @@ class BBP_Tests_Repliess_Template_Status extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_reply_status
+	 */
+	public function test_bbp_get_reply_status_rejects_malformed_filter_results() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$filter   = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_get_reply_status', $filter );
+
+		try {
+			$this->assertSame( '', bbp_get_reply_status( $reply_id ) );
+		} finally {
+			remove_filter( 'bbp_get_reply_status', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_reply_status
 	 * @covers ::bbp_get_reply_status
 	 */

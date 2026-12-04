@@ -684,7 +684,7 @@ function bbp_set_user_role_on_sites( $user_id = 0, $new_role = false, $site_ids 
  *
  * @param int $user_id User id.
  *
- * @return string
+ * @return string|false User's forum role, or false when unavailable.
  */
 function bbp_get_user_role( $user_id = 0 ) {
 
@@ -719,7 +719,9 @@ function bbp_get_user_role( $user_id = 0 ) {
 	 * @param int $user_id User id.
 	 * @param WP_User|false $user User object.
 	 */
-	return apply_filters( 'bbp_get_user_role', $role, $user_id, $user );
+	$role = apply_filters( 'bbp_get_user_role', $role, $user_id, $user );
+
+	return is_string( $role ) ? $role : false;
 }
 
 /**
@@ -729,7 +731,7 @@ function bbp_get_user_role( $user_id = 0 ) {
  *
  * @param int $user_id User id.
  *
- * @return string
+ * @return string|false User's site role, or false when unavailable.
  */
 function bbp_get_user_blog_role( $user_id = 0 ) {
 
@@ -764,7 +766,9 @@ function bbp_get_user_blog_role( $user_id = 0 ) {
 	 * @param int $user_id User id.
 	 * @param WP_User|false $user User object.
 	 */
-	return apply_filters( 'bbp_get_user_blog_role', $role, $user_id, $user );
+	$role = apply_filters( 'bbp_get_user_blog_role', $role, $user_id, $user );
+
+	return is_string( $role ) ? $role : false;
 }
 
 /**

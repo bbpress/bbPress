@@ -2027,7 +2027,9 @@ function bbp_get_forum_visibility( $forum_id = 0 ) {
 	 * @param mixed $visibility Forum visibility status, or false when unavailable.
 	 * @param int $forum_id Forum id.
 	 */
-	return apply_filters( 'bbp_get_forum_visibility', $visibility, $forum_id );
+	$visibility = apply_filters( 'bbp_get_forum_visibility', $visibility, $forum_id );
+
+	return bbp_parse_string( $visibility );
 }
 
 /**

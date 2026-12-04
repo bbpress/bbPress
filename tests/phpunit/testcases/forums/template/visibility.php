@@ -10,6 +10,23 @@
 class BBP_Tests_Forums_Template_Visibility extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_forum_visibility
+	 */
+	public function test_bbp_get_forum_visibility_rejects_malformed_filter_results() {
+		$forum_id = $this->factory->forum->create();
+		$filter   = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_get_forum_visibility', $filter );
+
+		try {
+			$this->assertSame( '', bbp_get_forum_visibility( $forum_id ) );
+		} finally {
+			remove_filter( 'bbp_get_forum_visibility', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forum_visibility
 	 * @covers ::bbp_get_forum_visibility
 	 */

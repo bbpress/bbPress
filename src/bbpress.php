@@ -84,6 +84,7 @@ if ( ! class_exists( 'bbPress' ) ) :
  * @property WP_Query $search_query Main search query.
  * @property BBP_User_Query $user_query Main user query.
  * @property BBP_Term_Query $term_query Main term query.
+ * @property BBP_Taxonomy_Query $taxonomy_query Main subscription taxonomy query.
  * @property stdClass $theme_compat Theme compatibility data.
  * @property stdClass $filters Registered filter data.
  * @property string $domain Text domain.

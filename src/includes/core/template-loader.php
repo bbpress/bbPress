@@ -68,10 +68,12 @@ function bbp_template_include_theme_supports( $template = '' ) {
 	 *
 	 * @since 2.0.0 bbPress (r3311)
 	 *
-	 * @param string $retval   Path to the filtered template file.
+	 * @param mixed  $retval   Path to the filtered template file, or false.
 	 * @param string $template Path to the original template file.
 	 */
-	return apply_filters( 'bbp_template_include_theme_supports', $retval, $template );
+	$retval = apply_filters( 'bbp_template_include_theme_supports', $retval, $template );
+
+	return bbp_parse_string( $retval );
 }
 
 /**

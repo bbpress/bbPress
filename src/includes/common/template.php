@@ -275,7 +275,7 @@ function bbp_is_site_public( $site_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r3398)
 	 *
-	 * @param bool $public True if site is public, false if private.
+	 * @param mixed $public Stored site visibility value.
 	 * @param int $site_id Site ID to check. Defaults to the current site.
 	 */
 	return (bool) apply_filters( 'bbp_is_site_public', $public, $site_id );
@@ -717,7 +717,7 @@ function bbp_is_custom_post_type( $post_types = false ) {
 	 * @since 2.1.0 bbPress (r3902)
 	 *
 	 * @param bool $retval Whether the current post type is one that comes with bbPress.
-	 * @param array<int, string> $original_post_types Original post type IDs.
+	 * @param mixed $original_post_types Original post type IDs.
 	 */
 	return (bool) apply_filters( 'bbp_is_custom_post_type', $retval, $original_post_types );
 }
@@ -2512,7 +2512,9 @@ function bbp_get_the_content( $args = array() ) {
 	 * @param array<string, mixed> $args Editor settings.
 	 * @param string $post_content Post content.
 	 */
-	return apply_filters( 'bbp_get_the_content', $output, $args, $post_content );
+	$output = apply_filters( 'bbp_get_the_content', $output, $args, $post_content );
+
+	return bbp_parse_string( $output );
 }
 
 /**

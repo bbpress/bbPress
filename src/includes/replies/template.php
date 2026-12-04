@@ -1165,7 +1165,9 @@ function bbp_get_reply_status( $reply_id = 0 ) {
 	 * @param mixed $value Status of reply.
 	 * @param int $reply_id Reply id.
 	 */
-	return apply_filters( 'bbp_get_reply_status', get_post_status( $reply_id ), $reply_id );
+	$status = apply_filters( 'bbp_get_reply_status', get_post_status( $reply_id ), $reply_id );
+
+	return bbp_parse_string( $status );
 }
 
 /**
@@ -1543,7 +1545,9 @@ function bbp_get_reply_author_avatar( $reply_id = 0, $size = 40 ) {
 	 * @param int $reply_id Reply ID.
 	 * @param int $size Size of the avatar. Defaults to 40.
 	 */
-	return apply_filters( 'bbp_get_reply_author_avatar', $author_avatar, $reply_id, $size );
+	$author_avatar = apply_filters( 'bbp_get_reply_author_avatar', $author_avatar, $reply_id, $size );
+
+	return bbp_parse_string( $author_avatar );
 }
 
 /**

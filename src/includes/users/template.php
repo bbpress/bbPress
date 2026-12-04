@@ -782,9 +782,11 @@ function bbp_get_current_user_name() {
 	 *
 	 * @since 2.0.0 bbPress (r2574)
 	 *
-	 * @param string $current_user_name The current user's name.
+	 * @param mixed $current_user_name The current user's name.
 	 */
-	return apply_filters( 'bbp_get_current_user_name', $current_user_name );
+	$current_user_name = apply_filters( 'bbp_get_current_user_name', $current_user_name );
+
+	return bbp_parse_string( $current_user_name );
 }
 
 /**
@@ -824,7 +826,9 @@ function bbp_get_current_user_avatar( $size = 40 ) {
 	 * @param mixed $avatar Current user avatar, or false when unavailable.
 	 * @param int $size Size of the avatar. Defaults to 40.
 	 */
-	return apply_filters( 'bbp_get_current_user_avatar', $avatar, $size );
+	$avatar = apply_filters( 'bbp_get_current_user_avatar', $avatar, $size );
+
+	return bbp_parse_string( $avatar );
 }
 
 /**
@@ -1197,7 +1201,7 @@ function bbp_get_user_display_role( $user_id = 0 ) {
 	// User have a role
 	} else {
 		$role_id = bbp_get_user_role( $user_id );
-		$role    = bbp_get_dynamic_role_name( $role_id );
+		$role    = ( false !== $role_id ) ? bbp_get_dynamic_role_name( $role_id ) : '';
 	}
 
 	// No role found so default to generic "Member"
@@ -1421,7 +1425,9 @@ function bbp_get_author_display_name( $post_id = 0 ) {
 	 * @param mixed $retval Author name, or anonymous author data.
 	 * @param int $post_id Post id.
 	 */
-	return apply_filters( 'bbp_get_author_display_name', $retval, $post_id );
+	$retval = apply_filters( 'bbp_get_author_display_name', $retval, $post_id );
+
+	return bbp_parse_string( $retval );
 }
 
 /**
@@ -1479,7 +1485,9 @@ function bbp_get_author_email( $post_id = 0 ) {
 	 * @param mixed $retval Author email, or anonymous author data.
 	 * @param int $post_id Post id.
 	 */
-	return apply_filters( 'bbp_get_author_email', $retval, $post_id );
+	$retval = apply_filters( 'bbp_get_author_email', $retval, $post_id );
+
+	return bbp_parse_string( $retval );
 }
 
 /**
@@ -1537,7 +1545,9 @@ function bbp_get_author_url( $post_id = 0 ) {
 	 * @param mixed $retval Author URL, or anonymous author data.
 	 * @param int $post_id Post id.
 	 */
-	return apply_filters( 'bbp_get_author_url', $retval, $post_id );
+	$retval = apply_filters( 'bbp_get_author_url', $retval, $post_id );
+
+	return bbp_parse_string( $retval );
 }
 
 /** Favorites *****************************************************************/
@@ -2051,7 +2061,7 @@ function bbp_term_subscription_taxonomies() {
  *
  * @since 2.7.0 bbPress (r8335)
  *
- * @return WP_Taxonomy|false Current taxonomy object, or false when unavailable.
+ * @return WP_Taxonomy Current taxonomy object.
  */
 function bbp_the_term_subscription_taxonomy() {
 	return bbpress()->taxonomy_query->the_taxonomy();
@@ -2077,7 +2087,7 @@ function bbp_get_term_subscription_taxonomy() {
 	 * @since 2.7.0 bbPress (r8335)
 	 *
 	 * @param WP_Taxonomy|false $retval Current taxonomy object, or false when unavailable.
-	 * @param string $taxonomy Taxonomy name.
+	 * @param WP_Taxonomy|null $taxonomy Current taxonomy object.
 	 */
 	return apply_filters( 'bbp_get_term_subscription_taxonomy', $retval, $taxonomy );
 }
@@ -3288,7 +3298,9 @@ function bbp_get_user_languages_dropdown( $args = array() ) {
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args See wp_dropdown_languages().
 	 */
-	return apply_filters( 'bbp_get_user_languages_dropdown', $retval, $r, $args );
+	$retval = apply_filters( 'bbp_get_user_languages_dropdown', $retval, $r, $args );
+
+	return bbp_parse_string( $retval );
 }
 
 /** Login *********************************************************************/

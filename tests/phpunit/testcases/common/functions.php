@@ -3282,6 +3282,17 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_parse_count
+	 */
+	public function test_bbp_parse_count_preserves_formatted_values_and_false() {
+		$this->assertSame( 1200, bbp_parse_count( 1200 ) );
+		$this->assertSame( '1,200', bbp_parse_count( '1,200' ) );
+		$this->assertFalse( bbp_parse_count( false ) );
+		$this->assertFalse( bbp_parse_count( array( 1200 ) ) );
+	}
+
+	/**
 	 * @covers ::bbp_get_post_by_id
 	 */
 	public function test_bbp_get_post_by_id_avoids_the_global_post_fallback() {

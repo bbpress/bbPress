@@ -180,7 +180,7 @@ function bbp_update_user_topic_count( $user_id = 0, $count = false, $difference 
 	 *
 	 * @since 2.6.0 bbPress (r5309)
 	 *
-	 * @param int|bool $count The user topic count before updating it.
+	 * @param mixed $count The user topic count before updating it.
 	 * @param int $user_id User id.
 	 */
 	$count = apply_filters( 'bbp_update_user_topic_count', $count, $user_id );
@@ -192,7 +192,7 @@ function bbp_update_user_topic_count( $user_id = 0, $count = false, $difference 
 
 	// Atomically bump an unfiltered user option
 	if ( ( false !== $difference ) && ( $count === $unfiltered_count ) ) {
-		$default  = (int) $unfiltered_count - (int) $difference;
+		$default  = bbp_parse_int( $unfiltered_count ) - $difference;
 		$meta_key = bbp_db()->get_blog_prefix() . '_bbp_topic_count';
 		$result   = bbp_bump_count_meta( 'user', $user_id, $meta_key, $difference, $default );
 
@@ -230,7 +230,7 @@ function bbp_update_user_reply_count( $user_id = 0, $count = false, $difference 
 	 *
 	 * @since 2.6.0 bbPress (r5309)
 	 *
-	 * @param int|bool $count The user reply count before updating it.
+	 * @param mixed $count The user reply count before updating it.
 	 * @param int $user_id User id.
 	 */
 	$count = apply_filters( 'bbp_update_user_reply_count', $count, $user_id );
@@ -242,7 +242,7 @@ function bbp_update_user_reply_count( $user_id = 0, $count = false, $difference 
 
 	// Atomically bump an unfiltered user option
 	if ( ( false !== $difference ) && ( $count === $unfiltered_count ) ) {
-		$default  = (int) $unfiltered_count - (int) $difference;
+		$default  = bbp_parse_int( $unfiltered_count ) - $difference;
 		$meta_key = bbp_db()->get_blog_prefix() . '_bbp_reply_count';
 		$result   = bbp_bump_count_meta( 'user', $user_id, $meta_key, $difference, $default );
 
@@ -299,10 +299,12 @@ function bbp_get_user_topic_count( $user_id = 0, $integer = false ) {
 	 * @since 2.1.0 bbPress (r3632)
 	 * @since 2.2.0 bbPress (r4258) Added the integer topic-count filter.
 	 *
-	 * @param int|string|false $count User topic count, or false when unavailable.
+	 * @param mixed $count User topic count, or false when unavailable.
 	 * @param int $user_id User ID.
 	 */
-	return apply_filters( $filter, $count, $user_id );
+	$count = apply_filters( $filter, $count, $user_id );
+
+	return bbp_parse_count( $count );
 }
 
 /**
@@ -351,10 +353,12 @@ function bbp_get_user_reply_count( $user_id = 0, $integer = false ) {
 	 * @since 2.1.0 bbPress (r3632)
 	 * @since 2.6.0 bbPress (r5309) Added the integer-count filter.
 	 *
-	 * @param int|string|false $count Unformatted count, or a formatted count after filtering.
+	 * @param mixed $count Unformatted count, or a formatted count after filtering.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( $filter, $count, $user_id );
+	$count = apply_filters( $filter, $count, $user_id );
+
+	return bbp_parse_count( $count );
 }
 
 /**
@@ -408,7 +412,9 @@ function bbp_get_user_post_count( $user_id = 0, $integer = false ) {
 	 * @param int|string|false $count Unformatted count, or a formatted count after filtering.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( $filter, $count, $user_id );
+	$count = apply_filters( $filter, $count, $user_id );
+
+	return bbp_parse_count( $count );
 }
 
 /** Last Posted ***************************************************************/

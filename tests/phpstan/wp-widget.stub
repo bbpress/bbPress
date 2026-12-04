@@ -1,0 +1,10 @@
+<?php
+
+/**
+ * WP_Widget sets the base ID to a string, including when its constructor
+ * receives an empty base ID and derives one from the class name.
+ */
+class WP_Widget {
+	/** @var string */
+	public $id_base;
+}
