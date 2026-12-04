@@ -1312,7 +1312,19 @@ function bbp_get_trash_days( $context = 'forum' ) {
  *                           not counted
  *  - count_empty_tags:      Whether to count empty tags.
  *
- * @return array<string, mixed> Array of statistics.
+ * @return array{
+ *     user_count:string,
+ *     forum_count:string,
+ *     topic_count:string,
+ *     topic_count_hidden:string,
+ *     reply_count:string,
+ *     reply_count_hidden:string,
+ *     topic_tag_count:string,
+ *     empty_topic_tag_count:string,
+ *     hidden_topic_title:string,
+ *     hidden_reply_title:string,
+ *     ...<string, mixed>
+ * } Array of statistics.
  */
 function bbp_get_statistics( $args = array() ) {
 
@@ -1565,7 +1577,17 @@ function bbp_get_statistics( $args = array() ) {
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Requested statistics.
 	 */
-	return (array) apply_filters( 'bbp_get_statistics', $statistics, $r, $args );
+	$statistics = (array) apply_filters( 'bbp_get_statistics', $statistics, $r, $args );
+
+	// Keep the display values safe for templates after filtering.
+	foreach ( array_keys( $counts ) as $key ) {
+		$value              = isset( $statistics[ $key ] ) ? $statistics[ $key ] : 0;
+		$statistics[ $key ] = is_scalar( $value ) ? (string) $value : '0';
+	}
+	$statistics['hidden_topic_title'] = bbp_get_string_arg( $statistics, 'hidden_topic_title' );
+	$statistics['hidden_reply_title'] = bbp_get_string_arg( $statistics, 'hidden_reply_title' );
+
+	return $statistics;
 }
 
 /** New/edit topic/reply helpers **********************************************/

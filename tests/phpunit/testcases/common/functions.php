@@ -1475,6 +1475,34 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_statistics
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_statistics_normalizes_display_values_after_filtering() {
+		$filter = static function( $statistics ) {
+			$statistics['user_count']         = array( 'invalid' );
+			$statistics['hidden_topic_title'] = array( 'invalid' );
+			$statistics['reply_count']        = 12;
+			$statistics['custom']             = array( 'keep' );
+			unset( $statistics['forum_count'] );
+
+			return $statistics;
+		};
+
+		add_filter( 'bbp_get_statistics', $filter );
+		try {
+			$statistics = bbp_get_statistics();
+			$this->assertSame( '0', $statistics['user_count'] );
+			$this->assertSame( '0', $statistics['forum_count'] );
+			$this->assertSame( '', $statistics['hidden_topic_title'] );
+			$this->assertSame( '12', $statistics['reply_count'] );
+			$this->assertSame( array( 'keep' ), $statistics['custom'] );
+		} finally {
+		remove_filter( 'bbp_get_statistics', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_escape_feed_cdata
 	 */
 	public function test_bbp_escape_feed_cdata_keeps_description_inside_cdata() {

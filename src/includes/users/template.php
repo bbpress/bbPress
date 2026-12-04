@@ -1009,7 +1009,7 @@ function bbp_get_user_profile_url( $user_id = 0, $user_nicename = '' ) {
 	// Bail if intercepted
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_profile_url', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
 	// Pretty permalinks
@@ -1044,7 +1044,9 @@ function bbp_get_user_profile_url( $user_id = 0, $user_nicename = '' ) {
 	 * @param int $user_id Optional user ID.
 	 * @param string|false $user_nicename User nicename, or false when unavailable.
 	 */
-	return apply_filters( 'bbp_get_user_profile_url', $url, $user_id, $user_nicename );
+	$url = apply_filters( 'bbp_get_user_profile_url', $url, $user_id, $user_nicename );
+
+	return bbp_validate_url( $url );
 }
 
 /**
@@ -1137,11 +1139,11 @@ function bbp_get_user_profile_edit_url( $user_id = 0, $user_nicename = '' ) {
 	// Bail if intercepted
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_profile_edit_url', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
 	// Get user profile URL
-	$profile_url = bbp_validate_url( bbp_get_user_profile_url( $user_id, $user_nicename ) );
+	$profile_url = bbp_get_user_profile_url( $user_id, $user_nicename );
 	$url         = false;
 
 	// Pretty permalinks
@@ -1168,7 +1170,9 @@ function bbp_get_user_profile_edit_url( $user_id = 0, $user_nicename = '' ) {
 	 * @param int $user_id Optional user ID.
 	 * @param string $user_nicename Optional user nicename.
 	 */
-	return apply_filters( 'bbp_get_user_edit_profile_url', $url, $user_id, $user_nicename );
+	$url = apply_filters( 'bbp_get_user_edit_profile_url', $url, $user_id, $user_nicename );
+
+	return bbp_validate_url( $url );
 }
 
 /**
@@ -1591,11 +1595,11 @@ function bbp_get_favorites_permalink( $user_id = 0 ) {
 	// Bail if intercepted
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_favorites_permalink', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
 	// Get user profile URL & page
-	$profile_url = bbp_validate_url( bbp_get_user_profile_url( $user_id ) );
+	$profile_url = bbp_get_user_profile_url( $user_id );
 	$url         = false;
 	$page        = (int) bbpress()->topic_query->paged;
 	$paged       = (bool) bbpress()->topic_query->in_the_loop;
@@ -1639,7 +1643,9 @@ function bbp_get_favorites_permalink( $user_id = 0 ) {
 	 * @param string|false $url URL for the user favorites page, or false when unavailable.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( 'bbp_get_favorites_permalink', $url, $user_id );
+	$url = apply_filters( 'bbp_get_favorites_permalink', $url, $user_id );
+
+	return bbp_validate_url( $url );
 }
 
 /**
@@ -1811,11 +1817,11 @@ function bbp_get_subscriptions_permalink( $user_id = 0 ) {
 	// Bail if intercepted
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_subscriptions_permalink', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
 	// Get user profile URL
-	$profile_url = bbp_validate_url( bbp_get_user_profile_url( $user_id ) );
+	$profile_url = bbp_get_user_profile_url( $user_id );
 	$url         = false;
 	$page        = 0;
 	$paged       = false;
@@ -1869,7 +1875,9 @@ function bbp_get_subscriptions_permalink( $user_id = 0 ) {
 	 * @param string|false $url URL for the user subscriptions page, or false when unavailable.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( 'bbp_get_subscriptions_permalink', $url, $user_id );
+	$url = apply_filters( 'bbp_get_subscriptions_permalink', $url, $user_id );
+
+	return bbp_validate_url( $url );
 }
 
 /**
@@ -2916,11 +2924,11 @@ function bbp_get_user_topics_created_url( $user_id = 0 ) {
 	// Bail if intercepted
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_topics_created_url', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
 	// Get user profile URL
-	$profile_url = bbp_validate_url( bbp_get_user_profile_url( $user_id ) );
+	$profile_url = bbp_get_user_profile_url( $user_id );
 	$url         = false;
 
 	// Pretty permalinks
@@ -2946,7 +2954,9 @@ function bbp_get_user_topics_created_url( $user_id = 0 ) {
 	 * @param string|false $url URL for the user topics page, or false when unavailable.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( 'bbp_get_user_topics_created_url', $url, $user_id );
+	$url = apply_filters( 'bbp_get_user_topics_created_url', $url, $user_id );
+
+	return bbp_validate_url( $url );
 }
 
 /** Replies Created ************************************************************/
@@ -2982,11 +2992,11 @@ function bbp_get_user_replies_created_url( $user_id = 0 ) {
 	// Bail if intercepted
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_replies_created_url', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
 	// Get user profile URL
-	$profile_url = bbp_validate_url( bbp_get_user_profile_url( $user_id ) );
+	$profile_url = bbp_get_user_profile_url( $user_id );
 	$url         = false;
 
 	// Pretty permalinks
@@ -3012,7 +3022,9 @@ function bbp_get_user_replies_created_url( $user_id = 0 ) {
 	 * @param string|false $url URL for the user replies page, or false when unavailable.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( 'bbp_get_user_replies_created_url', $url, $user_id );
+	$url = apply_filters( 'bbp_get_user_replies_created_url', $url, $user_id );
+
+	return bbp_validate_url( $url );
 }
 
 /** Engagements ***************************************************************/
@@ -3048,11 +3060,11 @@ function bbp_get_user_engagements_url( $user_id = 0 ) {
 	// Bail if intercepted
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_engagements_url', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
 	// Get user profile URL
-	$profile_url = bbp_validate_url( bbp_get_user_profile_url( $user_id ) );
+	$profile_url = bbp_get_user_profile_url( $user_id );
 	$url         = false;
 
 	// Pretty permalinks
@@ -3078,7 +3090,9 @@ function bbp_get_user_engagements_url( $user_id = 0 ) {
 	 * @param string|false $url URL for the user engagements page, or false when unavailable.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( 'bbp_get_user_engagements_url', $url, $user_id );
+	$url = apply_filters( 'bbp_get_user_engagements_url', $url, $user_id );
+
+	return bbp_validate_url( $url );
 }
 
 /** Mentions ******************************************************************/
@@ -3099,10 +3113,10 @@ function bbp_get_user_mentions_url( $user_id = 0 ) {
 
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_mentions_url', func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_validate_url( $intercept );
 	}
 
-	$url = bbp_validate_url( bbp_get_user_profile_url( $user_id ) );
+	$url = bbp_get_user_profile_url( $user_id );
 	if ( false !== $url ) {
 		$url = bbp_use_pretty_urls()
 			? user_trailingslashit( trailingslashit( $url ) . bbp_get_user_mentions_slug() )
@@ -3117,7 +3131,9 @@ function bbp_get_user_mentions_url( $user_id = 0 ) {
 	 * @param string|false $url The URL for a user's mentions.
 	 * @param int $user_id User id.
 	 */
-	return apply_filters( 'bbp_get_user_mentions_url', $url, $user_id );
+	$url = apply_filters( 'bbp_get_user_mentions_url', $url, $user_id );
+
+	return bbp_validate_url( $url );
 }
 
 /**

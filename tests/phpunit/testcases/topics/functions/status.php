@@ -128,6 +128,19 @@ class BBP_Tests_Topics_Functions_Status extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_open_topic
+	 */
+	public function test_bbp_open_topic_ignores_malformed_previous_status() {
+		$topic_id = $this->factory->topic->create();
+
+		bbp_close_topic( $topic_id );
+		update_post_meta( $topic_id, '_bbp_status', array( 'invalid' ) );
+
+		$this->assertSame( $topic_id, bbp_open_topic( $topic_id ) );
+		$this->assertSame( bbp_get_public_status_id(), get_post_status( $topic_id ) );
+	}
+
+	/**
 	 * @covers ::bbp_close_topic
 	 * @covers ::bbp_open_topic
 	 * @covers ::bbp_spam_topic
@@ -181,6 +194,19 @@ class BBP_Tests_Topics_Functions_Status extends BBP_UnitTestCase {
 		$this->assertSame( $topic_id, bbp_unspam_topic( $topic_id ) );
 		$this->assertTrue( has_term( 'tagged', $taxonomy, $topic_id ) );
 		$this->assertSame( "A quoted 'topic'", get_post_field( 'post_content', $topic_id ) );
+	}
+
+	/**
+	 * @covers ::bbp_unspam_topic
+	 */
+	public function test_bbp_unspam_topic_ignores_malformed_previous_status() {
+		$topic_id = $this->factory->topic->create();
+
+		bbp_spam_topic( $topic_id );
+		update_post_meta( $topic_id, '_bbp_spam_meta_status', array( 'invalid' ) );
+
+		$this->assertSame( $topic_id, bbp_unspam_topic( $topic_id ) );
+		$this->assertSame( bbp_get_public_status_id(), get_post_status( $topic_id ) );
 	}
 
 	/**

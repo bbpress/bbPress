@@ -163,6 +163,20 @@
 			$this->assertSame( 'Guest User', $cookies[ 'comment_author_' . COOKIEHASH ] );
 			$this->assertSame( 'guest@example.org', $cookies[ 'comment_author_email_' . COOKIEHASH ] );
 			$this->assertSame( 'https://example.org/', $cookies[ 'comment_author_url_' . COOKIEHASH ] );
+
+			$response = wp_remote_get( 'http://127.0.0.1:' . $port . '/?malformed=1', array( 'timeout' => 15 ) );
+			$this->assertFalse( is_wp_error( $response ), is_wp_error( $response ) ? $response->get_error_message() : '' );
+			$this->assertSame( 200, wp_remote_retrieve_response_code( $response ) );
+
+			$cookies = array();
+			foreach ( wp_remote_retrieve_cookies( $response ) as $cookie ) {
+				$cookies[ $cookie->name ] = $cookie->value;
+			}
+
+			// PHP sends empty cookie values as deletions.
+			$this->assertSame( 'deleted', $cookies[ 'comment_author_' . COOKIEHASH ] );
+			$this->assertSame( 'deleted', $cookies[ 'comment_author_email_' . COOKIEHASH ] );
+			$this->assertSame( 'deleted', $cookies[ 'comment_author_url_' . COOKIEHASH ] );
 		} finally {
 			proc_terminate( $server );
 			fclose( $pipes[1] );

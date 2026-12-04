@@ -373,6 +373,20 @@ class BBP_Tests_Replies_Functions_Status extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_unspam_reply
+	 */
+	public function test_bbp_unspam_reply_ignores_malformed_previous_status() {
+		$topic_id = $this->factory->topic->create();
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+
+		bbp_spam_reply( $reply_id );
+		update_post_meta( $reply_id, '_bbp_spam_meta_status', array( 'invalid' ) );
+
+		$this->assertSame( $reply_id, bbp_unspam_reply( $reply_id ) );
+		$this->assertSame( bbp_get_public_status_id(), get_post_status( $reply_id ) );
+	}
+
+	/**
 	 * @covers ::bbp_approve_reply
 	 */
 	public function test_bbp_approve_reply() {

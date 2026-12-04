@@ -281,7 +281,7 @@ class BBP_Tests_Users_Template_Helpers extends BBP_UnitTestCase {
 			try {
 				foreach ( array( '/%postname%/', '' ) as $permalink_structure ) {
 					$this->set_permalink_structure( $permalink_structure );
-					$this->assertSame( $unavailable, bbp_get_user_profile_url( $user_id ) );
+					$this->assertFalse( bbp_get_user_profile_url( $user_id ) );
 					foreach ( $urls as $getter => $hook ) {
 						$this->assertFalse( $getter( $user_id ), $getter );
 						add_filter( $hook, $override );
@@ -294,6 +294,46 @@ class BBP_Tests_Users_Template_Helpers extends BBP_UnitTestCase {
 				}
 			} finally {
 				remove_filter( 'bbp_get_user_profile_url', $filter );
+			}
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_user_profile_url
+	 * @covers ::bbp_get_user_profile_edit_url
+	 * @covers ::bbp_get_favorites_permalink
+	 * @covers ::bbp_get_subscriptions_permalink
+	 * @covers ::bbp_get_user_topics_created_url
+	 * @covers ::bbp_get_user_replies_created_url
+	 * @covers ::bbp_get_user_engagements_url
+	 * @covers ::bbp_get_user_mentions_url
+	 */
+	public function test_user_url_getters_reject_invalid_filter_and_intercept_values() {
+		$user_id = $this->factory->user->create();
+		$hooks   = array(
+			'bbp_get_user_profile_url'         => array( 'bbp_get_user_profile_url', 'bbp_pre_get_user_profile_url' ),
+			'bbp_get_user_profile_edit_url'    => array( 'bbp_get_user_edit_profile_url', 'bbp_pre_get_user_profile_edit_url' ),
+			'bbp_get_favorites_permalink'      => array( 'bbp_get_favorites_permalink', 'bbp_pre_get_favorites_permalink' ),
+			'bbp_get_subscriptions_permalink'  => array( 'bbp_get_subscriptions_permalink', 'bbp_pre_get_subscriptions_permalink' ),
+			'bbp_get_user_topics_created_url'  => array( 'bbp_get_user_topics_created_url', 'bbp_pre_get_user_topics_created_url' ),
+			'bbp_get_user_replies_created_url' => array( 'bbp_get_user_replies_created_url', 'bbp_pre_get_user_replies_created_url' ),
+			'bbp_get_user_engagements_url'     => array( 'bbp_get_user_engagements_url', 'bbp_pre_get_user_engagements_url' ),
+			'bbp_get_user_mentions_url'        => array( 'bbp_get_user_mentions_url', 'bbp_pre_get_user_mentions_url' ),
+		);
+
+		foreach ( array( false, null, '', '/relative/', 'javascript:alert(1)', array( 'bad' ) ) as $invalid ) {
+			$filter = static function() use ( $invalid ) {
+				return $invalid;
+			};
+			foreach ( $hooks as $getter => $getter_hooks ) {
+				foreach ( $getter_hooks as $hook ) {
+					add_filter( $hook, $filter );
+					try {
+						$this->assertFalse( $getter( $user_id ), $getter . ' via ' . $hook );
+					} finally {
+						remove_filter( $hook, $filter );
+					}
+				}
 			}
 		}
 	}

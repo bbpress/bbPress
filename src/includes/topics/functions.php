@@ -3654,7 +3654,8 @@ function bbp_open_topic( $topic_id = 0 ) {
 	do_action( 'bbp_open_topic', $topic_id );
 
 	// Get previous status
-	$topic_status = get_post_meta( $topic_id, '_bbp_status', true );
+	$previous_status = get_post_meta( $topic_id, '_bbp_status', true );
+	$topic_status    = bbp_parse_string( $previous_status );
 
 	// If no previous status, default to publish
 	if ( empty( $topic_status ) ) {
@@ -3885,7 +3886,8 @@ function bbp_unspam_topic( $topic_id = 0 ) {
 	do_action( 'bbp_unspam_topic', $topic_id );
 
 	// Get pre spam status
-	$topic_status = get_post_meta( $topic_id, '_bbp_spam_meta_status', true );
+	$previous_status = get_post_meta( $topic_id, '_bbp_spam_meta_status', true );
+	$topic_status    = bbp_parse_string( $previous_status );
 
 	// If no previous status, default to publish
 	if ( empty( $topic_status ) ) {
@@ -4779,7 +4781,7 @@ function bbp_get_topic_tag_names( $topic_id = 0, $sep = ', ' ) {
  * @since 2.6.17 bbPress (r7509)
  *
  * @param int      $topic_id Topic id.
- * @param string   $tag_names Comma-separated topic-tag names.
+ * @param mixed    $tag_names Comma-separated topic-tag names, or malformed input to ignore.
  * @param int|bool $user_id User id. Default false for the current user.
  *
  * @return string Comma-separated topic-tag names.

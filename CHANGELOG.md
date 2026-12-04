@@ -185,6 +185,10 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Kept malformed profile URLs out of user links and malformed statistics out of
+  forum count displays.
+- Restored public topic and reply statuses when saved previous statuses are
+  malformed.
 - Restored media embeds in ordinary posts shown by theme widgets on bbPress
   pages, including Twenty Fourteen's Ephemera widget.
 - Prevented sticky topics promoted to the first page from appearing again on

@@ -18,10 +18,20 @@ add_filter( 'comment_cookie_lifetime', function () {
 	return HOUR_IN_SECONDS;
 } );
 
-bbp_set_current_anonymous_user_data( array(
+$anonymous_data = array(
 	'bbp_anonymous_name'    => 'Guest User',
 	'bbp_anonymous_email'   => 'guest@example.org',
 	'bbp_anonymous_website' => 'https://example.org/',
-) );
+);
+
+if ( isset( $_GET['malformed'] ) ) {
+	$anonymous_data = array(
+		'bbp_anonymous_name'    => array( 'Guest User' ),
+		'bbp_anonymous_email'   => array( 'guest@example.org' ),
+		'bbp_anonymous_website' => array( 'https://example.org/' ),
+	);
+}
+
+bbp_set_current_anonymous_user_data( $anonymous_data );
 
 echo 'cookies-set';

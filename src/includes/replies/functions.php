@@ -2353,7 +2353,8 @@ function bbp_unspam_reply( $reply_id = 0 ) {
 	do_action( 'bbp_unspam_reply', $reply_id );
 
 	// Get pre spam status
-	$reply->post_status = get_post_meta( $reply_id, '_bbp_spam_meta_status', true );
+	$previous_status    = get_post_meta( $reply_id, '_bbp_spam_meta_status', true );
+	$reply->post_status = bbp_parse_string( $previous_status );
 
 	// If no previous status, default to publish
 	if ( empty( $reply->post_status ) ) {

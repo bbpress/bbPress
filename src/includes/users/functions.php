@@ -127,7 +127,7 @@ function bbp_get_current_anonymous_user_data( $key = '' ) {
  *
  * @since 2.0.0 bbPress (r2734)
  *
- * @param array<string, string> $anonymous_data Optional - if it's an anonymous post. Do not
+ * @param array<string, mixed> $anonymous_data Optional - if it's an anonymous post. Do not
  *                              supply if supplying $author_id. Should be
  *                              sanitized (see {@link bbp_filter_anonymous_post_data()}.
  *
@@ -146,9 +146,13 @@ function bbp_set_current_anonymous_user_data( $anonymous_data = array() ) {
 	$secure   = ( 'https' === wp_parse_url( home_url(), PHP_URL_SCHEME ) );
 
 	// Set the cookies
-	setcookie( 'comment_author_'       . COOKIEHASH, $anonymous_data['bbp_anonymous_name'],    $expiry, COOKIEPATH, COOKIE_DOMAIN, $secure );
-	setcookie( 'comment_author_email_' . COOKIEHASH, $anonymous_data['bbp_anonymous_email'],   $expiry, COOKIEPATH, COOKIE_DOMAIN, $secure );
-	setcookie( 'comment_author_url_'   . COOKIEHASH, $anonymous_data['bbp_anonymous_website'], $expiry, COOKIEPATH, COOKIE_DOMAIN, $secure );
+	$name    = bbp_get_string_arg( $anonymous_data, 'bbp_anonymous_name' );
+	$email   = bbp_get_string_arg( $anonymous_data, 'bbp_anonymous_email' );
+	$website = bbp_get_string_arg( $anonymous_data, 'bbp_anonymous_website' );
+
+	setcookie( 'comment_author_'       . COOKIEHASH, $name,    $expiry, COOKIEPATH, COOKIE_DOMAIN, $secure );
+	setcookie( 'comment_author_email_' . COOKIEHASH, $email,   $expiry, COOKIEPATH, COOKIE_DOMAIN, $secure );
+	setcookie( 'comment_author_url_'   . COOKIEHASH, $website, $expiry, COOKIEPATH, COOKIE_DOMAIN, $secure );
 }
 
 /**
