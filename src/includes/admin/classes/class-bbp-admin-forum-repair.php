@@ -212,6 +212,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 					'repaired'       => 0,
 				);
 				$data = bbp_admin_repair_tool_restore_preview( $this->state, $preview, array_keys( $preview ) );
+				/** @var array{initial:bool, batches:int, estimated_work:int, repaired:int} $preview */
 				$initial                = $preview['initial'];
 				$batches                = $preview['batches'];
 				$estimated_work         = $preview['estimated_work'];
@@ -317,7 +318,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
-	 * @param array<string, mixed> $state Saved checkpoint.
+	 * @param array<array-key, mixed> $state Saved checkpoint.
 	 * @return bool Whether the checkpoint can be resumed.
 	 */
 	protected function valid_state( $state ) {
@@ -629,6 +630,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 * @return void
 	 */
 	protected function visit_children( $node ) {
+		/** @var array{id:int, depth:int, await:int, edge:int, next:int, children:array<array-key, mixed>|false} $node */
 		// Persist each edge before descending. Clear it only with its merged total,
 		// so replaying either checkpoint cannot add a completed child twice.
 		if ( $node['await'] ) {
@@ -732,6 +734,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 		if ( ! $this->before_write( $node ) ) {
 			return 1;
 		}
+		/** @var array{id:int, key:int, values:array<string, int|string|null>, changed:bool} $node */
 		$key    = $this->meta_keys[ $node['key'] ];
 		$value  = $node['values'][ $key ];
 		$result = bbp_admin_repair_single_metadata( 'post', $node['id'], $key, $value, $limit, $this->dry_run, $this->preview_metadata );
@@ -873,6 +876,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 			$this->corrupt = true;
 			return 1;
 		}
+		/** @var array{id:int, parent:int, depth:int, phase:string, changed:bool} $node */
 		switch ( $node['phase'] ) {
 			case 'children':
 				$this->visit_children( $node );

@@ -612,6 +612,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @return bool Whether the node remains safe to write.
 	 */
 	protected function before_write( &$node ) {
+		/** @var array{id:int, observed:array<string, string>, values:array<string, int|string|null>} $node */
 		if ( ! parent::before_write( $node ) ) {
 			return false;
 		}
@@ -695,12 +696,13 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 *
 	 * @since 2.7.0 bbPress (r8359)
 	 *
-	 * @param array<string, mixed>  $node   Traversal node, passed by reference.
+	 * @param array<string, mixed> $node Traversal node, passed by reference.
 	 * @param string $key    Completed metadata key.
 	 * @param array<string, mixed> $result Shared metadata result.
 	 * @return bool Whether processing may continue.
 	 */
 	protected function after_write( &$node, $key, $result ) {
+		/** @var array{id:int, observed:array<string, string>, values:array<string, int|string|null>} $node */
 		$current = $this->metadata_snapshot( $node['id'] );
 		if ( $this->error ) {
 			return false;
@@ -781,6 +783,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @return bool Whether the aggregate was recorded.
 	 */
 	private function record_forum_topic( $node ) {
+		/** @var array{id:int, source:array{parent:int, status:string}, values:array<string, int|string|null>} $node */
 		$forum_id = $node['source']['parent'];
 		if ( ! $forum_id || $this->context['public'] !== $node['source']['status'] ) {
 			return true;
@@ -879,8 +882,8 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
-	 * @param array<string, mixed> $parent_node Parent traversal node, passed by reference.
-	 * @param array<string, mixed> $child Completed child traversal node.
+	 * @param array{values:array<string, int|string|null>, topic_time:string} $parent_node Parent traversal node, passed by reference.
+	 * @param array{returns:array{topic:int, topic_time:string, reply:int, active:int}} $child Completed child traversal node.
 	 * @param int   $edge        Child forum ID used by the parent edge.
 	 */
 	protected function merge_child( &$parent_node, $child, $edge ) {
@@ -921,6 +924,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @phpstan-impure
 	 */
 	protected function after_key( $node, $key ) {
+		/** @var array{kind:string, direct:array<string, int|string|null>, returns:array{topic:int, topic_time:string, reply:int, active:int}, values:array<string, int|string|null>, id:int, topic_time:string} $node */
 		if ( 'forums' !== $node['kind'] || null === $node['direct']['_bbp_last_reply_id'] ) {
 			return $node;
 		}

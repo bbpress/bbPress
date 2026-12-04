@@ -253,6 +253,7 @@ class BBP_Admin_Forum_Counts extends BBP_Admin_Forum_Repair {
 			return false;
 		}
 		if ( $node['counted'] ) {
+			/** @var array{id:int, direct:array<string, int>, values:array<string, int>, counted:true} $node */
 			$last_changed = wp_cache_get_last_changed( 'posts' );
 			if ( ! isset( $this->validated_counts[ $node['id'] ] ) || $last_changed !== $this->validated_counts[ $node['id'] ]['last_changed'] ) {
 				$this->validated_counts[ $node['id'] ] = array(
@@ -294,8 +295,8 @@ class BBP_Admin_Forum_Counts extends BBP_Admin_Forum_Repair {
 	 *
 	 * @since 2.7.0 bbPress (r8284)
 	 *
-	 * @param array<string, mixed> $parent_node Parent traversal node, passed by reference.
-	 * @param array<string, mixed> $child       Completed child traversal node.
+	 * @param array{values:array<string, int>} $parent_node Parent traversal node, passed by reference.
+	 * @param array{id:int, values:array<string, int>} $child Completed child traversal node.
 	 * @param int                  $edge        Child forum ID used by the parent edge.
 	 * @return void
 	 */
