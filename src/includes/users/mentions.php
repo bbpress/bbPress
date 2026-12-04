@@ -475,6 +475,13 @@ function bbp_send_mention_notifications() {
 				} else {
 					$link = ( bbp_get_reply_post_type() === $post->post_type ) ? bbp_get_reply_url( $post_id ) : bbp_get_topic_permalink( $post_id );
 				}
+				$link = bbp_validate_url( $link );
+				if ( false === $link ) {
+					if ( $switched_locale ) {
+						restore_previous_locale();
+					}
+					continue;
+				}
 
 				/**
 				 * Filters the URL of a user's mention email settings.
@@ -508,6 +515,7 @@ function bbp_send_mention_notifications() {
 				 * @param int $user_id User id.
 				 */
 				$message = apply_filters( 'bbp_mention_notification_message', $message, $post_id, $user_id );
+				$message = bbp_parse_string( $message );
 
 				/**
 				 * Filters the mention notification email subject.
@@ -519,6 +527,7 @@ function bbp_send_mention_notifications() {
 				 * @param int $user_id User id.
 				 */
 				$subject = apply_filters( 'bbp_mention_notification_subject', $subject, $post_id, $user_id );
+				$subject = bbp_parse_string( $subject );
 
 				if ( $subject && $message ) {
 					wp_mail( $user->user_email, $subject, $message );

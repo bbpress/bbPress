@@ -263,6 +263,17 @@ class BBP_Tests_Forums_Template_Forum_Last_Thing extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_forum_last_active_time
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_forum_last_active_time_ignores_non_text_meta() {
+		$forum_id = $this->factory->forum->create();
+		update_post_meta( $forum_id, '_bbp_last_active_time', array( 'invalid' ) );
+
+		$this->assertSame( '', bbp_get_forum_last_active_time( $forum_id ) );
+	}
+
+	/**
 	 * @covers ::bbp_forum_last_topic_id
 	 * @covers ::bbp_get_forum_last_topic_id
 	 */

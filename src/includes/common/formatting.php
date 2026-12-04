@@ -919,7 +919,7 @@ function bbp_number_format_i18n( $number = 0, $decimals = false ) {
  * @param string $d         Date format. Defaults to 'U'.
  * @param bool   $translate Whether to translate the date. Defaults to false.
  *
- * @return string Returns timestamp.
+ * @return int|string|false Converted timestamp or date, or false when unavailable.
  */
 function bbp_convert_date( $time, $d = 'U', $translate = false ) {
 	$new_time = mysql2date( $d, $time, $translate );
@@ -934,7 +934,12 @@ function bbp_convert_date( $time, $d = 'U', $translate = false ) {
 	 * @param bool $translate Whether to translate the date. Defaults to false.
 	 * @param string $time Time to convert.
 	 */
-	return apply_filters( 'bbp_convert_date', $new_time, $d, $translate, $time );
+	$new_time = apply_filters( 'bbp_convert_date', $new_time, $d, $translate, $time );
+	if ( is_int( $new_time ) || ( false === $new_time ) ) {
+		return $new_time;
+	}
+
+	return bbp_parse_string( $new_time );
 }
 
 /**

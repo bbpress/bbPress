@@ -175,6 +175,25 @@ class BBP_Tests_Topics_Template_Revisions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_topic_revisions
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_topic_revisions_ignores_non_array_filter_results() {
+		$topic_id = $this->factory->topic->create();
+		$this->create_topic_revision( $topic_id );
+		$filter = static function() {
+			return false;
+		};
+		add_filter( 'bbp_get_topic_revisions', $filter );
+		try {
+			$this->assertSame( array(), bbp_get_topic_revisions( $topic_id ) );
+			$this->assertSame( 0, bbp_get_topic_revision_count( $topic_id, true ) );
+		} finally {
+			remove_filter( 'bbp_get_topic_revisions', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_topic_revision_count
 	 */
 	public function test_bbp_get_topic_revision_count() {

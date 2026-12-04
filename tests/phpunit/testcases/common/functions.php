@@ -351,6 +351,22 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_convert_date
+	 * @ticket 3794
+	 */
+	public function test_bbp_convert_date_ignores_non_text_filter_results() {
+		$filter = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_convert_date', $filter );
+		try {
+			$this->assertSame( '', bbp_convert_date( '2020-01-02 03:04:05', 'Y-m-d' ) );
+		} finally {
+			remove_filter( 'bbp_convert_date', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_time_since
 	 * @covers ::bbp_get_time_since
 	 */

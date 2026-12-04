@@ -719,6 +719,7 @@ function bbp_get_forum_last_active_time( $forum_id = 0 ) {
 		}
 	}
 
+	$last_active = bbp_parse_string( $last_active );
 	$active_time = ! empty( $last_active )
 		? bbp_get_time_since( bbp_convert_date( $last_active ) )
 		: '';

@@ -111,6 +111,55 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$this->assertSame( array( 'handled' => array( $this->recipient ) ), get_post_meta( $topic, '_bbp_mention_notification', true ) );
 	}
 
+	/**
+	 * @covers ::bbp_send_mention_notifications
+	 * @ticket 3794
+	 */
+	public function test_queued_mentions_skip_malformed_primary_urls() {
+		$topic   = $this->topic();
+		$blog_id = get_current_blog_id();
+		$bbp     = bbpress();
+		$urls    = $bbp->mention_notification_urls;
+
+		$urls[ $blog_id ][ $topic ]     = array( 'invalid' );
+		$bbp->mention_notification_urls = $urls;
+
+		bbp_send_mention_notifications();
+
+		$this->assertCount( 0, $this->mail );
+	}
+
+	/**
+	 * @covers ::bbp_send_mention_notifications
+	 * @ticket 3794
+	 */
+	public function test_queued_mentions_skip_malformed_email_text() {
+		$message_filter = static function() {
+			return array( 'invalid' );
+		};
+		$subject_filter = static function() {
+			return array( 'invalid' );
+		};
+
+		$this->topic();
+		add_filter( 'bbp_mention_notification_message', $message_filter );
+		try {
+			bbp_send_mention_notifications();
+			$this->assertCount( 0, $this->mail );
+		} finally {
+			remove_filter( 'bbp_mention_notification_message', $message_filter );
+		}
+
+		$this->topic();
+		add_filter( 'bbp_mention_notification_subject', $subject_filter );
+		try {
+			bbp_send_mention_notifications();
+			$this->assertCount( 0, $this->mail );
+		} finally {
+			remove_filter( 'bbp_mention_notification_subject', $subject_filter );
+		}
+	}
+
 	public function test_new_topic_replaces_malformed_mention_queue_entries() {
 		$bbp     = bbpress();
 		$blog_id = get_current_blog_id();

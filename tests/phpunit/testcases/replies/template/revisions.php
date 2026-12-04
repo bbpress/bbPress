@@ -179,6 +179,26 @@ class BBP_Tests_Replies_Template_Revisions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_reply_revisions
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_reply_revisions_ignores_non_array_filter_results() {
+		$topic_id = $this->factory->topic->create();
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$this->create_reply_revision( $reply_id );
+		$filter = static function() {
+			return false;
+		};
+		add_filter( 'bbp_get_reply_revisions', $filter );
+		try {
+			$this->assertSame( array(), bbp_get_reply_revisions( $reply_id ) );
+			$this->assertSame( 0, bbp_get_reply_revision_count( $reply_id, true ) );
+		} finally {
+			remove_filter( 'bbp_get_reply_revisions', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_reply_revision_count
 	 */
 	public function test_bbp_get_reply_revision_count() {

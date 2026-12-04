@@ -1086,7 +1086,7 @@ function bbp_get_reply_raw_revision_log( $reply_id = 0 ) {
  * @since 2.0.0 bbPress (r2782)
  *
  * @param int $reply_id Optional. Reply id.
- * @return WP_Post[] Reply revisions, keyed by revision ID.
+ * @return array<array-key, mixed> Reply revisions, keyed by revision ID; filters may add other values.
  */
 function bbp_get_reply_revisions( $reply_id = 0 ) {
 	$reply_id  = bbp_get_reply_id( $reply_id );
@@ -1100,7 +1100,9 @@ function bbp_get_reply_revisions( $reply_id = 0 ) {
 	 * @param mixed $revisions Reply revision IDs or posts, keyed by revision ID.
 	 * @param int $reply_id Reply id.
 	 */
-	return apply_filters( 'bbp_get_reply_revisions', $revisions, $reply_id );
+	$revisions = apply_filters( 'bbp_get_reply_revisions', $revisions, $reply_id );
+
+	return is_array( $revisions ) ? $revisions : array();
 }
 
 /**

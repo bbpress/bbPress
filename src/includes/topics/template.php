@@ -1361,7 +1361,7 @@ function bbp_get_topic_raw_revision_log( $topic_id = 0 ) {
  * @since 2.0.0 bbPress (r2782)
  *
  * @param int $topic_id Optional. Topic id.
- * @return WP_Post[] Topic revisions, keyed by revision ID.
+ * @return array<array-key, mixed> Topic revisions, keyed by revision ID; filters may add other values.
  */
 function bbp_get_topic_revisions( $topic_id = 0 ) {
 	$topic_id  = bbp_get_topic_id( $topic_id );
@@ -1375,7 +1375,9 @@ function bbp_get_topic_revisions( $topic_id = 0 ) {
 	 * @param mixed $revisions Topic revision IDs or posts, keyed by revision ID.
 	 * @param int $topic_id Topic id.
 	 */
-	return apply_filters( 'bbp_get_topic_revisions', $revisions, $topic_id );
+	$revisions = apply_filters( 'bbp_get_topic_revisions', $revisions, $topic_id );
+
+	return is_array( $revisions ) ? $revisions : array();
 }
 
 /**
