@@ -22,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 2.7.0 bbPress (r8299)
  * @access private
+ * @extends BBP_Admin_Forum_Repair<array{forum:string, topic:string, reply:string, forums:list<string>, topics:list<string>, filtered:bool, public:string, version:int}>
  */
 class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 

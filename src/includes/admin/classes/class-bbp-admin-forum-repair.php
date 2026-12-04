@@ -22,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
  * @since 2.7.0 bbPress (r8299)
  * @since 2.7.0 bbPress (r8315) Revalidate shared source identity before writes and child merges.
  * @access private
+ * @template TContext of array{forum:string, topic:string, reply:string, forums:list<string>, topics:list<string>, filtered:bool}
  */
 abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 
@@ -62,7 +63,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
-	 * @var array<string, mixed>
+	 * @var TContext
 	 */
 	protected $context;
 
