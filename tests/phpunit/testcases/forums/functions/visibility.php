@@ -10,6 +10,43 @@
 class BBP_Tests_Forums_Functions_Visibility extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_hidden_forum_ids
+	 * @covers ::bbp_get_private_forum_ids
+	 * @covers ::bbp_get_password_protected_forum_ids
+	 * @covers ::bbp_get_unclassified_forum_ids
+	 * @covers ::bbp_get_excluded_forum_ids
+	 */
+	public function test_forum_id_filters_ignore_non_scalar_values() {
+		$forum_id = $this->factory->forum->create();
+		$filter   = static function() use ( $forum_id ) {
+			return array( (string) $forum_id, array( 'invalid' ) );
+		};
+		$hooks    = array(
+			'bbp_get_hidden_forum_ids',
+			'bbp_get_private_forum_ids',
+			'bbp_get_password_protected_forum_ids',
+			'bbp_get_unclassified_forum_ids',
+			'bbp_get_excluded_forum_ids',
+		);
+
+		foreach ( $hooks as $hook ) {
+			add_filter( $hook, $filter );
+		}
+
+		try {
+			$this->assertSame( array( $forum_id ), bbp_get_hidden_forum_ids() );
+			$this->assertSame( array( $forum_id ), bbp_get_private_forum_ids() );
+			$this->assertSame( array( $forum_id ), bbp_get_password_protected_forum_ids() );
+			$this->assertSame( array( $forum_id ), bbp_get_unclassified_forum_ids() );
+			$this->assertSame( array( $forum_id ), bbp_get_excluded_forum_ids() );
+		} finally {
+			foreach ( $hooks as $hook ) {
+				remove_filter( $hook, $filter );
+			}
+		}
+	}
+
+	/**
 	 * Exercise a direct-URL visibility guard for a forum and its content.
 	 *
 	 * @param string $listener   Visibility guard callback.

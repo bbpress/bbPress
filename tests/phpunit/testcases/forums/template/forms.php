@@ -9,6 +9,30 @@
  */
 class BBP_Tests_Forums_Template_Forms extends BBP_UnitTestCase {
 
+	/**
+	 * @covers ::bbp_get_form_forum_title
+	 * @covers ::bbp_get_form_forum_content
+	 */
+	public function test_forum_form_text_ignores_malformed_filter_results() {
+		$filter = static function() {
+			return array( 'invalid' );
+		};
+		$hooks  = array( 'bbp_get_form_forum_title', 'bbp_get_form_forum_content' );
+
+		foreach ( $hooks as $hook ) {
+			add_filter( $hook, $filter );
+		}
+
+		try {
+			$this->assertSame( '', bbp_get_form_forum_title() );
+			$this->assertSame( '', bbp_get_form_forum_content() );
+		} finally {
+			foreach ( $hooks as $hook ) {
+				remove_filter( $hook, $filter );
+			}
+		}
+	}
+
 	private function with_forum_edit( $forum_id, $callback ) {
 		$old_post = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
 		$old_forum_id = bbpress()->current_forum_id;

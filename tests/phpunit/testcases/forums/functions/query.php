@@ -10,6 +10,32 @@
 class BBP_Tests_Forums_Functions_Query extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_forum_query_topic_ids
+	 * @covers ::bbp_forum_query_subforum_ids
+	 */
+	public function test_forum_query_id_filters_ignore_non_scalar_values() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$child_id = $this->factory->forum->create( array( 'post_parent' => $forum_id ) );
+		$topics   = static function() use ( $topic_id ) {
+			return array( (string) $topic_id, array( 'invalid' ) );
+		};
+		$forums   = static function() use ( $child_id ) {
+			return array( (string) $child_id, array( 'invalid' ) );
+		};
+		add_filter( 'bbp_forum_query_topic_ids', $topics );
+		add_filter( 'bbp_forum_query_subforum_ids', $forums );
+
+		try {
+			$this->assertSame( array( $topic_id ), bbp_forum_query_topic_ids( $forum_id ) );
+			$this->assertSame( array( $child_id ), bbp_forum_query_subforum_ids( $forum_id ) );
+		} finally {
+			remove_filter( 'bbp_forum_query_topic_ids', $topics );
+			remove_filter( 'bbp_forum_query_subforum_ids', $forums );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_exclude_forum_ids
 	 */
 	public function test_bbp_exclude_forum_ids() {

@@ -10,6 +10,31 @@
 class BBP_Tests_Forums_Template_Status extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_forum_status
+	 * @covers ::bbp_get_forum_type
+	 */
+	public function test_forum_status_and_type_ignore_malformed_filter_results() {
+		$forum_id = $this->factory->forum->create();
+		$filter   = static function() {
+			return array( 'invalid' );
+		};
+		$hooks    = array( 'bbp_get_forum_status', 'bbp_get_forum_type' );
+
+		foreach ( $hooks as $hook ) {
+			add_filter( $hook, $filter );
+		}
+
+		try {
+			$this->assertSame( '', bbp_get_forum_status( $forum_id ) );
+			$this->assertSame( '', bbp_get_forum_type( $forum_id ) );
+		} finally {
+			foreach ( $hooks as $hook ) {
+				remove_filter( $hook, $filter );
+			}
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forum_status
 	 * @covers ::bbp_get_forum_status
 	 */

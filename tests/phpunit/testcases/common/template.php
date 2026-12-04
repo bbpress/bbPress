@@ -6,6 +6,25 @@
 class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_has_shortcode
+	 */
+	public function test_has_shortcode_ignores_non_string_content() {
+		$seen   = null;
+		$filter = static function( $retval, $found, $text ) use ( &$seen ) {
+			$seen = $text;
+			return $retval;
+		};
+		add_filter( 'bbp_has_shortcode', $filter, 10, 3 );
+
+		try {
+			$this->assertFalse( bbp_has_shortcode( array( '[bbp-login]' ) ) );
+			$this->assertSame( '', $seen );
+		} finally {
+			remove_filter( 'bbp_has_shortcode', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forums_url
 	 * @covers ::bbp_get_forums_url
 	 */

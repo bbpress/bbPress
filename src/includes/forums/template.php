@@ -1983,6 +1983,7 @@ function bbp_get_forum_status( $forum_id = 0 ) {
 	if ( empty( $status ) ) {
 		$status = 'open';
 	}
+	$status = bbp_parse_string( $status );
 
 	/**
 	 * Filters the status of the forum.
@@ -1992,7 +1993,9 @@ function bbp_get_forum_status( $forum_id = 0 ) {
 	 * @param string $status Status of forum.
 	 * @param int $forum_id Forum id.
 	 */
-	return apply_filters( 'bbp_get_forum_status', $status, $forum_id );
+	$status = apply_filters( 'bbp_get_forum_status', $status, $forum_id );
+
+	return bbp_parse_string( $status );
 }
 
 /**
@@ -2077,6 +2080,7 @@ function bbp_get_forum_type( $forum_id = 0 ) {
 	if ( empty( $retval ) ) {
 		$retval = 'forum';
 	}
+	$retval = bbp_parse_string( $retval );
 
 	/**
 	 * Filters the type of forum (category/forum/etc...).
@@ -2086,7 +2090,9 @@ function bbp_get_forum_type( $forum_id = 0 ) {
 	 * @param string $retval Forum type slug.
 	 * @param int $forum_id Forum id.
 	 */
-	return apply_filters( 'bbp_get_forum_type', $retval, $forum_id );
+	$retval = apply_filters( 'bbp_get_forum_type', $retval, $forum_id );
+
+	return bbp_parse_string( $retval );
 }
 
 /**
@@ -3001,6 +3007,7 @@ function bbp_get_form_forum_title() {
 	} else {
 		$forum_title = '';
 	}
+	$forum_title = bbp_parse_string( $forum_title );
 
 	/**
 	 * Filters the value of forum title field.
@@ -3009,7 +3016,9 @@ function bbp_get_form_forum_title() {
 	 *
 	 * @param string $forum_title Value of forum title field.
 	 */
-	return apply_filters( 'bbp_get_form_forum_title', $forum_title );
+	$forum_title = apply_filters( 'bbp_get_form_forum_title', $forum_title );
+
+	return bbp_parse_string( $forum_title );
 }
 
 /**
@@ -3045,6 +3054,7 @@ function bbp_get_form_forum_content() {
 	} else {
 		$forum_content = '';
 	}
+	$forum_content = bbp_parse_string( $forum_content );
 
 	/**
 	 * Filters the value of forum content field.
@@ -3053,7 +3063,9 @@ function bbp_get_form_forum_content() {
 	 *
 	 * @param string $forum_content Value of forum content field.
 	 */
-	return apply_filters( 'bbp_get_form_forum_content', $forum_content );
+	$forum_content = apply_filters( 'bbp_get_form_forum_content', $forum_content );
+
+	return bbp_parse_string( $forum_content );
 }
 
 /**
@@ -3274,7 +3286,7 @@ function bbp_get_form_forum_subscribed() {
 
 	// Get edit data
 	} elseif ( bbp_is_forum_edit() || bbp_is_reply_edit() ) {
-		$post_author      = (int) bbp_get_global_post_field( 'post_author', 'raw' );
+		$post_author      = bbp_parse_int( bbp_get_global_post_field( 'post_author', 'raw' ) );
 		$forum_subscribed = bbp_is_user_subscribed( $post_author, bbp_get_forum_id() );
 
 	// Get current status

@@ -10,6 +10,30 @@
 class BBP_Tests_Topics_Template_Forms extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_form_topic_title
+	 * @covers ::bbp_get_form_topic_content
+	 */
+	public function test_topic_form_text_ignores_malformed_filter_results() {
+		$filter = static function() {
+			return array( 'invalid' );
+		};
+		$hooks  = array( 'bbp_get_form_topic_title', 'bbp_get_form_topic_content' );
+
+		foreach ( $hooks as $hook ) {
+			add_filter( $hook, $filter );
+		}
+
+		try {
+			$this->assertSame( '', bbp_get_form_topic_title() );
+			$this->assertSame( '', bbp_get_form_topic_content() );
+		} finally {
+			foreach ( $hooks as $hook ) {
+				remove_filter( $hook, $filter );
+			}
+		}
+	}
+
+	/**
 	 * Topic tag name used by the topic-tag form test.
 	 *
 	 * @var string

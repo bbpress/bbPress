@@ -1595,6 +1595,7 @@ function bbp_has_shortcode( $text = '' ) {
 	if ( empty( $text ) && is_singular() ) {
 		$text = bbp_get_global_post_field( 'post_content', 'raw' );
 	}
+	$text = bbp_parse_string( $text );
 
 	// Skip if empty, or string doesn't contain the bbPress shortcode prefix
 	if ( ! empty( $text ) && ( false !== strpos( $text, '[bbp' ) ) ) {

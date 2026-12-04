@@ -9,6 +9,22 @@
  */
 class BBP_Tests_Replies_Template_Forms extends BBP_UnitTestCase {
 
+	/**
+	 * @covers ::bbp_get_form_reply_content
+	 */
+	public function test_reply_form_content_ignores_malformed_filter_results() {
+		$filter = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_get_form_reply_content', $filter );
+
+		try {
+			$this->assertSame( '', bbp_get_form_reply_content() );
+		} finally {
+			remove_filter( 'bbp_get_form_reply_content', $filter );
+		}
+	}
+
 	private function with_reply_edit( $reply_id, $callback ) {
 		$old_post = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
 		$old_reply_id = bbpress()->current_reply_id;

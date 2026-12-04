@@ -3317,6 +3317,7 @@ function bbp_get_form_reply_content() {
 	} else {
 		$reply_content = '';
 	}
+	$reply_content = bbp_parse_string( $reply_content );
 
 	/**
 	 * Filters the value of reply content field.
@@ -3325,7 +3326,9 @@ function bbp_get_form_reply_content() {
 	 *
 	 * @param string $reply_content Value of reply content field.
 	 */
-	return apply_filters( 'bbp_get_form_reply_content', $reply_content );
+	$reply_content = apply_filters( 'bbp_get_form_reply_content', $reply_content );
+
+	return bbp_parse_string( $reply_content );
 }
 
 /**

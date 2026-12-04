@@ -7,6 +7,18 @@
 class BBP_Core_Cache_Tests extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_forum_query_all_descendant_ids
+	 */
+	public function test_descendant_ids_ignore_malformed_cached_values() {
+		$forum_id  = $this->factory->forum->create();
+		$forum_ids = array( $forum_id );
+		$cache_key = 'bbp_descendant_ids:' . md5( serialize( $forum_ids ) ) . ':' . wp_cache_get_last_changed( 'bbpress_posts' );
+		wp_cache_set( $cache_key, array( (string) $forum_id, array( 'invalid' ) ), 'bbpress_posts' );
+
+		$this->assertSame( $forum_ids, bbp_forum_query_all_descendant_ids( $forum_ids ) );
+	}
+
+	/**
 	 * @group counts
 	 * @covers ::bbp_clean_post_cache
 	 */

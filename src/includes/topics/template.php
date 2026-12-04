@@ -5189,6 +5189,7 @@ function bbp_get_form_topic_title() {
 	} else {
 		$topic_title = '';
 	}
+	$topic_title = bbp_parse_string( $topic_title );
 
 	/**
 	 * Filters the value of topic title field.
@@ -5197,7 +5198,9 @@ function bbp_get_form_topic_title() {
 	 *
 	 * @param string $topic_title Value of topic title field.
 	 */
-	return apply_filters( 'bbp_get_form_topic_title', $topic_title );
+	$topic_title = apply_filters( 'bbp_get_form_topic_title', $topic_title );
+
+	return bbp_parse_string( $topic_title );
 }
 
 /**
@@ -5236,6 +5239,7 @@ function bbp_get_form_topic_content() {
 	} else {
 		$topic_content = '';
 	}
+	$topic_content = bbp_parse_string( $topic_content );
 
 	/**
 	 * Filters the value of topic content field.
@@ -5244,7 +5248,9 @@ function bbp_get_form_topic_content() {
 	 *
 	 * @param string $topic_content Value of topic content field.
 	 */
-	return apply_filters( 'bbp_get_form_topic_content', $topic_content );
+	$topic_content = apply_filters( 'bbp_get_form_topic_content', $topic_content );
+
+	return bbp_parse_string( $topic_content );
 }
 
 /**
@@ -5412,7 +5418,7 @@ function bbp_get_form_topic_subscribed() {
 
 	// Get edit data
 	} elseif ( bbp_is_topic_edit() || bbp_is_reply_edit() ) {
-		$post_author      = (int) bbp_get_global_post_field( 'post_author', 'raw' );
+		$post_author      = bbp_parse_int( bbp_get_global_post_field( 'post_author', 'raw' ) );
 		$topic_subscribed = bbp_is_user_subscribed( $post_author, bbp_get_topic_id() );
 
 	// Get current status
