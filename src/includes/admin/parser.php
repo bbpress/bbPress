@@ -2014,8 +2014,8 @@ array_pop($this->start_tags[$name]);
 if ($end_tag == BBCODE_PROHIBIT) {
 $output[] = Array(
 BBCODE_STACK_TOKEN => BBCODE_TEXT,
-BBCODE_STACK_TAG => false,
 BBCODE_STACK_TEXT => $token[BBCODE_STACK_TEXT],
+BBCODE_STACK_TAG => false,
 BBCODE_STACK_CLASS => $this->current_class,
 );
 }
@@ -2035,8 +2035,8 @@ $tag_output = $this->DoTag(BBCODE_OUTPUT, $name,
 $tag_output = $this->Internal_TagOutputText($tag_output);
 $output = Array(Array(
 BBCODE_STACK_TOKEN => BBCODE_TEXT,
-BBCODE_STACK_TAG => false,
 BBCODE_STACK_TEXT => $tag_output,
+BBCODE_STACK_TAG => false,
 BBCODE_STACK_CLASS => $this->current_class
 ));
 }
