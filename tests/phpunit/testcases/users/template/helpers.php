@@ -75,6 +75,45 @@ class BBP_Tests_Users_Template_Helpers extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_User_Query
+	 */
+	public function test_user_loop_skips_id_only_results() {
+		$user_id   = $this->factory->user->create();
+		$old_query = bbpress()->user_query;
+		$args      = array(
+			'include' => array( $user_id ),
+			'fields'  => 'ID'
+		);
+
+		try {
+			$this->assertFalse( bbp_has_users( $args ) );
+			$this->assertSame( 0, bbpress()->user_query->user_count );
+		} finally {
+			bbpress()->user_query = $old_query;
+		}
+	}
+
+	/**
+	 * @covers BBP_Term_Query
+	 */
+	public function test_term_loop_skips_id_only_results() {
+		$term_id   = $this->factory->term->create( array( 'taxonomy' => bbp_get_topic_tag_tax_id() ) );
+		$old_query = bbpress()->term_query;
+		$args      = array(
+			'taxonomy' => bbp_get_topic_tag_tax_id(),
+			'include'  => array( $term_id ),
+			'fields'   => 'ids'
+		);
+
+		try {
+			$this->assertFalse( bbp_has_terms( $args ) );
+			$this->assertSame( 0, bbpress()->term_query->term_count );
+		} finally {
+			bbpress()->term_query = $old_query;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_fallback_display_name
 	 */
 	public function test_fallback_display_name_supports_object_context_filtering() {

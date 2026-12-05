@@ -20,6 +20,15 @@ defined( 'ABSPATH' ) || exit;
 class BBP_User_Query extends WP_User_Query {
 
 	/**
+	 * User objects available to the template loop.
+	 *
+	 * @since 2.7.0 bbPress (r8735)
+	 *
+	 * @var list<WP_User>
+	 */
+	private $loop_users = array();
+
+	/**
 	 * The amount of users for the current query.
 	 *
 	 * @since 2.6.0 bbPress (r6332)
@@ -61,12 +70,20 @@ class BBP_User_Query extends WP_User_Query {
 	 * @since 2.6.0 bbPress (r6334)
 	 * @access public
 	 *
-	 * @param null|string|array<string, mixed> $query Optional. The query variables.
+	 * @param null|string|array<array-key, mixed> $query Optional. The query variables.
 	 */
 	public function __construct( $query = null ) {
 		if ( ! empty( $query ) ) {
 			parent::__construct( $query );
-			$this->user_count = count( $this->get_results() );
+
+			// The loop needs user objects even when a query requests IDs or fields.
+			foreach ( $this->get_results() as $user ) {
+				if ( $user instanceof WP_User ) {
+					$this->loop_users[] = $user;
+				}
+			}
+
+			$this->user_count = count( $this->loop_users );
 		}
 	}
 
@@ -80,7 +97,7 @@ class BBP_User_Query extends WP_User_Query {
 	 */
 	public function next_user() {
 		++$this->current_user;
-		$this->user = $this->get_results()[ $this->current_user ];
+		$this->user = $this->loop_users[ $this->current_user ];
 
 		return $this->user;
 	}
@@ -160,7 +177,7 @@ class BBP_User_Query extends WP_User_Query {
 		$this->current_user = -1;
 
 		if ( $this->user_count > 0 ) {
-			$this->user = $this->get_results()[0];
+			$this->user = $this->loop_users[0];
 		}
 	}
 }
@@ -171,6 +188,15 @@ class BBP_User_Query extends WP_User_Query {
  * @since 2.7.0 bbPress (r8335)
  */
 class BBP_Term_Query extends WP_Term_Query {
+
+	/**
+	 * Term objects available to the template loop.
+	 *
+	 * @since 2.7.0 bbPress (r8735)
+	 *
+	 * @var list<WP_Term>
+	 */
+	private $loop_terms = array();
 
 	/**
 	 * The amount of terms for the current query.
@@ -213,15 +239,23 @@ class BBP_Term_Query extends WP_Term_Query {
 	 *
 	 * @since 2.7.0 bbPress (r8335)
 	 *
-	 * @param string|array<string, mixed>|null $query Optional. Term query variables.
+	 * @param string|array<array-key, mixed>|null $query Optional. Term query variables.
 	 */
 	public function __construct( $query = null ) {
 		$this->terms = array();
 
 		if ( ! empty( $query ) ) {
 			parent::__construct( $query );
-			$this->terms      = ! is_wp_error( $this->terms ) ? (array) $this->terms : array();
-			$this->term_count = count( $this->terms );
+			$this->terms = ! is_wp_error( $this->terms ) ? (array) $this->terms : array();
+
+			// A term loop cannot use IDs or names returned by other field modes.
+			foreach ( $this->terms as $term ) {
+				if ( $term instanceof WP_Term ) {
+					$this->loop_terms[] = $term;
+				}
+			}
+
+			$this->term_count = count( $this->loop_terms );
 		}
 	}
 
@@ -234,7 +268,7 @@ class BBP_Term_Query extends WP_Term_Query {
 	 */
 	public function next_term() {
 		++$this->current_term;
-		$this->term = $this->terms[ $this->current_term ];
+		$this->term = $this->loop_terms[ $this->current_term ];
 
 		return $this->term;
 	}
@@ -287,7 +321,7 @@ class BBP_Term_Query extends WP_Term_Query {
 		$this->current_term = -1;
 
 		if ( $this->term_count > 0 ) {
-			$this->term = $this->terms[0];
+			$this->term = $this->loop_terms[0];
 		}
 	}
 }

@@ -1,5 +1,18 @@
 <?php
 
+class WP_Taxonomy {}
+
+/**
+ * WordPress parses taxonomy arguments with wp_parse_args(), including arrays
+ * that retain numeric keys from filters.
+ *
+ * @param string $taxonomy
+ * @param string|array<string> $object_type
+ * @phpstan-param array<array-key, mixed>|object|string $args
+ * @return WP_Taxonomy|WP_Error
+ */
+function register_taxonomy( $taxonomy, $object_type, $args = array() ) {}
+
 /**
  * WordPress accepts an empty taxonomy name and reports it as a WP_Error.
  *

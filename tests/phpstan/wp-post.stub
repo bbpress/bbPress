@@ -31,12 +31,24 @@ class WP_Post {
 
 /**
  * WordPress sanitizes the post type key and rejects an empty or long result.
+ * It passes registration arguments through wp_parse_args(), which preserves
+ * numeric keys supplied by filters.
  *
  * @phpstan-param string $post_type
- * @phpstan-param array<string, mixed>|object|string $args
+ * @phpstan-param array<array-key, mixed>|object|string $args
  * @return WP_Post_Type|WP_Error
  */
 function register_post_type( $post_type, $args = array() ) {}
+
+/**
+ * WordPress passes status arguments through wp_parse_args() before reading
+ * their named fields.
+ *
+ * @param string $post_status
+ * @phpstan-param array<array-key, mixed>|object|string $args
+ * @return object
+ */
+function register_post_status( $post_status, $args = array() ) {}
 
 /**
  * WordPress accepts a string context and leaves unknown contexts unformatted.
