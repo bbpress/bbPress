@@ -21,7 +21,23 @@ defined( 'ABSPATH' ) || exit;
  * @since 2.7.0 bbPress (r8315)
  * @access private
  * @phpstan-type GroupForumField array{rows_found:int, value:string|null, field_key:string|null}
- * @phpstan-type ForumMigrationPlan array{id:int, legacy:string, groups:list<int>, legacy_field:GroupForumField, groups_field:GroupForumField, skip:bool, owner:bool, ...}
+ * @phpstan-type ForumMigrationPlan array{
+ *     id:               int,
+ *     legacy:           string,
+ *     groups:           list<int>,
+ *     legacy_field:     GroupForumField,
+ *     groups_field:     GroupForumField,
+ *     skip:             bool,
+ *     owner:            bool,
+ *     scan?:            'legacy'|'current',
+ *     candidate_cursor?:int,
+ *     legacy_matches?:  list<int>,
+ *     current_matches?: list<int>,
+ *     group?:           int,
+ *     update_group?:    bool,
+ *     group_source?:    array<string, mixed>|false,
+ *     ...
+ * }
  */
 class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 
@@ -127,6 +143,9 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		$this->dry_run         = $dry_run;
 		$this->async           = $dry_run && bbp_admin_repair_tool_is_async_dry_run();
 		$prefix                = apply_filters( 'bp_core_get_table_prefix', $this->db->base_prefix );
+		if ( ! is_string( $prefix ) ) {
+			$prefix = $this->db->base_prefix;
+		}
 		$this->groups_table    = $prefix . 'bp_groups';
 		$this->groupmeta_table = $prefix . 'bp_groups_groupmeta';
 	}
@@ -495,14 +514,18 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		if ( false === $field ) {
 			return false;
 		}
-		if ( null !== $group && ( ! is_object( $group ) || ! isset( $group->status ) || ! is_string( $group->status ) ) ) {
+		if ( null === $group ) {
+			$status = '';
+		} elseif ( is_object( $group ) && isset( $group->status ) && is_string( $group->status ) ) {
+			$status = $group->status;
+		} else {
 			$this->fail( 'groups-read' );
 			return false;
 		}
 		return array(
 			'id'     => $id,
 			'exists' => null !== $group,
-			'status' => $group ? $group->status : '',
+			'status' => $status,
 			'forum'  => $field,
 		);
 	}
@@ -630,6 +653,11 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 				|| ( null !== $field['field_key'] && ! is_string( $field['field_key'] ) ) ) {
 				return false;
 			}
+		}
+		$invalid_group  = array_key_exists( 'group', $plan ) && ! is_int( $plan['group'] );
+		$invalid_update = array_key_exists( 'update_group', $plan ) && ! is_bool( $plan['update_group'] );
+		if ( $invalid_group || $invalid_update ) {
+			return false;
 		}
 		if ( isset( $plan['group'] ) && $plan['group'] ) {
 			if ( ! isset( $plan['group_source'] ) || ! is_array( $plan['group_source'] )

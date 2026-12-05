@@ -88,6 +88,29 @@ class BBP_Tests_Admin_Upgrade_SQL extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_admin_upgrade_group_forum_relationships
+	 */
+	public function test_group_forum_upgrade_uses_base_prefix_after_invalid_filter() {
+		global $wpdb;
+
+		$forum_id = $this->factory->forum->create();
+		update_post_meta( $forum_id, '_bbp_old_forum_id', '42' );
+		$wpdb->insert( $this->groups_table, array( 'id' => 7, 'status' => 'public' ) );
+		$wpdb->insert( $this->groupmeta_table, array( 'group_id' => 7, 'meta_key' => 'forum_id', 'meta_value' => '42' ) );
+		$invalid_prefix = static function() {
+			return array( 'invalid' );
+		};
+		add_filter( 'bp_core_get_table_prefix', $invalid_prefix );
+
+		try {
+			$this->assertSame( 0, bbp_admin_upgrade_group_forum_relationships()[0] );
+			$this->assertSame( array( 7 ), get_post_meta( $forum_id, '_bbp_group_ids', true ) );
+		} finally {
+			remove_filter( 'bp_core_get_table_prefix', $invalid_prefix );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_admin_upgrade_group_forum_relationships
 	 * @covers ::bbp_admin_upgrade_group_forum_relationships_dry_run
 	 * @covers ::bbp_admin_upgrade_group_forum_relationships_process
 	 */

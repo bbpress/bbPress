@@ -86,7 +86,7 @@ if ( ! class_exists( 'bbPress' ) ) :
  * @property BBP_Term_Query $term_query Main term query.
  * @property BBP_Taxonomy_Query $taxonomy_query Main subscription taxonomy query.
  * @property stdClass $theme_compat Theme compatibility data.
- * @property stdClass $filters Registered filter data.
+ * @property stdClass&object{wp_filter: array<string, WP_Hook|array<int, array<string, array{function: callable, accepted_args: int}>>>, merged_filters: array<string, mixed>} $filters Saved WordPress filters.
  * @property string $domain Text domain.
  * @property WP_Error $errors Error queue.
  * @property int $tab_index Default tab index.
@@ -676,8 +676,13 @@ final class bbPress {
 
 		/** Theme Compat ******************************************************/
 
-		$this->theme_compat   = new stdClass(); // Base theme compatibility class
-		$this->filters        = new stdClass(); // Used when adding/removing filters
+		$this->theme_compat = new stdClass(); // Base theme compatibility class
+
+		// Keep WordPress filters that bbPress removes temporarily.
+		$this->filters = (object) array(
+			'wp_filter'      => array(),
+			'merged_filters' => array()
+		);
 
 		/** Users *************************************************************/
 

@@ -51,7 +51,7 @@ class BBP_Theme_Compat {
 	 *     'url'     => URL to theme
 	 * );
 	 *
-	 * @var array<string, mixed>
+	 * @var array<array-key, mixed>
 	 */
 	private $_data = array(); // phpcs:ignore PSR2.Classes.PropertyDeclaration.Underscore
 
