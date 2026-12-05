@@ -2322,7 +2322,7 @@ function bbp_get_reply_position( $reply_id = 0, $topic_id = 0, $view_all = false
  * @since 2.7.0 bbPress (r8634)
  * @access private
  *
- * @param array<string, mixed> $args Parsed link arguments.
+ * @param array<mixed> $args Parsed link arguments.
  * @return WP_Post|null Reply, or null for an invalid ID.
  */
 function bbp_get_reply_for_link( $args ) {

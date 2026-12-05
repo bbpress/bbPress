@@ -3198,7 +3198,7 @@ function bbp_get_topic_class( $topic_id = 0, $classes = array() ) {
  * @since 2.7.0 bbPress (r8634)
  * @access private
  *
- * @param array<string, mixed> $args Parsed link arguments.
+ * @param array<mixed> $args Parsed link arguments.
  * @return WP_Post|null Topic, or null for an invalid ID.
  */
 function bbp_get_topic_for_link( $args ) {

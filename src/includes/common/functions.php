@@ -745,9 +745,9 @@ function bbp_parse_string( $value ) {
  * @since 2.7.0 bbPress (r8637)
  * @access private
  *
- * @param array<string, mixed> $args    Argument values.
- * @param string               $key     Argument name.
- * @param string               $default Value for a missing or null argument.
+ * @param array<mixed> $args    Argument values.
+ * @param string       $key     Argument name.
+ * @param string       $default Value for a missing or null argument.
  * @return string Renderable argument value.
  */
 function bbp_get_string_arg( $args, $key, $default = '' ) {
