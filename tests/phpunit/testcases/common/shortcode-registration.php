@@ -22,9 +22,10 @@ class BBP_Tests_Common_Shortcode_Registration extends BBP_UnitTestCase {
 
 	public function filter_shortcodes() {
 		return array(
-			''          => '__return_empty_string',
-			0           => '__return_empty_string',
-			'bbp-valid' => '__return_empty_string',
+			''           => '__return_empty_string',
+			0            => '__return_empty_string',
+			'bbp-valid'  => '__return_empty_string',
+			'bbp-broken' => array( 'missing', 'callback' ),
 		);
 	}
 
@@ -39,6 +40,7 @@ class BBP_Tests_Common_Shortcode_Registration extends BBP_UnitTestCase {
 			$this->assertFalse( shortcode_exists( '' ) );
 			$this->assertTrue( shortcode_exists( '0' ) );
 			$this->assertTrue( shortcode_exists( 'bbp-valid' ) );
+			$this->assertFalse( shortcode_exists( 'bbp-broken' ) );
 		} finally {
 			remove_filter( 'bbp_shortcodes', array( $this, 'filter_shortcodes' ) );
 			remove_shortcode( '0' );

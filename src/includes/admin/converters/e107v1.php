@@ -603,12 +603,12 @@ class e107v1 extends BBP_Converter_Base {
 	 * A mini cache system to reduce database calls to user ID's
 	 *
 	 * @param string $field Source user ID field.
-	 * @return string
+	 * @return int|string Mapped user ID, or the source ID when users are not imported.
 	 */
 	protected function callback_e107v1_userid( $field ) {
 
 		// Strip only the user id from the topic and reply authors
-		$field = $this->replace_string( '/(\d+?)+\.[\S\s]+/', '$1', $field );
+		$field = $this->replace_string( '/(\d+)\.[\S\s]+/', '$1', $field );
 
 		if ( ! isset( $this->map_userid[ $field ] ) ) {
 
@@ -620,8 +620,13 @@ class e107v1 extends BBP_Converter_Base {
 			}
 			// phpcs:enable
 
-			if ( ! is_null( $row ) ) {
-				$this->map_userid[ $field ] = $row->value_id;
+			$value_id = null;
+			if ( is_object( $row ) && isset( $row->value_id ) ) {
+				$value_id = $row->value_id;
+			}
+
+			if ( is_int( $value_id ) || is_string( $value_id ) ) {
+				$this->map_userid[ $field ] = $value_id;
 			} elseif ( true === $this->convert_users ) {
 				$this->map_userid[ $field ] = 0;
 			} else {

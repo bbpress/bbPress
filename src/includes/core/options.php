@@ -679,14 +679,14 @@ function bbp_get_subscription_subtype_labels() {
 	// Registered post types
 	foreach ( get_post_types( array(), 'objects' ) as $post_type ) {
 		if ( ! empty( $post_type->bbp_subscriptions ) ) {
-			$labels[ 'post:' . $post_type->name ] = $post_type->labels->name;
+			$labels[ 'post:' . $post_type->name ] = bbp_parse_string( $post_type->labels->name );
 		}
 	}
 
 	// Registered taxonomies
 	foreach ( get_taxonomies( array(), 'objects' ) as $taxonomy ) {
 		if ( ! empty( $taxonomy->bbp_subscriptions ) ) {
-			$labels[ 'term:' . $taxonomy->name ] = $taxonomy->labels->name;
+			$labels[ 'term:' . $taxonomy->name ] = bbp_parse_string( $taxonomy->labels->name );
 		}
 	}
 
@@ -2043,7 +2043,13 @@ function bbp_get_raw_option( $option, $default = false ) {
 	if ( ! empty( $db->last_error ) ) {
 		return array( false, $default, false );
 	}
-	return array( true, $row ? maybe_unserialize( $row->option_value ) : $default, is_object( $row ) );
+	if ( ! is_object( $row ) ) {
+		return array( true, $default, false );
+	}
+	if ( ! isset( $row->option_value ) || ! is_string( $row->option_value ) ) {
+		return array( false, $default, true );
+	}
+	return array( true, maybe_unserialize( $row->option_value ), true );
 }
 
 /**

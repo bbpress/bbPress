@@ -30,6 +30,30 @@ class BBP_Tests_Admin_Converters_e107v1 extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers e107v1::callback_e107v1_userid
+	 * @ticket BBP3794
+	 */
+	public function test_callback_e107v1_userid_rejects_invalid_mapping_row() {
+		global $wpdb;
+
+		$database = $this->getMockBuilder( 'wpdb' )
+			->disableOriginalConstructor()
+			->onlyMethods( array( 'prepare', 'get_row' ) )
+			->getMock();
+		$database->usermeta = $wpdb->usermeta;
+		$database->method( 'prepare' )->willReturn( 'SELECT value_id FROM source' );
+		$database->method( 'get_row' )->willReturn( (object) array( 'value_id' => array( 'invalid' ) ) );
+
+		$property = new ReflectionProperty( 'BBP_Converter_Base', 'wpdb' );
+		$property->setAccessible( true );
+		$property->setValue( $this->converter, $database );
+
+		$method = new ReflectionMethod( 'e107v1', 'callback_e107v1_userid' );
+		$method->setAccessible( true );
+		$this->assertSame( '42', $method->invoke( $this->converter, '42.imported' ) );
+	}
+
+	/**
 	 * @covers e107v1::callback_savepass
 	 * @ticket BBP3684
 	 */

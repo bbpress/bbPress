@@ -636,7 +636,7 @@ function bbp_set_user_role_on_sites( $user_id = 0, $new_role = false, $site_ids 
 	 * @param string|bool $new_role New role.
 	 */
 	$site_ids = (array) apply_filters( 'bbp_set_user_role_site_ids', $site_ids, $user_id, $new_role );
-	$site_ids = array_unique( array_map( 'intval', $site_ids ) );
+	$site_ids = array_unique( array_map( 'bbp_parse_int', $site_ids ) );
 
 	foreach ( $site_ids as $index => $site_id ) {
 		if ( 0 >= $site_id ) {

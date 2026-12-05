@@ -28,6 +28,7 @@ parameters:
         - tests/phpstan/wp-cli.php
     stubFiles:
         - tests/phpstan/buddypress.stub
+        - tests/phpstan/php-formatting.stub
         - tests/phpstan/wp-admin.stub
         - tests/phpstan/wp-metadata.stub
         - tests/phpstan/wp-escaping.stub
@@ -36,6 +37,7 @@ parameters:
         - tests/phpstan/wp-html-processor.stub
         - tests/phpstan/wp-post.stub
         - tests/phpstan/wp-pagination.stub
+        - tests/phpstan/wp-password.stub
         - tests/phpstan/wp-query.stub
         - tests/phpstan/wp-term.stub
         - tests/phpstan/wp-user.stub

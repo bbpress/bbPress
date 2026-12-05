@@ -128,7 +128,7 @@ final class bbPress {
 	/**
 	 * Topic views.
 	 *
-	 * @var array<string, array{title: string, query: array<string, mixed>, feed: bool}>
+	 * @var array<string, array{title: string, query: array<array-key, mixed>, feed: bool}>
 	 */
 	public $views = array();
 

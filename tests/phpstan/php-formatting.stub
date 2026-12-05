@@ -1,0 +1,11 @@
+<?php
+
+/**
+ * PHP returns original characters mapped to their HTML entities.
+ *
+ * @param int    $table    Translation table.
+ * @param int    $flags    HTML entity flags.
+ * @param string $encoding Character encoding.
+ * @return array<string, string> Translation table.
+ */
+function get_html_translation_table( $table = HTML_SPECIALCHARS, $flags = ENT_COMPAT, $encoding = 'UTF-8' ) {}

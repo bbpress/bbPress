@@ -634,8 +634,17 @@ function bbp_admin_repair_get_users_batch( $args, $cursor, $upper_id, $size, &$m
 			$query->query_vars    = array_merge( $query->query_vars, $batch_args );
 			$query->query_fields  = "{$db->users}.ID";
 			$query->query_orderby = "ORDER BY {$db->users}.ID ASC";
-			$query->query_limit   = $db->prepare( 'LIMIT %d', $batch_args['number'] );
-			$query->query_where  .= $db->prepare( " AND {$db->users}.ID > %d AND {$db->users}.ID <= %d", $cursor, $upper_id );
+
+			$limit = $db->prepare( 'LIMIT %d', $batch_args['number'] );
+			$range = $db->prepare( " AND {$db->users}.ID > %d AND {$db->users}.ID <= %d", $cursor, $upper_id );
+			$where = $query->query_where;
+			if ( is_string( $where ) && is_string( $limit ) && is_string( $range ) ) {
+				$query->query_limit = $limit;
+				$query->query_where = $where . $range;
+			} else {
+				$query->query_limit = 'LIMIT 0';
+				$query->query_where = 'WHERE 1=0';
+			}
 		}
 	};
 	add_action( 'pre_user_query', $bound );

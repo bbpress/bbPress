@@ -1110,6 +1110,41 @@ class BBP_Tests_Core_Options extends BBP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @covers ::bbp_get_raw_option
+	 */
+	public function test_raw_option_rejects_a_non_string_database_value() {
+		$db      = bbp_db();
+		$read_db = new class( $db ) {
+			public $options;
+			public $last_error = '';
+			private $db;
+
+			public function __construct( $db ) {
+				$this->db      = $db;
+				$this->options = $db->options;
+			}
+
+			public function prepare( $query, $option ) {
+				return $this->db->prepare( $query, $option );
+			}
+
+			public function get_row( $query ) {
+				return (object) array( 'option_value' => array( 'invalid' ) );
+			}
+		};
+		$filter  = static function ( $value, $name ) use ( $read_db ) {
+			return ( 'wpdb' === $name ) ? $read_db : $value;
+		};
+
+		add_filter( 'bbp_get_global_object', $filter, 10, 2 );
+		try {
+			$this->assertSame( array( false, 'fallback', true ), bbp_get_raw_option( 'bbp_test_option', 'fallback' ) );
+		} finally {
+			remove_filter( 'bbp_get_global_object', $filter, 10 );
+		}
+	}
+
 	public static function slug_option_provider() {
 		return array(
 			'root'                => array( 'bbp_get_root_slug', '_bbp_root_slug', 'forums' ),

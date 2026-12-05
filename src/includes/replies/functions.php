@@ -3367,6 +3367,7 @@ function bbp_list_replies( $args = array() ) {
 		$r['per_page'],
 		$r
 	);
+	$walked_html = bbp_parse_string( $walked_html );
 
 	// Override the "max_num_pages" setting
 	$bbp->max_num_pages = isset( $walker->max_pages ) ? $walker->max_pages : 0;

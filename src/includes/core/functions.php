@@ -231,7 +231,7 @@ function bbp_update_reply_to_id( $post_id = 0, $reply_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2789)
  *
- * @return array<string, array{title: string, query: array<string, mixed>, feed: bool}> Views.
+ * @return array<string, array{title: string, query: array<array-key, mixed>, feed: bool}> Views.
  */
 function bbp_get_views() {
 	return bbpress()->views;
@@ -248,7 +248,7 @@ function bbp_get_views() {
  * @param bool   $feed Have a feed for the view? Defaults to true.
  * @param string $capability Capability that the current user must have.
  *
- * @return array{title: string, query: array<string, mixed>, feed: bool}|false Registered view, or false if registration fails.
+ * @return array{title: string, query: array<array-key, mixed>, feed: bool}|false Registered view, or false if registration fails.
  */
 function bbp_register_view( $view, $title, $query_args = '', $feed = true, $capability = '' ) {
 
@@ -342,7 +342,7 @@ function bbp_view_query( $view = '', $new_args = '' ) {
  *
  * @param string $view View name.
  *
- * @return array<string, mixed> Query arguments.
+ * @return array<array-key, mixed> Query arguments.
  */
 function bbp_get_view_query_args( $view = '' ) {
 	$bbp    = bbpress();
@@ -356,7 +356,7 @@ function bbp_get_view_query_args( $view = '' ) {
 	 *
 	 * @since 2.1.0 bbPress (r3702)
 	 *
-	 * @param array<string, mixed> $retval Query arguments.
+	 * @param array<array-key, mixed> $retval Query arguments.
 	 * @param string $view View name.
 	 */
 	return (array) apply_filters( 'bbp_get_view_query_args', $retval, $view );

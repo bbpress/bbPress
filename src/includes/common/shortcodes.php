@@ -23,7 +23,7 @@ class BBP_Shortcodes {
 	/**
 	 * Shortcode => function.
 	 *
-	 * @var array<string, callable>
+	 * @var array<array-key, callable>
 	 */
 	public $codes = array();
 
@@ -61,7 +61,7 @@ class BBP_Shortcodes {
 		 *
 		 * @param array $shortcodes The registered bbPress shortcodes.
 		 */
-		$this->codes = apply_filters(
+		$codes = apply_filters(
 			'bbp_shortcodes',
 			array(
 
@@ -109,6 +109,13 @@ class BBP_Shortcodes {
 		);
 
 		// phpcs:enable
+
+		$this->codes = array();
+		foreach ( (array) $codes as $code => $callback ) {
+			if ( is_callable( $callback ) ) {
+				$this->codes[ $code ] = $callback;
+			}
+		}
 	}
 
 	/**

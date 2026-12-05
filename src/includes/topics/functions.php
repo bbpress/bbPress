@@ -4954,7 +4954,7 @@ function bbp_topic_content_autoembed() {
  *
  * @since 2.0.0 bbPress (r3171)
  *
- * @param array<string, mixed> $topics_query Topics query arguments.
+ * @param array<array-key, mixed> $topics_query Topics query arguments.
  *
  * @return void
  */

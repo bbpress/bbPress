@@ -810,6 +810,41 @@ class BBP_Tests_Users_Functions_Capabilities extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_set_user_role_on_sites
+	 * @ticket BBP3794
+	 * @group multisite
+	 */
+	public function test_set_user_role_on_sites_skips_malformed_filtered_ids() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'This test requires multisite.' );
+		}
+
+		$user_id = $this->factory->user->create( array( 'role' => 'subscriber' ) );
+		$site_id = $this->factory->blog->create();
+		$filter  = static function () use ( $site_id ) {
+			return array( array( 'invalid' ), (string) $site_id );
+		};
+
+		add_user_to_blog( $site_id, $user_id, 'subscriber' );
+		add_filter( 'bbp_set_user_role_site_ids', $filter );
+		try {
+			$this->assertSame(
+				array( $site_id => bbp_get_participant_role() ),
+				bbp_set_user_role_on_sites( $user_id, bbp_get_participant_role(), array( $site_id ) )
+			);
+
+			switch_to_blog( $site_id );
+			try {
+				$this->assertSame( bbp_get_participant_role(), bbp_get_user_role( $user_id ) );
+			} finally {
+				restore_current_blog();
+			}
+		} finally {
+			remove_filter( 'bbp_set_user_role_site_ids', $filter );
+		}
+	}
+
+	/**
 	 * @ticket BBP3262
 	 * @covers ::bbp_set_user_role_on_sites
 	 * @group multisite

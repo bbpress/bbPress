@@ -1766,7 +1766,7 @@ function bbp_filter_anonymous_post_data( $args = array() ) {
 	 *
 	 * @since 2.0.0 bbPress (r2734)
 	 *
-	 * @param array<string, mixed> $r Filtered anonymous author data.
+	 * @param array<array-key, mixed> $r Filtered anonymous author data.
 	 * @param array<string, mixed> $args If no args are there, then $_POST values are.
 	 */
 	return (array) apply_filters( 'bbp_filter_anonymous_post_data', $r, $args );
@@ -1777,8 +1777,8 @@ function bbp_filter_anonymous_post_data( $args = array() ) {
  *
  * @since 2.6.0 bbPress (r6400)
  *
- * @param array<string, mixed> $anonymous_data Anonymous author data to sanitize.
- * @return array<string, mixed> Sanitized anonymous author data.
+ * @param array<array-key, mixed> $anonymous_data Anonymous author data to sanitize.
+ * @return array<array-key, mixed> Sanitized anonymous author data.
  */
 function bbp_sanitize_anonymous_post_author( $anonymous_data = array() ) {
 
@@ -1815,8 +1815,8 @@ function bbp_sanitize_anonymous_post_author( $anonymous_data = array() ) {
 	 *
 	 * @since 2.6.0 bbPress (r6400)
 	 *
-	 * @param array<string, mixed> $r Sanitized anonymous author data.
-	 * @param array<string, mixed> $anonymous_data Anonymous author data to sanitize.
+	 * @param array<array-key, mixed> $r Sanitized anonymous author data.
+	 * @param array<array-key, mixed> $anonymous_data Anonymous author data to sanitize.
 	 */
 	return (array) apply_filters( 'bbp_sanitize_anonymous_post_author', $r, $anonymous_data );
 }

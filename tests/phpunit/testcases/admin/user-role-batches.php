@@ -118,6 +118,52 @@ class BBP_Tests_Admin_User_Role_Batches extends BBP_UnitTestCase {
 		}
 	}
 
+	public function test_user_batch_query_fails_closed_when_a_bound_cannot_be_prepared() {
+		$db      = bbp_db();
+		$read_db = new class( $db ) {
+			public $users;
+			public $last_error = '';
+			public $fail;
+			private $db;
+
+			public function __construct( $db ) {
+				$this->db    = $db;
+				$this->users = $db->users;
+			}
+
+			public function prepare( $query, ...$args ) {
+				if ( false !== strpos( $query, $this->fail ) ) {
+					return null;
+				}
+				return $this->db->prepare( $query, ...$args );
+			}
+		};
+		$filter = static function ( $value, $name ) use ( $read_db ) {
+			return ( 'wpdb' === $name ) ? $read_db : $value;
+		};
+		$where   = '';
+		$limit   = '';
+		$inspect = static function ( $query ) use ( &$where, &$limit ) {
+			$where = $query->query_where;
+			$limit = $query->query_limit;
+		};
+
+		add_filter( 'bbp_get_global_object', $filter, 10, 2 );
+		add_action( 'pre_user_query', $inspect, 20 );
+		try {
+			foreach ( array( 'LIMIT', ' AND ' ) as $failure ) {
+				$read_db->fail = $failure;
+				$matched       = 0;
+				$this->assertSame( array(), bbp_admin_repair_get_users_batch( array(), 0, 100, 10, $matched ) );
+				$this->assertSame( 'WHERE 1=0', $where );
+				$this->assertSame( 'LIMIT 0', $limit );
+			}
+		} finally {
+			remove_action( 'pre_user_query', $inspect, 20 );
+			remove_filter( 'bbp_get_global_object', $filter, 10 );
+		}
+	}
+
 	/** @dataProvider boundaries */
 	public function test_previews_match_bounded_assignments_and_completed_reruns_are_noops( $size ) {
 		$ids = $this->fixture();
