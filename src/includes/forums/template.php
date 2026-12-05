@@ -261,10 +261,10 @@ function bbp_forums() {
  *
  * @since 2.0.0 bbPress (r2464)
  *
- * @return null Sets up the current forum and returns null.
+ * @return void Sets up the current forum.
  */
 function bbp_the_forum() {
-	return bbpress()->forum_query->the_post();
+	bbpress()->forum_query->the_post();
 }
 
 /** Forum *********************************************************************/
@@ -704,7 +704,8 @@ function bbp_get_forum_last_active_time( $forum_id = 0 ) {
 	}
 	if ( ! empty( $active_id ) && ! bbp_is_forum_activity_public( $active_id ) ) {
 		/** This filter is documented in src/includes/forums/template.php. */
-		return apply_filters( 'bbp_get_forum_last_active', '', $forum_id );
+		$last_active = apply_filters( 'bbp_get_forum_last_active', '', $forum_id );
+		return bbp_parse_string( $last_active );
 	}
 	$last_active = get_post_meta( $forum_id, '_bbp_last_active_time', true );
 
@@ -818,7 +819,8 @@ function bbp_get_forum_freshness_link( $forum_id = 0 ) {
 	// Existing forum metadata may still point to non-public content
 	if ( ! empty( $active_id ) && ( ! bbp_is_forum_activity_public( $active_id ) || ( ! empty( $rendered_id ) && ! bbp_is_forum_activity_public( $rendered_id ) ) ) ) {
 		/** This filter is documented in src/includes/forums/template.php. */
-		return apply_filters( 'bbp_get_forum_freshness_link', '-', $forum_id, '', '', '', $active_id );
+		$link = apply_filters( 'bbp_get_forum_freshness_link', '-', $forum_id, '', '', '', $active_id );
+		return bbp_parse_string( $link );
 	}
 
 	if ( bbp_is_topic( $active_id ) ) {
@@ -2903,7 +2905,8 @@ function bbp_get_single_forum_description( $args = array() ) {
 	 */
 	if ( ! apply_filters( 'bbp_use_single_forum_description', true, $r, $args ) ) {
 		/** This filter is documented in src/includes/forums/template.php. */
-		return apply_filters( 'bbp_get_single_forum_description', '', $r, $args );
+		$description = apply_filters( 'bbp_get_single_forum_description', '', $r, $args );
+		return bbp_parse_string( $description );
 	}
 
 	// Validate forum_id
@@ -3447,7 +3450,8 @@ function bbp_get_form_forum_type_dropdown( $args = array() ) {
 	 */
 	$dropdown = (string) ob_get_clean();
 
-	return apply_filters( 'bbp_get_form_forum_type_dropdown', $dropdown, $r, $args );
+	$dropdown = apply_filters( 'bbp_get_form_forum_type_dropdown', $dropdown, $r, $args );
+	return bbp_parse_string( $dropdown );
 }
 
 /**
@@ -3553,7 +3557,8 @@ function bbp_get_form_forum_status_dropdown( $args = array() ) {
 	 */
 	$dropdown = (string) ob_get_clean();
 
-	return apply_filters( 'bbp_get_form_forum_status_dropdown', $dropdown, $r, $args );
+	$dropdown = apply_filters( 'bbp_get_form_forum_status_dropdown', $dropdown, $r, $args );
+	return bbp_parse_string( $dropdown );
 }
 
 /**

@@ -244,6 +244,35 @@ class BBP_Tests_Common_Functions_Make_Clickable extends BBP_UnitTestCase {
 
 		remove_filter( 'bbp_make_mentions_clickable_classes', '__return_empty_array' );
 	}
+
+	/**
+	 * @covers ::bbp_make_mentions_clickable_callback
+	 */
+	public function test_bbp_make_mentions_clickable_skips_malformed_classes() {
+		$this->factory->user->create( array(
+			'user_login'    => 'mentionclasses',
+			'user_nicename' => 'mentionclasses',
+		) );
+
+		$callback = array( $this, 'filter_malformed_mention_classes' );
+		add_filter( 'bbp_make_mentions_clickable_classes', $callback );
+		try {
+			$output = bbp_make_mentions_clickable( '@mentionclasses' );
+			$this->assertStringContainsString( 'class="valid-class 0"', $output );
+		} finally {
+			remove_filter( 'bbp_make_mentions_clickable_classes', $callback );
+		}
+	}
+
+	/**
+	 * Add class values that cannot be rendered as CSS classes.
+	 *
+	 * @param array $classes Original class values.
+	 * @return array Filtered class values.
+	 */
+	public function filter_malformed_mention_classes( $classes ) {
+		return array( 'valid-class', array( 'invalid' ), '0' );
+	}
 }
 
 /**

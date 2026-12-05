@@ -2557,7 +2557,7 @@ function bbp_get_non_public_topic_statuses() {
  *
  * @param int $forum_id Optional. If not passed, super stickies are returned.
  *
- * @return array<int, int> IDs of sticky topics of a forum or super stickies.
+ * @return array<int> IDs of sticky topics of a forum or super stickies.
  */
 function bbp_get_stickies( $forum_id = 0 ) {
 
@@ -2576,7 +2576,7 @@ function bbp_get_stickies( $forum_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2592)
 	 *
-	 * @param array<int, int> $stickies IDs of sticky topics of a forum or super stickies.
+	 * @param array<int> $stickies IDs of sticky topics of a forum or super stickies.
 	 * @param int $forum_id If not passed, super stickies are returned.
 	 */
 	return (array) apply_filters( 'bbp_get_stickies', $stickies, $forum_id );
@@ -2587,7 +2587,7 @@ function bbp_get_stickies( $forum_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2592)
  *
- * @return array<int, int> IDs of super sticky topics.
+ * @return array<int> IDs of super sticky topics.
  */
 function bbp_get_super_stickies() {
 
@@ -2604,7 +2604,7 @@ function bbp_get_super_stickies() {
 	 *
 	 * @since 2.0.0 bbPress (r2592)
 	 *
-	 * @param array<int, int> $stickies IDs of super sticky topics.
+	 * @param array<int> $stickies IDs of super sticky topics.
 	 */
 	return (array) apply_filters( 'bbp_get_super_stickies', $stickies );
 }
@@ -4267,9 +4267,13 @@ function bbp_unstick_topic( $topic_id = 0 ) {
 	} elseif ( false === $offset ) {
 		$success = true;
 
-	// Splice out the offset
+	// Remove the topic, including when a filter supplies a named key.
 	} else {
-		array_splice( $stickies, $offset, 1 );
+		if ( is_int( $offset ) ) {
+			array_splice( $stickies, $offset, 1 );
+		} else {
+			unset( $stickies[ $offset ] );
+		}
 
 		if ( empty( $stickies ) ) {
 			$success = ! empty( $super )
@@ -4750,7 +4754,7 @@ function bbp_get_topics_per_rss_page( $default = 25 ) {
  *
  * @param int $topic_id Topic id.
  *
- * @return array<int, WP_Term> Topic tag terms.
+ * @return array<WP_Term> Topic tag terms.
  */
 function bbp_get_topic_tags( $topic_id = 0 ) {
 	$topic_id   = bbp_get_topic_id( $topic_id );
@@ -4762,7 +4766,7 @@ function bbp_get_topic_tags( $topic_id = 0 ) {
 	 *
 	 * @since 2.2.0 bbPress (r4166)
 	 *
-	 * @param array<int, WP_Term> $topic_tags Topic tag terms.
+	 * @param array<WP_Term> $topic_tags Topic tag terms.
 	 * @param int $topic_id Topic id.
 	 */
 	return apply_filters( 'bbp_get_topic_tags', $topic_tags, $topic_id );
@@ -4781,6 +4785,7 @@ function bbp_get_topic_tags( $topic_id = 0 ) {
 function bbp_get_topic_tag_names( $topic_id = 0, $sep = ', ' ) {
 	$topic_tags = bbp_get_topic_tags( $topic_id );
 	$pluck      = wp_list_pluck( $topic_tags, 'name' );
+	$pluck      = array_map( 'bbp_parse_string', $pluck );
 	$terms      = ! empty( $pluck )
 		? implode( $sep, $pluck )
 		: '';
@@ -4815,6 +4820,7 @@ function bbp_get_topic_tag_names_for_update( $topic_id = 0, $tag_names = '', $us
 		: absint( $user_id );
 	$existing_tags  = bbp_get_topic_tags( $topic_id );
 	$existing_names = wp_list_pluck( $existing_tags, 'name' );
+	$existing_names = array_map( 'bbp_parse_string', $existing_names );
 
 	// Preserve existing tags for malformed input
 	if ( ! is_string( $tag_names ) ) {

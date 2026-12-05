@@ -292,9 +292,11 @@ function bbp_has_topics( $args = array() ) {
 
 		// Total topics for pagination boundaries
 		if ( ! empty( $r['show_stickies'] ) ) {
+			$sticky_count = $bbp->topic_query->query_vars['bbp_sticky_count'] ?? 0;
+			$sticky_count = bbp_parse_int( $sticky_count );
 			$bbp->topic_query->query_vars['bbp_topic_page'] = bbp_get_topic_page_counts(
 				$bbp->topic_query->found_posts,
-				$bbp->topic_query->query_vars['bbp_sticky_count'],
+				$sticky_count,
 				$bbp->topic_query->post_count,
 				$bbp->topic_query->posts_per_page,
 				$bbp->topic_query->paged
@@ -474,10 +476,10 @@ function bbp_topics() {
  *
  * @since 2.0.0 bbPress (r2485)
  *
- * @return null Sets up the current topic and returns null.
+ * @return void Sets up the current topic.
  */
 function bbp_the_topic() {
-	return bbpress()->topic_query->the_post();
+	bbpress()->topic_query->the_post();
 }
 
 /**
@@ -555,7 +557,9 @@ function bbp_add_sticky_topics( &$query, $args = array() ) {
 
 	// Remove queried stickies from stickies array
 	if ( ! empty( $sticky_topics ) ) {
-		$stickies = array_diff( $stickies, wp_list_pluck( $sticky_topics, 'ID' ) );
+		$queried_ids = wp_list_pluck( $sticky_topics, 'ID' );
+		$queried_ids = bbp_parse_id_list( $queried_ids );
+		$stickies    = array_diff( $stickies, $queried_ids );
 	}
 
 	// Fetch all stickies that were not in the query
@@ -598,7 +602,9 @@ function bbp_add_sticky_topics( &$query, $args = array() ) {
 		// Query hidden stickies only in the forum this user can moderate
 		$forum_id = is_numeric( $r['post_parent'] ) && ( (int) $r['post_parent'] > 0 ) ? (int) $r['post_parent'] : 0;
 		if ( ! $global_view_all && ! empty( $forum_id ) && ! empty( $r['post_status'] ) && bbp_get_view_all_for_object( 'edit_others_topics', $forum_id ) ) {
-			$local_stickies = array_diff( $stickies, wp_list_pluck( $_posts, 'ID' ) );
+			$queried_ids    = wp_list_pluck( $_posts, 'ID' );
+			$queried_ids    = bbp_parse_id_list( $queried_ids );
+			$local_stickies = array_diff( $stickies, $queried_ids );
 			if ( ! empty( $local_stickies ) ) {
 				$sticky_query['post_parent'] = $forum_id;
 				$sticky_query['post_status'] = $r['post_status'];
@@ -2387,7 +2393,8 @@ function bbp_get_topic_last_active_time( $topic_id = 0 ) {
 	// Topic metadata may point to activity that still requires a password.
 	if ( ! empty( $topic_id ) && bbp_get_password_required_id( $activity_ids ) ) {
 		/** This filter is documented in src/includes/topics/template.php. */
-		return apply_filters( 'bbp_get_topic_last_active', '', $topic_id );
+		$last_active = apply_filters( 'bbp_get_topic_last_active', '', $topic_id );
+		return bbp_parse_string( $last_active );
 	}
 
 	// Try to get the most accurate freshness time possible
@@ -2752,7 +2759,8 @@ function bbp_get_topic_freshness_link( $topic_id = 0 ) {
 	// Check the activity record and the reply used to build the link.
 	if ( ! empty( $topic_id ) && bbp_get_password_required_id( $activity_ids ) ) {
 		/** This filter is documented in src/includes/topics/template.php. */
-		return apply_filters( 'bbp_get_topic_freshness_link', '-', $topic_id, '', '', '' );
+		$link = apply_filters( 'bbp_get_topic_freshness_link', '-', $topic_id, '', '', '' );
+		return bbp_parse_string( $link );
 	}
 
 	$link_url   = bbp_get_topic_last_reply_url( $topic_id );
@@ -4420,7 +4428,8 @@ function bbp_get_form_topic_type_dropdown( $args = array() ) {
 	if ( ! current_user_can( 'moderate' ) ) {
 		if ( ! empty( $topic_id ) && bbp_is_topic_super_sticky( $topic_id ) ) {
 			/** This filter is documented in src/includes/topics/template.php. */
-			return apply_filters( 'bbp_get_form_topic_type_dropdown', '', $r, $args );
+			$dropdown = apply_filters( 'bbp_get_form_topic_type_dropdown', '', $r, $args );
+			return bbp_parse_string( $dropdown );
 		}
 		unset( $topic_types['super'] );
 	}
@@ -4451,7 +4460,8 @@ function bbp_get_form_topic_type_dropdown( $args = array() ) {
 	 */
 	$dropdown = (string) ob_get_clean();
 
-	return apply_filters( 'bbp_get_form_topic_type_dropdown', $dropdown, $r, $args );
+	$dropdown = apply_filters( 'bbp_get_form_topic_type_dropdown', $dropdown, $r, $args );
+	return bbp_parse_string( $dropdown );
 }
 
 /**
@@ -4553,7 +4563,8 @@ function bbp_get_form_topic_status_dropdown( $args = array() ) {
 	 */
 	$dropdown = (string) ob_get_clean();
 
-	return apply_filters( 'bbp_get_form_topic_status_dropdown', $dropdown, $r, $args );
+	$dropdown = apply_filters( 'bbp_get_form_topic_status_dropdown', $dropdown, $r, $args );
+	return bbp_parse_string( $dropdown );
 }
 
 /** Single Topic **************************************************************/
@@ -4609,7 +4620,8 @@ function bbp_get_single_topic_description( $args = array() ) {
 	 */
 	if ( ! apply_filters( 'bbp_use_single_topic_description', true, $r, $args ) ) {
 		/** This filter is documented in src/includes/topics/template.php. */
-		return apply_filters( 'bbp_get_single_topic_description', '', $r, $args );
+		$description = apply_filters( 'bbp_get_single_topic_description', '', $r, $args );
+		return bbp_parse_string( $description );
 	}
 
 	// Validate topic_id

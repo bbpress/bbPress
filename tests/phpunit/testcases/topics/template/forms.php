@@ -34,6 +34,26 @@ class BBP_Tests_Topics_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_form_topic_type_dropdown
+	 * @covers ::bbp_get_form_topic_status_dropdown
+	 */
+	public function test_topic_dropdowns_ignore_malformed_filter_results() {
+		$hooks = array( 'bbp_get_form_topic_type_dropdown', 'bbp_get_form_topic_status_dropdown' );
+		foreach ( $hooks as $hook ) {
+			add_filter( $hook, '__return_empty_array' );
+		}
+
+		try {
+			$this->assertSame( '', bbp_get_form_topic_type_dropdown() );
+			$this->assertSame( '', bbp_get_form_topic_status_dropdown() );
+		} finally {
+			foreach ( $hooks as $hook ) {
+				remove_filter( $hook, '__return_empty_array' );
+			}
+		}
+	}
+
+	/**
 	 * Topic tag name used by the topic-tag form test.
 	 *
 	 * @var string
@@ -59,19 +79,23 @@ class BBP_Tests_Topics_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	private function with_topic_post( $action, $values, $callback ) {
-		$old_method = $_SERVER['REQUEST_METHOD'];
-		$old_post = $_POST;
+		$old_server  = $_SERVER;
+		$old_post    = $_POST;
 		$old_request = $_REQUEST;
+		$home_url    = wp_parse_url( home_url( '/' ) );
 		$post_action = preg_replace( '/_[0-9]+$/', '', $action );
+		$_SERVER['HTTP_HOST']     = $home_url['host'];
+		$_SERVER['REQUEST_URI']   = $home_url['path'] ?? '/';
+		$_SERVER['SERVER_PORT']   = isset( $home_url['port'] ) ? (string) $home_url['port'] : '';
 		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$_POST = array_merge( $values, array( 'action' => $post_action ) );
+		$_POST    = array_merge( $values, array( 'action' => $post_action ) );
 		$_REQUEST = array_merge( $old_request, $values, array( 'action' => $post_action, '_wpnonce' => wp_create_nonce( $action ) ) );
 
 		try {
 			$callback();
 		} finally {
-			$_SERVER['REQUEST_METHOD'] = $old_method;
-			$_POST = $old_post;
+			$_SERVER = $old_server;
+			$_POST    = $old_post;
 			$_REQUEST = $old_request;
 		}
 	}

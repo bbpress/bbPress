@@ -31,6 +31,7 @@ parameters:
         - tests/phpstan/wp-admin.stub
         - tests/phpstan/wp-metadata.stub
         - tests/phpstan/wp-escaping.stub
+        - tests/phpstan/wp-formatting.stub
         - tests/phpstan/wp-sanitization.stub
         - tests/phpstan/wp-html-processor.stub
         - tests/phpstan/wp-post.stub

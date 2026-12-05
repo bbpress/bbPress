@@ -433,7 +433,7 @@ function bbp_encode_bad( $content = '' ) {
  *
  * @since 2.3.0 bbPress (r4642)
  *
- * @param array<int, string> $matches Matched inline or block code.
+ * @param array<string> $matches Matched inline or block code.
  * @return string Encoded code markup.
  */
 function bbp_encode_callback( $matches = array() ) {
@@ -469,7 +469,7 @@ function bbp_encode_callback( $matches = array() ) {
  * @since 2.3.0 bbPress (r4642)
  * @since 2.6.22 bbPress (r8322) Preserve code containing backticks.
  *
- * @param array<int, string> $matches Matched encoded code.
+ * @param array<string> $matches Matched encoded code.
  * @todo Experiment with _wp_specialchars()
  * @return string Decoded code markup.
  */
@@ -557,7 +557,7 @@ function bbp_rel_nofollow( $text = '' ) {
  * @since 2.4.0 bbPress (r4866)
  * @since 2.6.17 bbPress (r7491) Use the WordPress link relationship callback.
  *
- * @param array<int, string> $matches Matched link markup.
+ * @param array<string> $matches Matched link markup.
  * @return string Link with rel=nofollow added.
  */
 function bbp_rel_nofollow_callback( $matches = array() ) {
@@ -581,7 +581,7 @@ function bbp_rel_ugc( $text = '' ) {
  *
  * @since 2.6.21 bbPress (r8112)
  *
- * @param array<int, string> $matches Matched link markup.
+ * @param array<string> $matches Matched link markup.
  * @return string Link with the ugc relationship.
  */
 function bbp_rel_ugc_callback( $matches = array() ) {
@@ -737,7 +737,7 @@ function bbp_make_mentions_clickable( $text = '' ) {
  *
  * @since 2.6.0 bbPress (r6014)
  *
- * @param array<int, string> $matches Regular expression matches in the current text blob.
+ * @param array<string> $matches Regular expression matches in the current text blob.
  *
  * @return string Original text if no user exists, or link to user profile.
  */
@@ -770,11 +770,19 @@ function bbp_make_mentions_clickable_callback( $matches = array() ) {
 	 * @param array $classes The CSS classes on a mention link.
 	 * @param WP_User $user User.
 	 */
-	$classes = (array) apply_filters( 'bbp_make_mentions_clickable_classes', $classes, $user );
+	$classes     = (array) apply_filters( 'bbp_make_mentions_clickable_classes', $classes, $user );
+	$class_names = array();
+	foreach ( $classes as $class_name ) {
+		$class_name = bbp_parse_string( $class_name );
+		$class_name = sanitize_html_class( $class_name );
+		if ( '' !== $class_name ) {
+			$class_names[] = $class_name;
+		}
+	}
 
 	// Escape & implode if not empty, otherwise an empty string
-	$class_str = ! empty( $classes )
-		? implode( ' ', array_map( 'sanitize_html_class', $classes ) )
+	$class_str = ! empty( $class_names )
+		? implode( ' ', $class_names )
 		: '';
 
 	// Setup as a variable to avoid a potentially empty class attribute
@@ -991,7 +999,11 @@ function bbp_get_time_since( $older_date, $newer_date = false, $gmt = false ) {
 	 */
 	$right_now_text = apply_filters( 'bbp_core_time_since_right_now_text', esc_html__( 'right now', 'bbpress' ) );
 	/* translators: %s: Time period */
-	$ago_text       = apply_filters( 'bbp_core_time_since_ago_text',       esc_html__( '%s ago',    'bbpress' ) );
+	$ago_text       = esc_html__( '%s ago', 'bbpress' );
+	$filtered_ago   = apply_filters( 'bbp_core_time_since_ago_text', $ago_text );
+	if ( is_string( $filtered_ago ) ) {
+		$ago_text = $filtered_ago;
+	}
 
 	// array of time period chunks
 	$chunks = array(

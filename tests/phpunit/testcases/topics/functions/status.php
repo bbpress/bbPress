@@ -847,4 +847,30 @@ class BBP_Tests_Topics_Functions_Status extends BBP_UnitTestCase {
 			remove_filter( 'bbp_get_stickies', $add_string_id, 10 );
 		}
 	}
+
+	/**
+	 * @covers ::bbp_unstick_topic
+	 */
+	public function test_bbp_unstick_topic_accepts_named_filter_keys() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$this->assertTrue( bbp_stick_topic( $topic_id ) );
+
+		$named_sticky = function ( $stickies, $id ) use ( $forum_id, $topic_id ) {
+			if ( $forum_id === $id ) {
+				return array( 'topic' => $topic_id );
+			}
+
+			return $stickies;
+		};
+		add_filter( 'bbp_get_stickies', $named_sticky, 10, 2 );
+
+		try {
+			$this->assertTrue( bbp_unstick_topic( $topic_id ) );
+		} finally {
+			remove_filter( 'bbp_get_stickies', $named_sticky, 10 );
+		}
+
+		$this->assertSame( array(), bbp_get_stickies( $forum_id ) );
+	}
 }

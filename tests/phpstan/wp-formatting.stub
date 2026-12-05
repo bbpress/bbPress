@@ -1,0 +1,10 @@
+<?php
+
+/**
+ * WordPress splits text into string chunks without filtering the result.
+ *
+ * @param string $text Text to split.
+ * @param int    $goal Desired chunk length.
+ * @return list<string> Text chunks.
+ */
+function _split_str_by_whitespace( $text, $goal ) {}

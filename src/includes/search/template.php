@@ -155,17 +155,15 @@ function bbp_search_results() {
  *
  * @since 2.3.0 bbPress (r4579)
  *
- * @return null Sets up the current search result and returns null.
+ * @return void Sets up the current search result.
  */
 function bbp_the_search_result() {
-	$search_result = bbpress()->search_query->the_post();
+	bbpress()->search_query->the_post();
 
 	// Reset each current (forum|topic|reply) id
 	bbpress()->current_forum_id = bbp_get_forum_id();
 	bbpress()->current_topic_id = bbp_get_topic_id();
 	bbpress()->current_reply_id = bbp_get_reply_id();
-
-	return $search_result;
 }
 
 /**

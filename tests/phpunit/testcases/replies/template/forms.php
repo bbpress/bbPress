@@ -25,6 +25,19 @@ class BBP_Tests_Replies_Template_Forms extends BBP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @covers ::bbp_get_form_reply_status_dropdown
+	 */
+	public function test_reply_dropdown_ignores_malformed_filter_result() {
+		add_filter( 'bbp_get_form_reply_status_dropdown', '__return_empty_array' );
+
+		try {
+			$this->assertSame( '', bbp_get_form_reply_status_dropdown() );
+		} finally {
+			remove_filter( 'bbp_get_form_reply_status_dropdown', '__return_empty_array' );
+		}
+	}
+
 	private function with_reply_edit( $reply_id, $callback ) {
 		$old_post = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
 		$old_reply_id = bbpress()->current_reply_id;
@@ -44,19 +57,23 @@ class BBP_Tests_Replies_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	private function with_reply_post( $action, $values, $callback ) {
-		$old_method = $_SERVER['REQUEST_METHOD'];
-		$old_post = $_POST;
+		$old_server  = $_SERVER;
+		$old_post    = $_POST;
 		$old_request = $_REQUEST;
+		$home_url    = wp_parse_url( home_url( '/' ) );
 		$post_action = preg_replace( '/_[0-9]+$/', '', $action );
+		$_SERVER['HTTP_HOST']     = $home_url['host'];
+		$_SERVER['REQUEST_URI']   = $home_url['path'] ?? '/';
+		$_SERVER['SERVER_PORT']   = isset( $home_url['port'] ) ? (string) $home_url['port'] : '';
 		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$_POST = array_merge( $values, array( 'action' => $post_action ) );
+		$_POST    = array_merge( $values, array( 'action' => $post_action ) );
 		$_REQUEST = array_merge( $old_request, $values, array( 'action' => $post_action, '_wpnonce' => wp_create_nonce( $action ) ) );
 
 		try {
 			$callback();
 		} finally {
-			$_SERVER['REQUEST_METHOD'] = $old_method;
-			$_POST = $old_post;
+			$_SERVER = $old_server;
+			$_POST    = $old_post;
 			$_REQUEST = $old_request;
 		}
 	}

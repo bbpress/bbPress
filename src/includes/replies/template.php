@@ -370,10 +370,10 @@ function bbp_replies() {
  *
  * @since 2.0.0 bbPress (r2553)
  *
- * @return null Sets up the current reply and returns null.
+ * @return void Sets up the current reply.
  */
 function bbp_the_reply() {
-	return bbpress()->reply_query->the_post();
+	bbpress()->reply_query->the_post();
 }
 
 /**
@@ -728,7 +728,8 @@ function bbp_get_reply_title_fallback( $post_title = '', $post_id = 0 ) {
 
 		if ( ! $can_read ) {
 			/** This filter is documented in src/includes/replies/template.php. */
-			return apply_filters( 'bbp_get_reply_title_fallback', esc_html__( 'Reply', 'bbpress' ), $post_id, '' );
+			$title = apply_filters( 'bbp_get_reply_title_fallback', esc_html__( 'Reply', 'bbpress' ), $post_id, '' );
+			return bbp_parse_string( $title );
 		}
 	}
 
@@ -3681,7 +3682,8 @@ function bbp_get_form_reply_status_dropdown( $args = array() ) {
 	 */
 	$dropdown = (string) ob_get_clean();
 
-	return apply_filters( 'bbp_get_form_reply_status_dropdown', $dropdown, $r, $args );
+	$dropdown = apply_filters( 'bbp_get_form_reply_status_dropdown', $dropdown, $r, $args );
+	return bbp_parse_string( $dropdown );
 }
 
 /**
