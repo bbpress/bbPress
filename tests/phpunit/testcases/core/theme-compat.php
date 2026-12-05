@@ -875,6 +875,33 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_get_theme_canvas_template
+	 */
+	public function test_theme_canvas_ignores_non_string_candidates() {
+		$compat            = bbpress()->theme_compat;
+		$compat->templates = array( 'stored.php', array( 'invalid' ), '' );
+		$hierarchy         = static function() {
+			return array( 'hierarchy.php', array( 'invalid' ) );
+		};
+		$filtered          = static function( $templates ) {
+			$templates[] = 'filtered.php';
+			$templates[] = false;
+			return $templates;
+		};
+
+		add_filter( 'bbp_get_theme_compat_template_hierarchy', $hierarchy );
+		add_filter( 'bbp_get_bbpress_template', $filtered );
+
+		try {
+			bbp_get_theme_canvas_template();
+			$this->assertSame( array( 'stored.php', 'hierarchy.php', 'filtered.php' ), $compat->templates );
+		} finally {
+			remove_filter( 'bbp_get_theme_compat_template_hierarchy', $hierarchy );
+			remove_filter( 'bbp_get_bbpress_template', $filtered );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_theme_canvas_template
 	 * @covers ::bbp_template_include_theme_compat
 	 * @ticket 3487
 	 */

@@ -800,6 +800,7 @@ class BBP_Tests_Core_Abstraction extends BBP_UnitTestCase {
 		try {
 			$this->assertSame( 'intercepted', bbp_maybe_intercept( 'bbp_test_action', array( 'original' ) ) );
 			$this->assertSame( 'intercepted', bbp_maybe_intercept( 'pre_bbp_test_action', array( 'original' ) ) );
+			$this->assertSame( 'intercepted', bbp_maybe_intercept( 'bbp_test_action', array( 'value' => 'original' ) ) );
 		} finally {
 			remove_filter( 'pre_bbp_test_action', $filter );
 		}

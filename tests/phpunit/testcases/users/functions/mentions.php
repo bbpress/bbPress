@@ -584,6 +584,22 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$this->assertSame( array( $reply, $topic ), wp_list_pluck( bbpress()->search_query->posts, 'ID' ) );
 	}
 
+	public function test_mentions_query_rejects_malformed_sql_clauses() {
+		$this->topic();
+		$this->set_current_user( $this->recipient );
+		$malformed = static function( $clauses ) {
+			$clauses['where'] = array( 'invalid' );
+			return $clauses;
+		};
+		add_filter( 'posts_clauses', $malformed, 9 );
+
+		try {
+			$this->assertFalse( bbp_get_user_mentions( $this->recipient ) );
+		} finally {
+			remove_filter( 'posts_clauses', $malformed, 9 );
+		}
+	}
+
 	public function test_hidden_reply_cannot_expose_an_otherwise_public_topic() {
 		$topic = $this->topic( array( 'post_content' => 'No mention' ) );
 		$this->factory->reply->create( array( 'post_parent' => $topic, 'post_status' => bbp_get_spam_status_id(), 'post_content' => '@mention-user', 'reply_meta' => array( 'topic_id' => $topic, 'forum_id' => $this->forum ) ) );

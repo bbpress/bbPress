@@ -1035,6 +1035,22 @@ class BBP_Tests_Replies_Functions_Reply extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_display_replies_feed_rss2
+	 */
+	public function test_replies_feed_ignores_malformed_titles() {
+		require_once dirname( __DIR__, 3 ) . '/includes/feed-rss2-test.php';
+
+		$xml   = bbp_test_run_feed_rss2( 'replies', false, false, true );
+		$feed  = new DOMDocument();
+		$valid = $feed->loadXML( $xml );
+		$this->assertTrue( $valid, $xml );
+
+		foreach ( $feed->getElementsByTagName( 'title' ) as $title ) {
+			$this->assertSame( '', $title->textContent );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_check_reply_edit
 	 */
 	public function test_bbp_check_reply_edit() {

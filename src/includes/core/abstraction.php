@@ -452,7 +452,7 @@ function bbp_get_root_url() {
 	$rewrite = bbp_rewrite();
 
 	// Use $wp_rewrite->root if available
-	if ( property_exists( $rewrite, 'root' ) ) {
+	if ( property_exists( $rewrite, 'root' ) && is_string( $rewrite->root ) ) {
 		$retval = $rewrite->root;
 	}
 
@@ -480,7 +480,7 @@ function bbp_get_paged_slug() {
 	$rewrite = bbp_rewrite();
 
 	// Use $wp_rewrite->pagination_base if available
-	if ( property_exists( $rewrite, 'pagination_base' ) ) {
+	if ( property_exists( $rewrite, 'pagination_base' ) && is_string( $rewrite->pagination_base ) ) {
 		$retval = $rewrite->pagination_base;
 	}
 
@@ -509,7 +509,7 @@ function bbp_use_pretty_urls() {
 
 	// Use $wp_rewrite->using_permalinks() if available
 	if ( method_exists( $rewrite, 'using_permalinks' ) ) {
-		$retval = $rewrite->using_permalinks();
+		$retval = (bool) $rewrite->using_permalinks();
 	}
 
 	/**
@@ -797,9 +797,11 @@ function bbp_default_intercept() {
 			: 'sha1';
 
 		// Old WP installs may not have AUTH_SALT defined.
-		$salt = defined( 'AUTH_SALT' ) && AUTH_SALT
-			? AUTH_SALT
-			: (string) wp_rand();
+		if ( defined( 'AUTH_SALT' ) && is_string( AUTH_SALT ) && AUTH_SALT ) {
+			$salt = AUTH_SALT;
+		} else {
+			$salt = (string) wp_rand();
+		}
 
 		// Create unique ID
 		$rand = hash_hmac( $algo, uniqid( $salt, true ), $salt );
@@ -850,7 +852,7 @@ function bbp_maybe_intercept( $action = '', $args = array() ) {
 	}
 
 	// Filter
-	$args     = array_merge( array( $hook ), $r );
+	$args     = array_merge( array( $hook ), array_values( $r ) );
 	$filtered = call_user_func_array( 'apply_filters', $args );
 
 	// Return filtered value, or default if not intercepted

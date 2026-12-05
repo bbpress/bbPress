@@ -212,6 +212,10 @@ function bbp_claim_mention_notification_recipients( $post_id = 0, $user_ids = ar
 			continue;
 		}
 
+		if ( ! is_string( $row->meta_value ) ) {
+			return array();
+		}
+
 		$state = maybe_unserialize( $row->meta_value );
 		if ( ! is_array( $state ) || ! isset( $state['handled'] ) || ! is_array( $state['handled'] ) ) {
 			return array();
@@ -601,10 +605,19 @@ function bbp_get_user_mentions( $user_id = 0 ) {
 		)
 	);
 
-	$clauses_filter = function ( $clauses, $query ) use ( $forums_query, $posts_query, $bbp_db, $topic_type, $reply_type, $statuses, &$forum_ids ) {
+	$clauses_filter = function ( array $clauses, WP_Query $query ) use ( $forums_query, $posts_query, $bbp_db, $topic_type, $reply_type, $statuses, &$forum_ids ) {
 		if ( ( $query !== $forums_query ) && ( $query !== $posts_query ) ) {
 			return $clauses;
 		}
+		$where_clause = $clauses['where'] ?? null;
+		$join_clause  = $clauses['join'] ?? null;
+		if ( ! is_string( $where_clause ) || ! is_string( $join_clause ) ) {
+			$clauses['where'] = ' AND 1 = 0';
+			$clauses['join']  = '';
+			return $clauses;
+		}
+		$clauses['where'] = $where_clause;
+		$clauses['join']  = $join_clause;
 
 		$topic_placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
 		$reply_statuses     = bbp_get_public_reply_statuses();

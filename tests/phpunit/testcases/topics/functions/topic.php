@@ -1830,6 +1830,22 @@ class BBP_Tests_Topics_Functions_Topic extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_display_topics_feed_rss2
+	 */
+	public function test_topics_feed_ignores_malformed_titles() {
+		require_once dirname( __DIR__, 3 ) . '/includes/feed-rss2-test.php';
+
+		$xml   = bbp_test_run_feed_rss2( 'topics', false, false, true );
+		$feed  = new DOMDocument();
+		$valid = $feed->loadXML( $xml );
+		$this->assertTrue( $valid, $xml );
+
+		foreach ( $feed->getElementsByTagName( 'title' ) as $title ) {
+			$this->assertSame( '', $title->textContent );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_display_topics_feed_rss2
 	 * @ticket 3794
 	 */
 	public function test_topics_feed_ignores_malformed_last_active_time() {

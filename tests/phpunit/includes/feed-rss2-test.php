@@ -6,9 +6,10 @@
  * @param string $mode Feed fixture to run.
  * @param bool $malformed_charset Whether to replace the charset option with an array.
  * @param bool $malformed_time Whether to replace a topic activity time with an array.
+ * @param bool $malformed_title Whether to replace RSS title filter results with arrays.
  * @return string RSS XML without the test bootstrap diagnostics.
  */
-function bbp_test_run_feed_rss2( $mode, $malformed_charset = false, $malformed_time = false ) {
+function bbp_test_run_feed_rss2( $mode, $malformed_charset = false, $malformed_time = false, $malformed_title = false ) {
 	$script  = __DIR__ . '/feed-rss2-runner.php';
 	$command = array(
 		PHP_BINARY,
@@ -19,6 +20,7 @@ function bbp_test_run_feed_rss2( $mode, $malformed_charset = false, $malformed_t
 		is_multisite() ? 'multisite' : 'single',
 		$malformed_charset ? 'malformed-charset' : 'normal-charset',
 		$malformed_time ? 'malformed-time' : 'normal-time',
+		$malformed_title ? 'malformed-title' : 'normal-title',
 	);
 	$pipes   = array();
 	$process = proc_open( $command, array(

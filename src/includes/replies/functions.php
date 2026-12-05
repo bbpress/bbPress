@@ -2892,6 +2892,7 @@ function bbp_display_replies_feed_rss2( $replies_query = array() ) {
 	}
 
 	$title = apply_filters( 'wp_title_rss', $title );
+	$title = bbp_parse_string( $title );
 
 	// Display the feed
 	$charset = get_option( 'blog_charset' );
@@ -2939,11 +2940,13 @@ function bbp_display_replies_feed_rss2( $replies_query = array() ) {
 		<?php if ( bbp_is_single_topic() ) : ?>
 			<?php if ( bbp_user_can_view_forum( array( 'forum_id' => bbp_get_topic_forum_id() ) ) ) : ?>
 				<?php if ( bbp_show_lead_topic() ) :
-					$post_time = (string) get_post_time( 'Y-m-d H:i:s', true ); ?>
+					$post_time   = (string) get_post_time( 'Y-m-d H:i:s', true );
+					$topic_title = apply_filters( 'the_title_rss', bbp_get_topic_title() );
+					$topic_title = bbp_parse_string( $topic_title ); ?>
 
 					<item>
 						<guid><?php bbp_topic_permalink(); ?></guid>
-						<title><?php echo apply_filters( 'the_title_rss', bbp_get_topic_title() ); ?></title>
+						<title><?php echo $topic_title; // Already escaped ?></title>
 						<link><?php bbp_topic_permalink(); ?></link>
 						<pubDate><?php echo mysql2date( 'D, d M Y H:i:s +0000', $post_time, false ); ?></pubDate>
 						<dc:creator><?php bbp_topic_author_display_name(); ?></dc:creator>
@@ -2983,11 +2986,13 @@ function bbp_display_replies_feed_rss2( $replies_query = array() ) {
 			<?php while ( bbp_replies() ) :
 
 				bbp_the_reply();
-				$post_time = (string) get_post_time( 'Y-m-d H:i:s', true ); ?>
+				$post_time   = (string) get_post_time( 'Y-m-d H:i:s', true );
+				$reply_title = apply_filters( 'the_title_rss', bbp_get_reply_title() );
+				$reply_title = bbp_parse_string( $reply_title ); ?>
 
 				<item>
 					<guid><?php bbp_reply_url(); ?></guid>
-					<title><?php echo apply_filters( 'the_title_rss', bbp_get_reply_title() ); ?></title>
+					<title><?php echo $reply_title; // Already escaped ?></title>
 					<link><?php bbp_reply_url(); ?></link>
 					<pubDate><?php echo mysql2date( 'D, d M Y H:i:s +0000', $post_time, false ); ?></pubDate>
 					<dc:creator><?php bbp_reply_author_display_name(); ?></dc:creator>

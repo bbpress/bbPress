@@ -643,7 +643,7 @@ function bbp_get_user_id( $user_id = 0, $displayed_user_fallback = true, $curren
 	 * @param bool $displayed_user_fallback Whether to use the displayed user.
 	 * @param bool $current_user_fallback Whether to use the current user.
 	 */
-	$user_id = apply_filters( 'bbp_get_user_id', (int) $bbp_user_id, $displayed_user_fallback, $current_user_fallback );
+	$user_id = apply_filters( 'bbp_get_user_id', bbp_parse_int( $bbp_user_id ), $displayed_user_fallback, $current_user_fallback );
 
 	return bbp_parse_int( $user_id );
 }

@@ -4964,6 +4964,7 @@ function bbp_display_topics_feed_rss2( $topics_query = array() ) {
 	// Feed title
 	$title = get_bloginfo_rss( 'name' ) . ' &#187; ' . esc_html__( 'All Topics', 'bbpress' );
 	$title = apply_filters( 'wp_title_rss', $title );
+	$title = bbp_parse_string( $title );
 
 	// Display the feed
 	$charset = get_option( 'blog_charset' );
@@ -5006,11 +5007,13 @@ function bbp_display_topics_feed_rss2( $topics_query = array() ) {
 
 				bbp_the_topic();
 				$last_active = get_post_meta( bbp_get_topic_id(), '_bbp_last_active_time', true );
-				$last_active = bbp_parse_string( $last_active ); ?>
+				$last_active = bbp_parse_string( $last_active );
+				$topic_title = apply_filters( 'the_title_rss', bbp_get_topic_title() );
+				$topic_title = bbp_parse_string( $topic_title ); ?>
 
 				<item>
 					<guid><?php bbp_topic_permalink(); ?></guid>
-					<title><?php echo apply_filters( 'the_title_rss', bbp_get_topic_title() ); ?></title>
+					<title><?php echo $topic_title; // Already escaped ?></title>
 					<link><?php bbp_topic_permalink(); ?></link>
 					<pubDate><?php echo mysql2date( 'D, d M Y H:i:s +0000', $last_active, false ); ?></pubDate>
 					<dc:creator><?php the_author(); ?></dc:creator>

@@ -250,6 +250,14 @@ if ( isset( $argv[3] ) && ( 'malformed-charset' === $argv[3] ) ) {
 	} );
 }
 
+if ( isset( $argv[5] ) && ( 'malformed-title' === $argv[5] ) ) {
+	$malformed_title = static function() {
+		return array( 'invalid' );
+	};
+	add_filter( 'wp_title_rss', $malformed_title );
+	add_filter( 'the_title_rss', $malformed_title );
+}
+
 if ( 'topics' === $mode ) {
 	bbp_display_topics_feed_rss2( array( 'post__in' => array( $topic_id, $protected_topic_id ), 'posts_per_page' => 2 ) );
 } else {
