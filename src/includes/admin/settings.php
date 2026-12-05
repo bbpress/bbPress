@@ -944,7 +944,7 @@ function bbp_admin_sanitize_theme_package_id( $package ) {
  *
  * @param string $section_id ID of the section to get fields for.
  * @staticvar array<string, array<string, array<string, mixed>>> $fields All of the available fields.
- * @return array<string, array<string, mixed>>|false Section fields, or false if the section ID is empty.
+ * @return array<string, array<array-key, mixed>>|false Section fields, or false if the section ID is empty.
  */
 function bbp_admin_get_settings_fields_for_section( $section_id = '' ) {
 	static $fields = array();
@@ -963,8 +963,12 @@ function bbp_admin_get_settings_fields_for_section( $section_id = '' ) {
 	}
 
 	// Get the field by section
-	if ( isset( $fields[ $section_id ] ) ) {
-		$retval = $fields[ $section_id ];
+	if ( is_array( $fields ) && isset( $fields[ $section_id ] ) && is_array( $fields[ $section_id ] ) ) {
+		foreach ( $fields[ $section_id ] as $field_id => $field ) {
+			if ( is_string( $field_id ) && is_array( $field ) ) {
+				$retval[ $field_id ] = $field;
+			}
+		}
 	}
 
 	/**
@@ -972,7 +976,7 @@ function bbp_admin_get_settings_fields_for_section( $section_id = '' ) {
 	 *
 	 * @since 2.1.0 bbPress (r4002)
 	 *
-	 * @param array<string, array<string, mixed>> $retval Section fields.
+	 * @param array<string, array<array-key, mixed>> $retval Section fields.
 	 * @param string $section_id ID of the section to get fields for.
 	 */
 	return (array) apply_filters( 'bbp_admin_get_settings_fields_for_section', $retval, $section_id );
@@ -1631,7 +1635,13 @@ function bbp_admin_setting_callback_subtheme_id() {
 	//
 	// @see bbPress::register_theme_packages()
 	foreach ( (array) bbpress()->theme_compat->packages as $id => $theme ) {
-		$theme_options .= '<option value="' . esc_attr( $id ) . '"' . selected( $theme->id, $current_package, false ) . '>' . esc_html( $theme->name ) . '</option>';
+		if ( ! ( $theme instanceof BBP_Theme_Compat ) ) {
+			continue;
+		}
+
+		$theme_id      = bbp_parse_string( $theme->id );
+		$theme_name    = bbp_parse_string( $theme->name );
+		$theme_options .= '<option value="' . esc_attr( $id ) . '"' . selected( $theme_id, $current_package, false ) . '>' . esc_html( $theme_name ) . '</option>';
 	}
 
 	if ( ! empty( $theme_options ) ) : ?>
@@ -3090,6 +3100,9 @@ function bbp_form_slug_conflict_check( $slug, $default ) {
 	}
 
 	// Loop through slugs to check
+	if ( ! is_array( $the_core_slugs ) ) {
+		$the_core_slugs = array();
+	}
 	foreach ( $the_core_slugs as $key => $value ) {
 		if ( ! is_string( $key ) || ! is_array( $value ) ) {
 			continue;

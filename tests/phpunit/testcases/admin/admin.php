@@ -1308,6 +1308,24 @@ class BBP_Tests_Admin_Admin extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_Admin::map_settings_meta_caps
+	 * @ticket 3794
+	 */
+	public function test_settings_meta_capability_mapping_ignores_invalid_filtered_caps() {
+		$filter = static function() {
+			return array( 'read', false, array( 'invalid' ) );
+		};
+
+		add_filter( 'bbp_map_settings_meta_caps', $filter );
+
+		try {
+			$this->assertSame( array( 'do_not_allow' ), BBP_Admin::map_settings_meta_caps( array(), 'bbp_tools_page' ) );
+		} finally {
+			remove_filter( 'bbp_map_settings_meta_caps', $filter );
+		}
+	}
+
+	/**
 	 * @covers BBP_Admin::suggest_topic
 	 * @covers BBP_Admin::suggest_user
 	 * @ticket 3706

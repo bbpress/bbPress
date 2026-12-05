@@ -881,6 +881,11 @@ class BBP_Tests_Admin_Settings extends BBP_UnitTestCase {
 			$this->assertStringContainsString( 'name="_bbp_theme_package_id"', $output );
 			$this->assertStringContainsString( 'value="default"', $output );
 
+			bbpress()->theme_compat->packages = array( 'invalid' => array( 'bad' ), 'default' => $packages['default'] );
+			$output = $this->capture_callback( 'bbp_admin_setting_callback_subtheme_id' );
+			$this->assertStringContainsString( 'value="default"', $output );
+			$this->assertStringNotContainsString( 'value="invalid"', $output );
+
 			bbpress()->theme_compat->packages = array();
 			$output = $this->capture_callback( 'bbp_admin_setting_callback_subtheme_id' );
 			$this->assertStringContainsString( 'No template packages available.', $output );

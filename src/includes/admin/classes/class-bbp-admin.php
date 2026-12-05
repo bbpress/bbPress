@@ -322,7 +322,8 @@ class BBP_Admin {
 		$unclassified = array_diff( $pending, $pending_by_type['repair'], $pending_by_type['upgrade'] );
 		$hidden       = get_user_option( '_bbp_hidden_pending_tool_notices', get_current_user_id() );
 		$hidden       = is_array( $hidden ) ? $hidden : array();
-		$is_hidden    = static function ( $type, $ids ) use ( $hidden ) {
+		$is_hidden    = static function ( string $type, array $ids ) use ( $hidden ) {
+			$ids    = bbp_get_string_array_values( $ids );
 			$notice = $hidden[ $type ] ?? null;
 			if ( ! is_array( $notice ) ) {
 				return false;
@@ -339,6 +340,10 @@ class BBP_Admin {
 		};
 
 		foreach ( $pending_by_type as $type => $ids ) {
+			if ( ! is_array( $ids ) ) {
+				continue;
+			}
+
 			$tools_page = 'bbp-' . $type;
 			$capability = 'bbp_tools_' . $type . '_page';
 			if ( empty( $ids ) || ( $tools_page === $page ) || $is_hidden( $type, $ids ) || ! current_user_can( $capability ) ) {
@@ -538,6 +543,10 @@ class BBP_Admin {
 
 		// Get allowed HTML
 		$tags = wp_kses_allowed_html();
+		if ( ! is_array( $tags ) ) {
+			$tags = array();
+		}
+		$tags = array_filter( $tags, 'is_array' );
 
 		// Allow spans with classes in notices
 		$tags['span'] = array(
@@ -672,9 +681,14 @@ class BBP_Admin {
 			);
 
 			foreach ( (array) $results as $result ) {
-				if ( 0 === strcasecmp( $topic_type, $result->post_type ) ) {
+				if ( ! is_object( $result ) || ! isset( $result->post_type ) ) {
+					continue;
+				}
+
+				$post_type = bbp_parse_string( $result->post_type );
+				if ( 0 === strcasecmp( $topic_type, $post_type ) ) {
 					$counts[ $topic_type ] += bbp_parse_int( $result->pending_count );
-				} elseif ( 0 === strcasecmp( $reply_type, $result->post_type ) ) {
+				} elseif ( 0 === strcasecmp( $reply_type, $post_type ) ) {
 					$counts[ $reply_type ] += bbp_parse_int( $result->pending_count );
 				}
 			}
@@ -1037,7 +1051,14 @@ class BBP_Admin {
 		 * @param int    $user_id User ID.
 		 * @param array  $args    Arguments.
 		 */
-		return (array) apply_filters( 'bbp_map_settings_meta_caps', $caps, $cap, $user_id, $args );
+		$filtered_caps = apply_filters( 'bbp_map_settings_meta_caps', $caps, $cap, $user_id, $args );
+		$filtered_caps = (array) $filtered_caps;
+		$valid_caps    = array_filter( $filtered_caps, 'is_string' );
+		if ( count( $valid_caps ) !== count( $filtered_caps ) ) {
+			return array( 'do_not_allow' );
+		}
+
+		return $valid_caps;
 	}
 
 	/**
@@ -1067,9 +1088,15 @@ class BBP_Admin {
 		 * @param array $value The registered importer IDs.
 		 */
 		$importers = apply_filters( 'bbp_importers', array( 'bbpress' ) );
+		if ( ! is_iterable( $importers ) ) {
+			return;
+		}
 
 		// Loop through included importers
 		foreach ( $importers as $importer ) {
+			if ( ! is_string( $importer ) || '' === $importer ) {
+				continue;
+			}
 
 			// Allow custom importer directory
 
@@ -1081,7 +1108,11 @@ class BBP_Admin {
 			 * @param string $value The directory containing a registered importer.
 			 * @param string $importer Importer.
 			 */
-			$import_dir  = apply_filters( 'bbp_importer_path', $this->admin_dir . 'importers', $importer );
+			$import_dir = apply_filters( 'bbp_importer_path', $this->admin_dir . 'importers', $importer );
+			$import_dir = bbp_parse_string( $import_dir );
+			if ( '' === $import_dir ) {
+				continue;
+			}
 
 			// Compile the importer path
 			$import_file = trailingslashit( $import_dir ) . $importer . '.php';
@@ -1546,11 +1577,20 @@ class BBP_Admin {
 		// If we found some users, loop through and output them to the AJAX
 		if ( ! empty( $users_query->results ) ) {
 			foreach ( (array) $users_query->results as $user ) {
+				if ( ! is_object( $user ) || ! isset( $user->ID, $user->user_nicename ) ) {
+					continue;
+				}
+				$user_id       = bbp_parse_int( $user->ID );
+				$user_nicename = bbp_parse_string( $user->user_nicename );
+				if ( $user_id <= 0 ) {
+					continue;
+				}
+
 				printf(
 					/* translators: 1: User ID, 2: User nicename */
 					esc_html__( '%1$s - %2$s', 'bbpress' ),
-					bbp_get_user_id( $user->ID ),
-					esc_html( bbp_get_user_nicename( $user->ID, array( 'force' => $user->user_nicename ) ) ) . "\n"
+					$user_id,
+					esc_html( bbp_get_user_nicename( $user_id, array( 'force' => $user_nicename ) ) ) . "\n"
 				);
 			}
 		}

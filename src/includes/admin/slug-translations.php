@@ -73,7 +73,7 @@ function bbp_admin_slug_translation_strings() {
  *
  * @since 2.7.0 bbPress (r8405)
  *
- * @param array<string, mixed> $applied Slugs previously applied by this feature.
+ * @param array<array-key, mixed> $applied Slugs previously applied by this feature.
  * @return array<string, array{current: mixed, new: string}> Suggested slugs keyed by option name.
  */
 function bbp_admin_slug_translation_suggestions( $applied = array() ) {
@@ -148,9 +148,14 @@ function bbp_admin_slug_translation_conflicts( $suggestions ) {
 		! empty( $tag_base ) ? $tag_base : 'tag',
 		! empty( $category_base ) ? $category_base : 'category',
 	);
-	if ( defined( 'BP_VERSION' ) && ! empty( buddypress()->pages ) ) {
-		foreach ( buddypress()->pages as $page ) {
-			$reserved[] = $page->slug;
+	if ( defined( 'BP_VERSION' ) ) {
+		$pages = buddypress()->pages ?? array();
+		if ( is_iterable( $pages ) ) {
+			foreach ( $pages as $page ) {
+				if ( is_object( $page ) && isset( $page->slug ) ) {
+					$reserved[] = bbp_parse_string( $page->slug );
+				}
+			}
 		}
 	}
 	$conflicts = array();
@@ -170,7 +175,7 @@ function bbp_admin_slug_translation_conflicts( $suggestions ) {
  *
  * @since 2.7.0 bbPress (r8405)
  *
- * @return array<string, mixed> Prompt state.
+ * @return array<array-key, mixed> Prompt state.
  */
 function bbp_admin_slug_translation_state() {
 	$state  = (array) get_option( '_bbp_slug_translation_prompt', array() );
@@ -284,9 +289,13 @@ function bbp_admin_slug_translation_menu() {
 		return;
 	}
 
-	if ( isset( $submenu['options-general.php'] ) ) {
+	if ( is_array( $submenu ) && isset( $submenu['options-general.php'] ) && is_array( $submenu['options-general.php'] ) ) {
+		$page = $basic ? 'bbpress' : 'bbpress-slugs';
 		foreach ( $submenu['options-general.php'] as &$item ) {
-			if ( ( $basic ? 'bbpress' : 'bbpress-slugs' ) === $item[2] ) {
+			if ( ! is_array( $item ) || ! isset( $item[0], $item[2] ) || ! is_string( $item[0] ) || ! is_string( $item[2] ) ) {
+				continue;
+			}
+			if ( $page === $item[2] ) {
 				$item[0] .= ' <span class="awaiting-mod count-1 bbp-slug-translation-count">' .
 					'<span class="pending-count" aria-hidden="true">1</span>' .
 					'<span class="screen-reader-text">' . esc_html__( 'Forum slug suggestions available', 'bbpress' ) . '</span>' .
