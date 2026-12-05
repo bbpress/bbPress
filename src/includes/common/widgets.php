@@ -104,7 +104,7 @@ class BBP_Login_Widget extends WP_Widget {
 		 *
 		 * @since 2.0.0 bbPress (r2827)
 		 *
-		 * @param string $title The login widget title.
+		 * @param mixed $title The login widget title.
 		 * @param array<string, mixed> $instance Widget instance settings.
 		 * @param string $id_base Widget base ID.
 		 */
@@ -279,7 +279,7 @@ class BBP_Login_Widget extends WP_Widget {
 	 *
 	 * @param array<string, mixed> $instance Widget settings.
 	 *
-	 * @return array<string, mixed> Widget settings merged with defaults.
+	 * @return array<array-key, mixed> Widget settings merged with defaults.
 	 */
 	public function parse_settings( $instance = array() ) {
 		return bbp_parse_args(
@@ -373,7 +373,7 @@ class BBP_Views_Widget extends WP_Widget {
 		 *
 		 * @since 2.0.0 bbPress (r3020)
 		 *
-		 * @param string $title The view widget title.
+		 * @param mixed $title The view widget title.
 		 * @param array<string, mixed> $instance Widget instance settings.
 		 * @param string $id_base Widget base ID.
 		 */
@@ -459,7 +459,7 @@ class BBP_Views_Widget extends WP_Widget {
 	 *
 	 * @param array<string, mixed> $instance Widget settings.
 	 *
-	 * @return array<string, mixed> Widget settings merged with defaults.
+	 * @return array<array-key, mixed> Widget settings merged with defaults.
 	 */
 	public function parse_settings( $instance = array() ) {
 		return bbp_parse_args(
@@ -551,7 +551,7 @@ class BBP_Search_Widget extends WP_Widget {
 		 *
 		 * @since 2.3.0 bbPress (r4579)
 		 *
-		 * @param string $title The search widget title.
+		 * @param mixed $title The search widget title.
 		 * @param array<string, mixed> $instance Widget instance settings.
 		 * @param string $id_base Widget base ID.
 		 */
@@ -623,7 +623,7 @@ class BBP_Search_Widget extends WP_Widget {
 	 *
 	 * @param array<string, mixed> $instance Widget settings.
 	 *
-	 * @return array<string, mixed> Widget settings merged with defaults.
+	 * @return array<array-key, mixed> Widget settings merged with defaults.
 	 */
 	public function parse_settings( $instance = array() ) {
 		return bbp_parse_args(
@@ -710,7 +710,7 @@ class BBP_Forums_Widget extends WP_Widget {
 		 *
 		 * @since 2.0.0 bbPress (r2750)
 		 *
-		 * @param string $title The forum widget title.
+		 * @param mixed $title The forum widget title.
 		 * @param array<string, mixed> $instance Widget instance settings.
 		 * @param string $id_base Widget base ID.
 		 */
@@ -854,7 +854,7 @@ class BBP_Forums_Widget extends WP_Widget {
 	 *
 	 * @param array<string, mixed> $instance Widget settings.
 	 *
-	 * @return array<string, mixed> Widget settings merged with defaults.
+	 * @return array<array-key, mixed> Widget settings merged with defaults.
 	 */
 	public function parse_settings( $instance = array() ) {
 		return bbp_parse_args(
@@ -942,7 +942,7 @@ class BBP_Topics_Widget extends WP_Widget {
 		 *
 		 * @since 2.0.0 bbPress (r2750)
 		 *
-		 * @param string $title The topic widget title.
+		 * @param mixed $title The topic widget title.
 		 * @param array<string, mixed> $instance Widget instance settings.
 		 * @param string $id_base Widget base ID.
 		 */
@@ -1229,7 +1229,7 @@ class BBP_Topics_Widget extends WP_Widget {
 	 *
 	 * @param array<string, mixed> $instance Widget settings.
 	 *
-	 * @return array<string, mixed> Widget settings merged with defaults.
+	 * @return array<array-key, mixed> Widget settings merged with defaults.
 	 */
 	public function parse_settings( $instance = array() ) {
 		return bbp_parse_args(
@@ -1321,7 +1321,7 @@ class BBP_Stats_Widget extends WP_Widget {
 		 *
 		 * @since 2.3.0 bbPress (r4510)
 		 *
-		 * @param string $title The stats widget title.
+		 * @param mixed $title The stats widget title.
 		 * @param array<string, mixed> $instance Widget instance settings.
 		 * @param string $id_base Widget base ID.
 		 */
@@ -1393,7 +1393,7 @@ class BBP_Stats_Widget extends WP_Widget {
 	 *
 	 * @param array<string, mixed> $instance Widget settings.
 	 *
-	 * @return array<string, mixed> Widget settings merged with defaults.
+	 * @return array<array-key, mixed> Widget settings merged with defaults.
 	 */
 	public function parse_settings( $instance = array() ) {
 		return bbp_parse_args(
@@ -1480,7 +1480,7 @@ class BBP_Replies_Widget extends WP_Widget {
 		 *
 		 * @since 2.0.0 bbPress (r2750)
 		 *
-		 * @param string $title The replies widget title.
+		 * @param mixed $title The replies widget title.
 		 * @param array<string, mixed> $instance Widget instance settings.
 		 * @param string $id_base Widget base ID.
 		 */
@@ -1667,7 +1667,7 @@ class BBP_Replies_Widget extends WP_Widget {
 	 *
 	 * @param array<string, mixed> $instance Widget settings.
 	 *
-	 * @return array<string, mixed> Widget settings merged with defaults.
+	 * @return array<array-key, mixed> Widget settings merged with defaults.
 	 */
 	public function parse_settings( $instance = array() ) {
 		return bbp_parse_args(

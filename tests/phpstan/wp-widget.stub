@@ -7,4 +7,14 @@
 class WP_Widget {
 	/** @var string */
 	public $id_base;
+
+	/**
+	 * WordPress accepts custom widget and control options alongside its known keys.
+	 *
+	 * @param string $id_base
+	 * @param string $name
+	 * @phpstan-param array<array-key, mixed> $widget_options
+	 * @phpstan-param array<array-key, mixed> $control_options
+	 */
+	public function __construct( $id_base, $name, $widget_options = array(), $control_options = array() ) {}
 }
