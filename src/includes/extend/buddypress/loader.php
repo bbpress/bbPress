@@ -70,6 +70,7 @@ class BBP_Forums_Component extends BP_Component {
 	 * Include BuddyPress classes and functions.
 	 *
 	 * @param array $includes Additional files to include.
+	 * @return void
 	 */
 	public function includes( $includes = array() ) {
 
@@ -120,6 +121,7 @@ class BBP_Forums_Component extends BP_Component {
 	 * @since 2.1.0 bbPress (r3552)
 	 *
 	 * @param array $args Component arguments replaced with bbPress defaults.
+	 * @return void
 	 */
 	public function setup_globals( $args = array() ) {
 		$bp = buddypress();
@@ -153,6 +155,7 @@ class BBP_Forums_Component extends BP_Component {
 	 *
 	 * @access private
 	 * @link https://bbpress.trac.wordpress.org/ticket/2176
+	 * @return void
 	 */
 	public function setup_actions() {
 
@@ -178,6 +181,8 @@ class BBP_Forums_Component extends BP_Component {
 	 * Instantiate classes for BuddyPress integration.
 	 *
 	 * @since 2.6.0 bbPress (r5271)
+	 *
+	 * @return void
 	 */
 	public function setup_components() {
 
@@ -200,6 +205,8 @@ class BBP_Forums_Component extends BP_Component {
 	 * plugins and themes.
 	 *
 	 * @since 2.6.0 bbPress (r5271)
+	 *
+	 * @return void
 	 */
 	private function fully_loaded() {
 		/**
@@ -219,6 +226,7 @@ class BBP_Forums_Component extends BP_Component {
 	 *
 	 * @param array $main_nav Main navigation items.
 	 * @param array $sub_nav  Secondary navigation items.
+	 * @return void
 	 */
 	public function setup_nav( $main_nav = array(), $sub_nav = array() ) {
 
@@ -334,6 +342,7 @@ class BBP_Forums_Component extends BP_Component {
 	 * @since 2.1.0 bbPress (r3552)
 	 *
 	 * @param array $wp_admin_nav Admin bar navigation items.
+	 * @return void
 	 */
 	public function setup_admin_bar( $wp_admin_nav = array() ) {
 
@@ -426,6 +435,8 @@ class BBP_Forums_Component extends BP_Component {
 	 * Sets up the title for pages and <title>.
 	 *
 	 * @since 2.1.0 bbPress (r3552)
+	 *
+	 * @return void
 	 */
 	public function setup_title() {
 		$bp = buddypress();

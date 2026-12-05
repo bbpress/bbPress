@@ -99,6 +99,7 @@ class BBP_BuddyPress_Activity {
 	 * @since 2.2.0 bbPress (r4394)
 	 *
 	 * @access private
+	 * @return void
 	 */
 	private function setup_globals() {
 
@@ -125,6 +126,7 @@ class BBP_BuddyPress_Activity {
 	 * @since 2.2.0 bbPress (r4394)
 	 *
 	 * @access private
+	 * @return void
 	 */
 	private function setup_actions() {
 
@@ -151,6 +153,7 @@ class BBP_BuddyPress_Activity {
 	 * @since 2.2.0 bbPress (r4394)
 	 *
 	 * @access private
+	 * @return void
 	 */
 	private function setup_filters() {
 
@@ -214,6 +217,8 @@ class BBP_BuddyPress_Activity {
 	 * plugins and themes.
 	 *
 	 * @since 2.2.0 bbPress (r4394)
+	 *
+	 * @return void
 	 */
 	private function fully_loaded() {
 		/**
@@ -593,6 +598,8 @@ class BBP_BuddyPress_Activity {
 	 * Register our activity actions with BuddyPress.
 	 *
 	 * @since 2.2.0 bbPress (r4394)
+	 *
+	 * @return void
 	 */
 	public function register_activity_actions() {
 
@@ -1119,9 +1126,10 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @since 2.6.21 bbPress (r8113)
 	 *
-	 * @param int     $post_id     Post ID.
+	 * @param int          $post_id     Post ID.
 	 * @param WP_Post|null $post_after  Post object following the update.
 	 * @param WP_Post|null $post_before Post object before the update.
+	 * @return void
 	 */
 	public function post_visibility_update( $post_id = 0, $post_after = null, $post_before = null ) {
 		$post_types = array( bbp_get_topic_post_type(), bbp_get_reply_post_type() );

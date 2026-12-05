@@ -39,6 +39,7 @@ class BBP_BuddyPress_Members {
 	 * @since 2.2.0 bbPress (r4397)
 	 *
 	 * @access private
+	 * @return void
 	 */
 	private function setup_actions() {
 
@@ -66,6 +67,8 @@ class BBP_BuddyPress_Members {
 	 *
 	 * @since 2.6.20 bbPress (r7933)
 	 * @since 2.6.20 bbPress (r8024) Set member query variables before handling engagements.
+	 *
+	 * @return void
 	 */
 	public function engagements_handler() {
 
@@ -92,6 +95,7 @@ class BBP_BuddyPress_Members {
 	 * @since 2.6.0 bbPress (r6320) Add engagements support
 	 *
 	 * @access private
+	 * @return void
 	 */
 	private function setup_filters() {
 		add_filter( 'bbp_pre_get_user_profile_url',         array( $this, 'get_user_profile_url'        ) );
@@ -110,6 +114,8 @@ class BBP_BuddyPress_Members {
 	 * plugins and themes.
 	 *
 	 * @since 2.6.0 bbPress (r6808)
+	 *
+	 * @return void
 	 */
 	private function fully_loaded() {
 		/**
@@ -217,6 +223,8 @@ class BBP_BuddyPress_Members {
 	 * Display bbPress preferences in BuddyPress notification settings.
 	 *
 	 * @since 2.7.0 bbPress (r8363)
+	 *
+	 * @return void
 	 */
 	public function notification_settings() {
 		$user_id = bp_displayed_user_id();
@@ -283,6 +291,8 @@ class BBP_BuddyPress_Members {
 	 * Save independently authorized bbPress email preferences.
 	 *
 	 * @since 2.7.0 bbPress (r8363)
+	 *
+	 * @return void
 	 */
 	public function save_notification_settings() {
 		bbp_save_user_notification_preferences( bp_displayed_user_id() );

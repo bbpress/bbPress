@@ -60,6 +60,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Setup the group forums class variables.
 	 *
 	 * @since 2.3.0 bbPress (r4553)
+	 *
+	 * @return void
 	 */
 	private function setup_variables() {
 
@@ -93,6 +95,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Setup the group forums class actions.
 	 *
 	 * @since 2.3.0 bbPress (r4553)
+	 *
+	 * @return void
 	 */
 	private function setup_actions() {
 
@@ -130,6 +134,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Setup the group forums class filters.
 	 *
 	 * @since 2.3.0 bbPress (r4553)
+	 *
+	 * @return void
 	 */
 	private function setup_filters() {
 
@@ -185,6 +191,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Add request-specific filters after the group URL has been parsed.
 	 *
 	 * @since 2.6.20 bbPress (r7833)
+	 *
+	 * @return void
 	 */
 	public function on_group_forum_page() {
 		/** Caps **************************************************************/
@@ -541,6 +549,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * plugins and themes.
 	 *
 	 * @since 2.6.0 bbPress (r6808)
+	 *
+	 * @return void
 	 */
 	private function fully_loaded() {
 		/**
@@ -599,6 +609,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.1.0 bbPress (r3552)
 	 *
 	 * @param int|null $group_id ID of the current group. Available only on BP 2.2+.
+	 * @return void
 	 */
 	public function display( $group_id = null ) {
 
@@ -750,6 +761,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Remove the topic meta cap map, so it doesn't interfere with sidebars.
 	 *
 	 * @since 2.3.0 bbPress (r4717)
+	 *
+	 * @return void
 	 */
 	public function remove_group_forum_meta_cap_map() {
 		remove_filter( 'bbp_map_meta_caps', array( $this, 'map_group_forum_meta_caps' ), 10 );
@@ -762,6 +775,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param int $object_id Forum ID for topics, or topic ID for replies.
 	 * @param int $forum_id  Forum ID for replies.
+	 * @return void
 	 */
 	public function validate_new_post( $object_id = 0, $forum_id = 0 ) {
 		$forum_id = ! empty( $forum_id ) ? bbp_get_forum_id( $forum_id ) : bbp_get_forum_id( $object_id );
@@ -803,6 +817,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.6.14 bbPress (r7060)
 	 *
 	 * @param int $topic_id Topic id.
+	 * @return void
 	 */
 	public function validate_topic_forum_id( $topic_id = 0 ) {
 
@@ -864,6 +879,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.6.14 bbPress (r7060)
 	 *
 	 * @param int $reply_id Reply id.
+	 * @return void
 	 */
 	public function validate_reply_to_id( $reply_id = 0 ) {
 
@@ -924,6 +940,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.1.0 bbPress (r3552)
 	 *
 	 * @param BP_Groups_Group|false $group Group being edited, if available.
+	 * @return void
 	 */
 	public function edit_screen( $group = false ) {
 		$forum_id  = 0;
@@ -990,6 +1007,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.1.0 bbPress (r3552)
 	 *
 	 * @param int $group_id (to handle Group Admin UI hook bp_group_admin_edit_after).
+	 * @return void
 	 */
 	public function edit_screen_save( $group_id = 0 ) {
 
@@ -1113,6 +1131,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Adds a meta-box to BuddyPress Group Admin UI.
 	 *
 	 * @since 2.3.0 bbPress (r4815)
+	 *
+	 * @return void
 	 */
 	public function group_admin_ui_edit_screen() {
 		add_meta_box(
@@ -1131,6 +1151,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.3.0 bbPress (r4815)
 	 *
 	 * @param object $item (group object).
+	 * @return void
 	 */
 	public function group_admin_ui_display_metabox( $item ) {
 		$this->edit_screen( $item );
@@ -1176,6 +1197,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.1.0 bbPress (r3552)
 	 *
 	 * @param int $group_id Group being created.
+	 * @return void
 	 */
 	public function create_screen_save( $group_id = 0 ) {
 
@@ -1269,6 +1291,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Used to start an output buffer.
 	 *
 	 * @since 2.1.0 bbPress (r3746)
+	 *
+	 * @return void
 	 */
 	public function ob_start() {
 		ob_start();
@@ -1278,6 +1302,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Used to end an output buffer.
 	 *
 	 * @since 2.1.0 bbPress (r3746)
+	 *
+	 * @return void
 	 */
 	public function ob_end_clean() {
 		ob_end_clean();
@@ -1347,6 +1373,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.3.0 bbPress (r4815)
 	 *
 	 * @param int $group_id The group ID.
+	 * @return void
 	 */
 	public function disconnect_forum_from_group( $group_id = 0 ) {
 
@@ -1381,6 +1408,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.6.7 bbPress (r7210)
 	 *
 	 * @param BP_Groups_Group $group Group object.
+	 * @return void
 	 */
 	public static function update_group_forum( BP_Groups_Group $group ) {
 
@@ -1504,6 +1532,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.6.20 bbPress (r8026) Match topics with a non-singular slug query.
 	 *
 	 * @param int $offset Forum display offset.
+	 * @return void
 	 */
 	public function display_forums( $offset = 0 ) {
 
@@ -1929,6 +1958,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Make Forum Parent a hidden field instead of a selectable one.
 	 *
 	 * @since 2.1.0 bbPress (r3746)
+	 *
+	 * @return void
 	 */
 	public function forum_parent() {
 	?>
@@ -1942,6 +1973,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * Output a dropdown for picking which group forum this topic is for.
 	 *
 	 * @since 2.1.0 bbPress (r3746)
+	 *
+	 * @return void
 	 */
 	public function topic_parent() {
 
@@ -2041,6 +2074,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @link https://bbpress.trac.wordpress.org/ticket/2339/
 	 * @see groups_screen_group_admin_settings()
+	 * @return void
 	 */
 	public function group_settings_hidden_field() {
 
@@ -2598,6 +2632,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * viewed via the group URL.
 	 *
 	 * @since 2.2.0 bbPress (r4395)
+	 *
+	 * @return void
 	 */
 	public function redirect_canonical() {
 

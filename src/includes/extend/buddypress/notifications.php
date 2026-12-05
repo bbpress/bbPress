@@ -184,6 +184,7 @@ function bbp_format_buddypress_notifications( $content, $item_id, $secondary_ite
  * @param int   $author_id      Reply author ID.
  * @param bool  $is_edit        Whether this is an edit action.
  * @param int   $reply_to       Parent reply ID.
+ * @return void
  */
 function bbp_buddypress_add_notification( $reply_id = 0, $topic_id = 0, $forum_id = 0, $anonymous_data = array(), $author_id = 0, $is_edit = false, $reply_to = 0 ) {
 

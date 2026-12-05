@@ -248,6 +248,8 @@ function bbp_filter_modify_page_title( $new_title = '', $old_title = '', $sep = 
  * Hook bbPress topics template into plugins template.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_screen_topics() {
 	add_action( 'bp_template_content', 'bbp_member_forums_topics_content' );
@@ -266,6 +268,8 @@ function bbp_member_forums_screen_topics() {
  * Hook bbPress replies template into plugins template.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_screen_replies() {
 	add_action( 'bp_template_content', 'bbp_member_forums_replies_content' );
@@ -284,6 +288,8 @@ function bbp_member_forums_screen_replies() {
  * Hook bbPress engagements template into plugins template.
  *
  * @since 2.6.0 bbPress (r6320)
+ *
+ * @return void
  */
 function bbp_member_forums_screen_engagements() {
 	add_action( 'bp_template_content', 'bbp_member_forums_engagements_content' );
@@ -302,6 +308,8 @@ function bbp_member_forums_screen_engagements() {
  * Display the private forum mention history inside a BuddyPress profile.
  *
  * @since 2.7.0 bbPress (r8264)
+ *
+ * @return void
  */
 function bbp_member_forums_screen_mentions() {
 	if ( ! bbp_current_user_can_view_mentions( bp_displayed_user_id() ) ) {
@@ -325,6 +333,8 @@ function bbp_member_forums_screen_mentions() {
  * Load the mention history template for BuddyPress members.
  *
  * @since 2.7.0 bbPress (r8264)
+ *
+ * @return void
  */
 function bbp_member_forums_mentions_content() {
 	?>
@@ -338,6 +348,8 @@ function bbp_member_forums_mentions_content() {
  * Hook bbPress favorites template into plugins template.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_screen_favorites() {
 	add_action( 'bp_template_content', 'bbp_member_forums_favorites_content' );
@@ -356,6 +368,8 @@ function bbp_member_forums_screen_favorites() {
  * Hook bbPress subscriptions template into plugins template.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_screen_subscriptions() {
 	add_action( 'bp_template_content', 'bbp_member_forums_subscriptions_content' );
@@ -376,6 +390,8 @@ function bbp_member_forums_screen_subscriptions() {
  * Get the topics created template part.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_topics_content() {
 ?>
@@ -393,6 +409,8 @@ function bbp_member_forums_topics_content() {
  * Get the topics replied to template part.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_replies_content() {
 ?>
@@ -410,6 +428,8 @@ function bbp_member_forums_replies_content() {
  * Get the topic engagements template part.
  *
  * @since 2.6.0 bbPress (r6320)
+ *
+ * @return void
  */
 function bbp_member_forums_engagements_content() {
 ?>
@@ -427,6 +447,8 @@ function bbp_member_forums_engagements_content() {
  * Get the topics favorited template part.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_favorites_content() {
 ?>
@@ -444,6 +466,8 @@ function bbp_member_forums_favorites_content() {
  * Get the topics subscribed template part.
  *
  * @since 2.1.0 bbPress (r3552)
+ *
+ * @return void
  */
 function bbp_member_forums_subscriptions_content() {
 ?>
@@ -465,6 +489,7 @@ function bbp_member_forums_subscriptions_content() {
  * @since 2.6.0 bbPress (r6485)
  *
  * @param int $forum_id The forum ID being deleted.
+ * @return void
  */
 function bbp_maybe_delete_group_forum_root( $forum_id = 0 ) {
 
@@ -905,6 +930,7 @@ function bbp_remove_forum_id_from_group( $group_id = 0, $forum_id = 0 ) {
  * @since 2.1.0 bbPress (r3654)
  *
  * @param int $group_id Group ID.
+ * @return void
  */
 function bbp_remove_group_id_from_all_forums( $group_id = 0 ) {
 
@@ -928,6 +954,7 @@ function bbp_remove_group_id_from_all_forums( $group_id = 0 ) {
  * @since 2.1.0 bbPress (r3654)
  *
  * @param int $forum_id Forum ID.
+ * @return void
  */
 function bbp_remove_forum_id_from_all_groups( $forum_id = 0 ) {
 
