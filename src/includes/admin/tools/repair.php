@@ -2420,10 +2420,19 @@ function bbp_admin_repair_user_roles_is_valid_checkpoint( $state, $context ) {
 		&& isset( $state['context'] ) && $context === $state['context']
 		&& isset( $state['mode'] ) && in_array( $state['mode'], array( 'prepare', 'scan', 'cleanup' ), true )
 		&& $state['phase'] <= count( $context['roles'] ) + 1
-		&& bbp_admin_repair_tool_is_valid_preview_state( $state, array( 'changed', 'batches' ) )
-		&& ( ! isset( $state['_preview_state'] ) || empty( $state['_preview_state']['data'] ) );
+		&& bbp_admin_repair_tool_is_valid_preview_state( $state, array( 'changed', 'batches' ) );
+	if ( ! $valid ) {
+		return false;
+	}
+	if ( isset( $state['_preview_state'] ) ) {
+		/** @var array{data:array<array-key, mixed>} $preview Validated by the shared helper. */
+		$preview = $state['_preview_state'];
+		if ( ! empty( $preview['data'] ) ) {
+			return false;
+		}
+	}
 
-	return $valid && ( 'cleanup' !== $state['mode'] || $state['phase'] > count( $context['roles'] ) );
+	return ( 'cleanup' !== $state['mode'] ) || ( $state['phase'] > count( $context['roles'] ) );
 }
 
 /**
@@ -3316,7 +3325,7 @@ function bbp_admin_repair_forum_visibility_changes( $stored, $expected ) {
 	$valid      = $is_default || ( is_array( $stored ) && array_values( $stored ) === $stored );
 	$ids        = is_array( $stored ) ? bbp_get_unique_array_values( bbp_parse_id_list( $stored ) ) : array();
 	$count      = count( array_unique( array_merge( array_diff( $ids, $expected ), array_diff( $expected, $ids ) ) ) );
-	if ( $valid && ! $is_default ) {
+	if ( is_array( $stored ) && $valid ) {
 		foreach ( $stored as $id ) {
 			if ( ! is_int( $id ) || $id < 1 ) {
 				$valid = false;
@@ -3376,7 +3385,9 @@ function bbp_admin_repair_forum_visibility_is_valid_checkpoint( $state, $context
 		}
 	}
 	if ( isset( $state['_preview_state'] ) ) {
-		$evaluated = $state['_preview_state']['data']['evaluated'];
+		/** @var array{data:array{evaluated:mixed}} $preview Validated by the shared helper. */
+		$preview   = $state['_preview_state'];
+		$evaluated = $preview['data']['evaluated'];
 		if ( ! is_array( $evaluated ) ) {
 			return false;
 		}
@@ -3496,8 +3507,10 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 			return $batch;
 		}
 	}
+	/** @var int $phase Validated or initialized checkpoint phase. */
+	$phase = $state['phase'];
 	foreach ( $types as $index => $type ) {
-		if ( $state['phase'] > 2 + $index ) {
+		if ( $phase > 2 + $index ) {
 			$batch['evaluated'][] = $type;
 		}
 	}
@@ -3911,7 +3924,7 @@ function bbp_admin_repair_reply_menu_order_dry_run() {
  *
  * @param stdClass $reply Current reply row.
  * @param array<int, array<string, mixed>> $ranks Legacy batch cache, retained for compatibility.
- * @param array<string, mixed>|null $preview Read-only window context, or null for Run.
+ * @param array{error:string, rows:list<stdClass>, cached:array<int, bool>}|null $preview Read-only window context, or null for Run.
  * @param string     $error   Optional semantic failure reason, passed by reference.
  * @return int|false Position, or false after a read failure.
  */

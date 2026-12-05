@@ -373,6 +373,7 @@ function bbp_admin_upgrade_user_mentions_batch( $dry_run = false ) {
 	$exhausted = true;
 	foreach ( $posts as $post ) {
 		$next = $state;
+		/** @var array{cursor:int, upper_id:int, processed:int} $next Validated checkpoint. */
 		if ( in_array( $post->post_type, array( bbp_get_topic_post_type(), bbp_get_reply_post_type() ), true ) ) {
 			if ( ! bbp_backfill_post_mentions( (int) $post->ID ) ) {
 				/* translators: %d: Post ID */
@@ -614,6 +615,7 @@ function bbp_admin_upgrade_user_engagements_batch( $dry_run = false ) {
 	bbp_admin_repair_tool_restore_preview( $state, $batch, $fields );
 	$planned = array();
 	do {
+		/** @var array{cursor:int, upper_id:int, phase:string, token:string} $state Validated checkpoint. */
 		if ( 'prepare' === $state['phase'] ) {
 			list( $success, $work, $complete ) = bbp_admin_repair_tool_cleanup_scratch( $tool_id, $size );
 			if ( ! $success ) {
@@ -1334,10 +1336,11 @@ function bbp_admin_upgrade_user_forum_subscriptions_process( $dry_run = false ) 
  *
  * @since 2.7.0 bbPress (r8286)
  *
+ * @template TResult
  * @param string   $tool_id  Migration tool ID.
- * @param callable $callback Cleanup callback, or a read-only preview for Dry Run.
+ * @param callable(): TResult $callback Cleanup callback, or a read-only preview for Dry Run.
  * @param bool     $dry_run Whether to check eligibility without writes or locks.
- * @return mixed|WP_Error Callback result, or an error if the legacy data is still needed.
+ * @return TResult|WP_Error Callback result, or an error if the legacy data is still needed.
  */
 function bbp_admin_upgrade_user_meta_cleanup( $tool_id, $callback, $dry_run = false ) {
 	$blocked = new WP_Error( 'bbp_upgrade_incomplete', esc_html__( 'Finish the upgrade before removing its legacy user data.', 'bbpress' ) );
