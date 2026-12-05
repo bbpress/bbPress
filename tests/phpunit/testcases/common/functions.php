@@ -3000,13 +3000,21 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_verify_nonce_request
+	 * @ticket 3794
 	 */
 	public function test_bbp_verify_nonce_request() {
 		$old_request = $_REQUEST;
+		$old_server  = $_SERVER;
 		$action      = 'common-functions-nonce';
+		$parsed_home = wp_parse_url( home_url( '/' ) );
 		$match       = function() {
 			return home_url( '/forums/' );
 		};
+		$_SERVER['HTTP_HOST']   = $parsed_home['host'];
+		$_SERVER['REQUEST_URI'] = '/forums/';
+		if ( isset( $parsed_home['port'] ) ) {
+			$_SERVER['HTTP_HOST'] .= ':' . $parsed_home['port'];
+		}
 		add_filter( 'bbp_verify_nonce_request_url', $match );
 		try {
 			$_REQUEST['_wpnonce'] = wp_create_nonce( $action );
@@ -3019,6 +3027,7 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		} finally {
 			remove_filter( 'bbp_verify_nonce_request_url', $match );
 			$_REQUEST = $old_request;
+			$_SERVER  = $old_server;
 		}
 	}
 
@@ -3417,6 +3426,7 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			$this->assertFalse( bbp_is_custom_post_type( 'post' ) );
 			$this->assertFalse( bbp_is_custom_post_type( array( 'post', 'page' ) ) );
 			$this->assertFalse( bbp_is_custom_post_type( array() ) );
+			$this->assertFalse( bbp_is_custom_post_type( new stdClass() ) );
 			$this->assertFalse( bbp_is_custom_post_type( array( true, new stdClass() ) ) );
 			$this->assertTrue( bbp_is_custom_post_type( array( true, new stdClass(), bbp_get_reply_post_type() ) ) );
 		} finally {

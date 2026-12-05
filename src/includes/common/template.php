@@ -696,16 +696,20 @@ function bbp_is_topic_tag_edit() {
 function bbp_is_custom_post_type( $post_types = false ) {
 	$original_post_types = $post_types;
 
-	// Preserve the existing scalar post object or ID behavior
+	// Resolve post objects and IDs before comparing post-type names
 	if ( ! is_array( $post_types ) ) {
-		if ( $post_types instanceof WP_Post ) {
-			$post = $post_types;
+		if ( is_object( $post_types ) ) {
+			$post_type = false;
+			if ( isset( $post_types->post_type ) && is_string( $post_types->post_type ) ) {
+				$post_type = $post_types->post_type;
+			}
 		} elseif ( is_numeric( $post_types ) ) {
-			$post = bbp_parse_int( $post_types );
+			$post_type = get_post_type( bbp_parse_int( $post_types ) );
+		} elseif ( is_string( $post_types ) && ( '' !== $post_types ) ) {
+			$post_type = false;
 		} else {
-			$post = null;
+			$post_type = get_post_type();
 		}
-		$post_type = get_post_type( $post );
 
 		// Use a supplied post-type name if it is not a post object or ID
 		$post_types = empty( $post_type ) && is_string( $post_types )
