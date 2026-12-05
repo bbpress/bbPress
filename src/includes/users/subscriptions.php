@@ -230,7 +230,7 @@ function bbp_get_topic_term_subscription_contexts( $topic_id = 0, $for_email = f
 	 *
 	 * @param array<int, array{object_id?: int, object_type?: string}> $contexts Subscription object data keyed by user ID.
 	 * @param int $topic_id Topic ID.
-	 * @param array<int, int> $term_ids Term IDs.
+	 * @param array<array-key, int> $term_ids Term IDs.
 	 * @param array<int|string, string> $taxonomies Taxonomy names.
 	 */
 	return (array) apply_filters( 'bbp_get_topic_term_subscription_contexts', $contexts, $topic_id, $term_ids, $taxonomies );
@@ -242,7 +242,7 @@ function bbp_get_topic_term_subscription_contexts( $topic_id = 0, $for_email = f
  * @since 2.7.0 bbPress (r8335)
  *
  * @param int $topic_id Optional. Topic ID.
- * @return array<int, int> User IDs. Keys may have gaps after WordPress removes duplicates.
+ * @return array<array-key, int> User IDs. Keys may have gaps after WordPress removes duplicates.
  */
 function bbp_get_subscribers_for_topic_terms( $topic_id = 0 ) {
 	$user_ids = array_keys( bbp_get_topic_term_subscription_contexts( $topic_id ) );

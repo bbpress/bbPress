@@ -847,7 +847,7 @@ class BBP_Replies_Admin {
 		 *
 		 * @since 2.6.0 bbPress (r6772)
 		 *
-		 * @param array $order The default sort order.
+		 * @param array<int|string, string> $order The default sort order.
 		 */
 		return (array) apply_filters(
 			'bbp_admin_reply_row_action_sort_order',
@@ -879,7 +879,7 @@ class BBP_Replies_Admin {
 		 *
 		 * @since 2.6.0 bbPress (r6397)
 		 *
-		 * @param array $toggles The default notice toggles.
+		 * @param array<int|string, string> $toggles The default notice toggles.
 		 */
 		return (array) apply_filters(
 			'bbp_admin_replies_allowed_notice_toggles',
@@ -906,7 +906,7 @@ class BBP_Replies_Admin {
 		 *
 		 * @since 2.6.0 bbPress (r6397)
 		 *
-		 * @param array $toggles The default action toggles.
+		 * @param array<int|string, string> $toggles The default action toggles.
 		 */
 		return (array) apply_filters(
 			'bbp_admin_replies_allowed_action_toggles',
@@ -941,7 +941,7 @@ class BBP_Replies_Admin {
 		 *
 		 * @since 2.0.0 bbPress (r2754)
 		 *
-		 * @param array $columns The column headers.
+		 * @param array<string, string> $columns The column headers.
 		 */
 		return (array) apply_filters( 'bbp_admin_replies_column_headers', $columns );
 	}

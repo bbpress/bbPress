@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @param int $topic_id Optional. Topic id.
  *
- * @return array<int, int> Users who favorited the topic, or an empty array.
+ * @return array<array-key, int> Users who favorited the topic, or an empty array.
  */
 function bbp_get_topic_favoriters( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
@@ -30,7 +30,7 @@ function bbp_get_topic_favoriters( $topic_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2668)
 	 *
-	 * @param array<int, int> $users Users who favorited the topic, or an empty array.
+	 * @param array<array-key, int> $users Users who favorited the topic, or an empty array.
 	 * @param int $topic_id Topic id.
 	 */
 	return (array) apply_filters( 'bbp_get_topic_favoriters', $users, $topic_id );

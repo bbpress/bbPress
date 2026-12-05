@@ -3341,9 +3341,9 @@ function bbp_get_excluded_forum_ids() {
 	 * @since 2.6.0 bbPress (r6426)
 	 *
 	 * @param array<array-key, int> $forum_ids Forum IDs to exclude, or an empty array.
-	 * @param array<int, int> $private Private forum IDs.
-	 * @param array<int, int> $hidden Hidden forum IDs.
-	 * @param array<int, int> $unclassified Unclassified forum IDs.
+	 * @param array<array-key, int> $private Private forum IDs.
+	 * @param array<array-key, int> $hidden Hidden forum IDs.
+	 * @param array<array-key, int> $unclassified Unclassified forum IDs.
 	 */
 	$filtered_ids = apply_filters( 'bbp_get_excluded_forum_ids', $forum_ids, $private, $hidden, $unclassified );
 
@@ -3491,7 +3491,7 @@ function bbp_exclude_forum_ids( $type = 'string' ) {
 	 * @since 2.0.0 bbPress (r3085)
 	 *
 	 * @param string|array<int|string, mixed> $retval Forum exclusions in the requested format.
-	 * @param array<int, int> $forum_ids Forum IDs.
+	 * @param array<array-key, int> $forum_ids Forum IDs.
 	 * @param string $type Return format: string, array, or meta_query.
 	 */
 	$retval = apply_filters( 'bbp_exclude_forum_ids', $retval, $forum_ids, $type );

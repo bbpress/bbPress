@@ -59,7 +59,7 @@ function bbp_get_converters() {
 	 *
 	 * @since 2.6.0 bbPress (r6448)
 	 *
-	 * @param array $files Array of available converters with names as keys and file paths as values.
+	 * @param array<string, string> $files Array of available converters with names as keys and file paths as values.
 	 */
 	return (array) apply_filters( 'bbp_get_converters', $files );
 }

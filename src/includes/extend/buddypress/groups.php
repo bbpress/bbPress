@@ -759,7 +759,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		 *
 		 * @since 2.2.0 bbPress (r4435)
 		 *
-		 * @param array  $caps    Capabilities for the meta capability.
+		 * @param array<int, string> $caps Capabilities for the meta capability.
 		 * @param string $cap     Capability name.
 		 * @param int    $user_id User ID.
 		 * @param array  $args    Arguments.

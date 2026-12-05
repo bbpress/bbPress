@@ -1008,7 +1008,7 @@ function bbp_is_forum_group_forum( $forum_id = 0 ) {
 	 *
 	 * @param bool $retval True if it is a group forum, false if not.
 	 * @param int $forum_id Forum id.
-	 * @param array<int, int> $group_ids BuddyPress group IDs.
+	 * @param array<array-key, int> $group_ids BuddyPress group IDs.
 	 */
 	return (bool) apply_filters( 'bbp_is_forum_group_forum', $retval, $forum_id, $group_ids );
 }
@@ -1222,7 +1222,7 @@ function bbp_get_activity_actions() {
 	 *
 	 * @since 2.6.0 bbPress (r6370)
 	 *
-	 * @param array $actions An array of allowed activity actions.
+	 * @param array<string, string> $actions An array of allowed activity actions.
 	 */
 	return (array) apply_filters( 'bbp_get_activity_actions', $actions );
 }
