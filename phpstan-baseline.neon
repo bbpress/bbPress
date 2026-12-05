@@ -115,12 +115,6 @@ parameters:
 			path: src/includes/core/extend.php
 
 		-
-			message: '#^Function buddypress\(\) has invalid return type BuddyPress\.$#'
-			identifier: class.notFound
-			count: 1
-			path: src/includes/core/extend.php
-
-		-
 			message: '#^Inner named functions are not supported by PHPStan\. Consider refactoring to an anonymous function, class method, or a top\-level\-defined function\. See issue \#165 \(https\://github\.com/phpstan/phpstan/issues/165\) for more details\.$#'
 			identifier: function.inner
 			count: 1

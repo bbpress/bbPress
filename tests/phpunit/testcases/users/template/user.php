@@ -1315,6 +1315,25 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_forums_for_current_user
+	 */
+	public function test_bbp_get_forums_for_current_user_resolves_filtered_ids_without_reindexing() {
+		$forum_id = $this->factory->forum->create();
+		$filter   = function() use ( $forum_id ) {
+			return array( 'forum' => (string) $forum_id, 'invalid' => array( 123 ) );
+		};
+
+		add_filter( 'bbp_get_forums_for_current_user', $filter );
+		try {
+			$forums = bbp_get_forums_for_current_user();
+			$this->assertSame( array( 'forum' ), array_keys( $forums ) );
+			$this->assertSame( $forum_id, $forums['forum']->ID );
+		} finally {
+			remove_filter( 'bbp_get_forums_for_current_user', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_current_user_can_access_create_forum_form
 	 */
 	public function test_bbp_current_user_can_access_create_forum_form() {

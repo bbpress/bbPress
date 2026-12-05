@@ -58,10 +58,12 @@ function bbp_setup_buddypress() {
 		 *
 		 * @global BuddyPress $bp BuddyPress instance.
 		 *
-		 * @return BuddyPress|false BuddyPress instance, or false if unavailable.
+		 * @return object|false BuddyPress instance, or false if unavailable.
 		 */
 		function buddypress() {
-			return isset( $GLOBALS['bp'] ) ? $GLOBALS['bp'] : false;
+			$bp = $GLOBALS['bp'] ?? null;
+
+			return is_object( $bp ) ? $bp : false;
 		}
 	}
 

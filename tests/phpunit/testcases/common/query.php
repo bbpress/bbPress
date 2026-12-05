@@ -317,6 +317,29 @@ class BBP_Tests_Common_Functions_Query extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_child_counts
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_child_counts_requeries_malformed_cache_value() {
+		$topic_id = $this->factory->topic->create();
+		$this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+
+		$key = md5(
+			serialize(
+				array(
+					'parent_id' => $topic_id,
+					'post_type' => bbp_get_post_types(),
+				)
+			)
+		);
+		$last_changed = wp_cache_get_last_changed( 'bbpress_posts' );
+		$cache_key    = "bbp_child_counts:{$key}:{$last_changed}";
+		wp_cache_set( $cache_key, 'invalid', 'bbpress_posts' );
+
+		$this->assertSame( 1, bbp_get_child_counts( $topic_id )['reply']['publish'] );
+	}
+
+	/**
 	 * @covers ::bbp_get_public_child_ids
 	 */
 	public function test_bbp_get_public_child_ids() {
@@ -412,6 +435,32 @@ class BBP_Tests_Common_Functions_Query extends BBP_UnitTestCase {
 
 		$count = count( bbp_get_public_child_ids( $t1[0], bbp_get_reply_post_type() ) );
 		$this->assertSame( 5, $count );
+	}
+
+	/**
+	 * @covers ::bbp_get_public_child_ids
+	 */
+	public function test_bbp_get_public_child_ids_preserves_filtered_array_keys() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$filter   = function() use ( $topic_id ) {
+			return array(
+				'post'     => get_post( $topic_id ),
+				'string'   => (string) $topic_id,
+				'negative' => -$topic_id,
+				'invalid'  => array( $topic_id ),
+			);
+		};
+
+		add_filter( 'bbp_get_public_child_ids', $filter );
+		try {
+			$this->assertSame(
+				array( 'post' => $topic_id, 'string' => $topic_id ),
+				bbp_get_public_child_ids( $forum_id, bbp_get_topic_post_type() )
+			);
+		} finally {
+			remove_filter( 'bbp_get_public_child_ids', $filter );
+		}
 	}
 
 	/**

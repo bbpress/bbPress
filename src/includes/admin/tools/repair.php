@@ -3508,18 +3508,18 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 		}
 	}
 	/** @var int $phase Validated or initialized checkpoint phase. */
-	$phase = $state['phase'];
+	$phase     = $state['phase'];
+	$evaluated = array();
 	foreach ( $types as $index => $type ) {
 		if ( $phase > 2 + $index ) {
-			$batch['evaluated'][] = $type;
+			$evaluated[] = $type;
 		}
 	}
 	$size          = bbp_admin_repair_tool_batch_size( $tool_id );
 	$preview_state = bbp_admin_repair_tool_restore_preview( $state, $batch, $fields );
 	/** @var array{evaluated?:list<string>, ...} $preview_state */
-	/** @var array{evaluated:list<string>, ...} $batch */
 	if ( isset( $preview_state['evaluated'] ) ) {
-		$batch['evaluated'] = bbp_get_unique_array_values( array_merge( $batch['evaluated'], $preview_state['evaluated'] ) );
+		$evaluated = bbp_get_unique_array_values( array_merge( $evaluated, $preview_state['evaluated'] ) );
 	}
 	do {
 		$work = 0;
@@ -3569,9 +3569,9 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 					wp_cache_delete_multiple( array( $option, 'alloptions', 'notoptions' ), 'options' );
 				}
 			}
-			$batch[ $type ]       = $changes;
-			$batch['evaluated'][] = $type;
-			$state['changed']     = $state['changed'] || (bool) $changes;
+			$batch[ $type ]   = $changes;
+			$evaluated[]      = $type;
+			$state['changed'] = $state['changed'] || (bool) $changes;
 			++$state['phase'];
 			++$work;
 		}
@@ -3587,11 +3587,12 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 		$batch['changed']   = $state['changed'];
 		$batch['restarted'] = $batch['restarted'] || $invalidated;
 		if ( $invalidated ) {
-			$batch['evaluated'] = array();
+			$evaluated = array();
 		}
-		$batch['complete'] = ! $batch['code'] && ! $invalidated && 4 === $state['phase'];
+		$batch['complete']  = ! $batch['code'] && ! $invalidated && 4 === $state['phase'];
+		$batch['evaluated'] = $evaluated;
 		bbp_admin_repair_tool_batch_add( $batch, 'batches', max( 1, (int) ceil( $work / $size ) ) );
-		if ( ! bbp_admin_repair_tool_batch_save( $tool_id, $state, $batch, $batch['complete'] || $invalidated, $dry_run, $fields, array( 'evaluated' => $batch['evaluated'] ) ) ) {
+		if ( ! bbp_admin_repair_tool_batch_save( $tool_id, $state, $batch, $batch['complete'] || $invalidated, $dry_run, $fields, array( 'evaluated' => $evaluated ) ) ) {
 			return $batch;
 		}
 		if ( $invalidated ) {

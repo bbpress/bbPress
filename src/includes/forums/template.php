@@ -936,8 +936,8 @@ function bbp_get_forum_ancestors( $forum_id = 0 ) {
  *
  * @since 2.0.0 bbPress (r2914)
  *
- * @param array<string, mixed>|int|string $args Query arguments or a parent forum ID.
- * @return array<array-key, WP_Post> Subforum posts, or an empty array when none are found.
+ * @param array<array-key, mixed>|int|string $args Query arguments or a parent forum ID.
+ * @return array<array-key, WP_Post> Subforum posts, or an empty array.
  */
 function bbp_forum_get_subforums( $args = array() ) {
 
@@ -980,9 +980,22 @@ function bbp_forum_get_subforums( $args = array() ) {
 	 *
 	 * @param mixed $retval Subforum IDs or posts, or an empty array when none are found.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed>|int|string $args Query arguments or a parent forum ID.
+	 * @param array<array-key, mixed>|int|string $args Query arguments or a parent forum ID.
 	 */
-	return (array) apply_filters( 'bbp_forum_get_subforums', $retval, $r, $args );
+	$forums = apply_filters( 'bbp_forum_get_subforums', $retval, $r, $args );
+	$retval = array();
+	foreach ( (array) $forums as $key => $forum ) {
+		if ( $forum instanceof WP_Post ) {
+			$retval[ $key ] = $forum;
+		} else {
+			$post = bbp_get_post_by_id( $forum );
+			if ( $post instanceof WP_Post ) {
+				$retval[ $key ] = $post;
+			}
+		}
+	}
+
+	return $retval;
 }
 
 /**

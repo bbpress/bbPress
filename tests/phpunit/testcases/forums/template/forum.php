@@ -730,6 +730,26 @@ class BBP_Tests_Forums_Template_Forum extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_forum_get_subforums
+	 */
+	public function test_bbp_forum_get_subforums_resolves_filtered_ids_without_reindexing() {
+		$parent_id = $this->factory->forum->create();
+		$child_id  = $this->factory->forum->create( array( 'post_parent' => $parent_id ) );
+		$filter    = function() use ( $child_id ) {
+			return array( 'child' => (string) $child_id, 'invalid' => array( 123 ) );
+		};
+
+		add_filter( 'bbp_forum_get_subforums', $filter );
+		try {
+			$forums = bbp_forum_get_subforums( $parent_id );
+			$this->assertSame( array( 'child' ), array_keys( $forums ) );
+			$this->assertSame( $child_id, $forums['child']->ID );
+		} finally {
+			remove_filter( 'bbp_forum_get_subforums', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_list_forums
 	 */
 	public function test_bbp_list_forums() {

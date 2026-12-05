@@ -3893,7 +3893,24 @@ function bbp_get_forums_for_current_user( $args = array() ) {
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Forum query arguments.
 	 */
-	return apply_filters( 'bbp_get_forums_for_current_user', $forums, $r, $args );
+	$forums = apply_filters( 'bbp_get_forums_for_current_user', $forums, $r, $args );
+	if ( false === $forums ) {
+		return false;
+	}
+
+	$retval = array();
+	foreach ( (array) $forums as $key => $forum ) {
+		if ( $forum instanceof WP_Post ) {
+			$retval[ $key ] = $forum;
+		} else {
+			$post = bbp_get_post_by_id( $forum );
+			if ( $post instanceof WP_Post ) {
+				$retval[ $key ] = $post;
+			}
+		}
+	}
+
+	return $retval;
 }
 
 /**

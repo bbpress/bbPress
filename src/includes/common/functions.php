@@ -4234,6 +4234,9 @@ function bbp_get_child_counts( $parent_id = 0 ) {
 
 	// Check for cache and set if needed
 	$retval = wp_cache_get( $cache_key, 'bbpress_posts' );
+	if ( ! is_array( $retval ) ) {
+		$retval = false;
+	}
 	if ( false === $retval ) {
 
 		// Setup the DB & query
@@ -4345,8 +4348,6 @@ function bbp_get_child_counts( $parent_id = 0 ) {
 			}
 		}
 	}
-
-	// Make sure results are INTs
 
 	/**
 	 * Filters the counts of a forum's child posts.
@@ -4631,7 +4632,26 @@ function bbp_get_public_child_ids( $parent_id = 0, $post_type = 'post' ) {
 	 * @param int $parent_id Parent id.
 	 * @param string $post_type Post type. Defaults to 'post'.
 	 */
-	return (array) apply_filters( 'bbp_get_public_child_ids', $child_ids, $parent_id, $post_type );
+	$filtered_ids = apply_filters( 'bbp_get_public_child_ids', $child_ids, $parent_id, $post_type );
+	if ( ! is_array( $filtered_ids ) ) {
+		return bbp_parse_id_list( $filtered_ids );
+	}
+
+	$retval = array();
+	foreach ( $filtered_ids as $key => $id ) {
+		if ( $id instanceof WP_Post ) {
+			$id = $id->ID;
+		}
+		if ( ! is_scalar( $id ) || ( bbp_parse_int( $id ) < 0 ) ) {
+			continue;
+		}
+		$id = absint( $id );
+		if ( $id > 0 ) {
+			$retval[ $key ] = $id;
+		}
+	}
+
+	return $retval;
 }
 
 /**
