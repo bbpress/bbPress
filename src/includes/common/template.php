@@ -1405,7 +1405,7 @@ function bbp_is_edit() {
  * @param array<int, string>      $wp_classes WordPress body classes.
  * @param array<int, string>|bool $custom_classes Custom classes passed to the body class filters.
  *
- * @return array<int, string> Body classes.
+ * @return array<array-key, string> Body classes.
  */
 function bbp_body_class( $wp_classes = array(), $custom_classes = false ) {
 
@@ -1538,18 +1538,22 @@ function bbp_body_class( $wp_classes = array(), $custom_classes = false ) {
 	 * @param array<int, string>|bool $custom_classes Custom classes.
 	 */
 	$classes = apply_filters( 'bbp_get_the_body_class', $classes, $bbp_classes, $wp_classes, $custom_classes );
+	$classes = (array) $classes;
+	$classes = array_map( 'bbp_parse_string', $classes );
 
 	/**
 	 * Filters the body classes.
 	 *
 	 * @since 2.0.0 bbPress (r2926)
 	 *
-	 * @param array<int, string> $classes Body classes.
+	 * @param array<array-key, string> $classes Body classes.
 	 * @param array<int, string> $bbp_classes bbPress body classes.
 	 * @param array<int, string> $wp_classes WordPress body classes.
 	 * @param array<int, string>|bool $custom_classes Custom classes passed to the body class filters.
 	 */
-	return (array) apply_filters( 'bbp_body_class', $classes, $bbp_classes, $wp_classes, $custom_classes );
+	$classes = apply_filters( 'bbp_body_class', $classes, $bbp_classes, $wp_classes, $custom_classes );
+
+	return array_map( 'bbp_parse_string', (array) $classes );
 }
 
 /**
@@ -2456,6 +2460,7 @@ function bbp_get_the_content( $args = array() ) {
 	// Assume we are not editing
 	$content_callback = 'bbp_get_form_' . $context . '_content';
 	$post_content     = is_callable( $content_callback ) ? call_user_func( $content_callback ) : '';
+	$post_content     = bbp_parse_string( $post_content );
 
 	// Start an output buffor
 	ob_start();
@@ -3180,7 +3185,8 @@ function bbp_get_breadcrumb( $args = array() ) {
 	 *
 	 * @param string $sep The separator used between breadcrumb items.
 	 */
-	$sep    = apply_filters( 'bbp_breadcrumb_separator', $sep    );
+	$sep        = apply_filters( 'bbp_breadcrumb_separator', $sep );
+	$sep        = bbp_parse_string( $sep );
 
 	/**
 	 * Filters the breadcrumb items before rendering them.
@@ -3189,12 +3195,17 @@ function bbp_get_breadcrumb( $args = array() ) {
 	 *
 	 * @param array $crumbs The breadcrumb items before rendering them.
 	 */
-	$crumbs = apply_filters( 'bbp_breadcrumbs',          $crumbs );
+	$crumbs     = apply_filters( 'bbp_breadcrumbs', $crumbs );
+	$crumb_html = array();
+	foreach ( (array) $crumbs as $crumb ) {
+		$crumb_html[] = bbp_parse_string( $crumb );
+	}
 
 	// Build the trail
-	$trail  = ! empty( $crumbs )
-		? ( $before . $crumb_before . implode( $sep . $crumb_after . $crumb_before, $crumbs ) . $crumb_after . $after )
-		: '';
+	$trail = '';
+	if ( ! empty( $crumb_html ) ) {
+		$trail = $before . $crumb_before . implode( $sep . $crumb_after . $crumb_before, $crumb_html ) . $crumb_after . $after;
+	}
 
 	/**
 	 * Filters a breadcrumb ( forum -> topic -> reply ).
@@ -3202,7 +3213,7 @@ function bbp_get_breadcrumb( $args = array() ) {
 	 * @since 2.0.0 bbPress (r2589)
 	 *
 	 * @param string|null $trail Breadcrumb markup, or null when breadcrumbs are disabled.
-	 * @param array<int, string> $crumbs Breadcrumb items.
+	 * @param mixed $crumbs Breadcrumb items as returned by the filter.
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Breadcrumb settings.
 	 */

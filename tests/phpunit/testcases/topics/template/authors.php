@@ -106,6 +106,28 @@ class BBP_Tests_Topics_Template_Authors extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_get_topic_author_link
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_topic_author_link_ignores_malformed_sections() {
+		$user_id  = $this->factory->user->create();
+		$topic_id = $this->factory->topic->create( array( 'post_author' => $user_id ) );
+		$sections = static function() {
+			return array( '<strong>Author</strong>', array( 'invalid' ) );
+		};
+
+		add_filter( 'bbp_get_topic_author_links', $sections );
+
+		try {
+			$link = bbp_get_topic_author_link( array( 'post_id' => $topic_id, 'type' => 'name' ) );
+			$this->assertStringContainsString( '<strong>Author</strong>', $link );
+			$this->assertStringNotContainsString( 'Array', $link );
+		} finally {
+			remove_filter( 'bbp_get_topic_author_links', $sections );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_topic_author_link
 	 */
 	public function test_bbp_get_topic_author_link_does_not_link_anonymous_name() {
 		$topic_id = $this->factory->topic->create( array( 'post_author' => 0 ) );

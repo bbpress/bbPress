@@ -531,6 +531,31 @@ class BBP_Tests_Topics_Template_Topic extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_forum_pagination_count
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_forum_pagination_count_ignores_malformed_page_counts() {
+		$forum_id = $this->factory->forum->create();
+		$this->factory->topic->create_many( 2, array( 'post_parent' => $forum_id ) );
+		bbp_has_topics( array( 'post_parent' => $forum_id, 'posts_per_page' => 1 ) );
+
+		$bbp        = bbpress();
+		$query_vars = $bbp->topic_query->query_vars;
+		$expected   = bbp_get_forum_pagination_count();
+		$bbp->topic_query->query_vars['bbp_topic_page'] = array(
+			'from'  => array( 'invalid' ),
+			'to'    => 1,
+			'total' => 2,
+		);
+
+		try {
+			$this->assertSame( $expected, bbp_get_forum_pagination_count() );
+		} finally {
+			$bbp->topic_query->query_vars = $query_vars;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_topic_notices
 	 */
 	public function test_bbp_topic_notices() {

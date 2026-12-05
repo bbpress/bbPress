@@ -5,7 +5,7 @@
  * the known fields after its argument filter, while leaving extra fields for
  * WordPress's pagination output filter.
  *
- * @param array<string, mixed>|string $args Pagination arguments.
+ * @param array<array-key, mixed>|string $args Pagination arguments.
  * @return string|list<string>|null Pagination links, or null for one page.
  */
 function paginate_links( $args = '' ) {}

@@ -565,14 +565,15 @@ function bbp_make_first_page_canonical( $pagination_links = '' ) {
  *
  * @since 2.6.0 bbPress (r6680)
  *
- * @param array<string, mixed> $args Pagination arguments.
+ * @param mixed $args Pagination arguments accepted by bbp_parse_args().
  *
  * @return string|list<string>|null Pagination links, or null when there is only one page.
  */
 function bbp_paginate_links( $args = array() ) {
 
 	// Maybe add view-all args
-	$add_args = empty( $args['add_args'] ) && bbp_get_view_all()
+	$pagination_args = is_array( $args ) ? $args : array();
+	$add_args        = empty( $pagination_args['add_args'] ) && bbp_get_view_all()
 		? array( 'view' => 'all' )
 		: false;
 

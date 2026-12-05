@@ -2051,6 +2051,7 @@ function bbp_get_topic_author_link( $args = array() ) {
 		 * @param mixed|int $args Original arguments.
 		 */
 		$sections = apply_filters( 'bbp_get_topic_author_links', $author_links, $r, $args );
+		$sections = array_map( 'bbp_parse_string', (array) $sections );
 
 		// Assemble sections into author link
 		$author_link = implode( $sep, $sections );
@@ -4188,8 +4189,13 @@ function bbp_get_forum_pagination_count() {
 
 		// Set pagination values
 		$count_int = intval( $bbp->topic_query->post_count );
-		$page      = $bbp->topic_query->query_vars['bbp_topic_page'] ?? array();
-		if ( ! empty( $page ) ) {
+		$page      = $bbp->topic_query->query_vars['bbp_topic_page'] ?? null;
+		$has_page  = is_array( $page )
+			&& isset( $page['from'], $page['to'], $page['total'] )
+			&& is_int( $page['from'] )
+			&& is_int( $page['to'] )
+			&& is_int( $page['total'] );
+		if ( $has_page ) {
 			$start_num = $page['from'];
 			$to_int    = $page['to'];
 			$total_int = $page['total'];
@@ -4863,7 +4869,7 @@ function bbp_get_topic_tag_id( $tag = '' ) {
 
 	// Get the term ID
 	$retval = ! empty( $term->term_id )
-		? $term->term_id
+		? bbp_parse_int( $term->term_id )
 		: 0;
 
 	/**
@@ -4875,7 +4881,7 @@ function bbp_get_topic_tag_id( $tag = '' ) {
 	 * @param string $tag Topic tag slug.
 	 * @param object|false|null $term Resolved topic tag or queried object, or false or null.
 	 */
-	$tag_id = apply_filters( 'bbp_get_topic_tag_id', (int) $retval, $tag, $term );
+	$tag_id = apply_filters( 'bbp_get_topic_tag_id', $retval, $tag, $term );
 	return bbp_parse_int( $tag_id );
 }
 
@@ -5197,7 +5203,7 @@ function bbp_get_topic_tag_description( $args = array() ) {
 
 	// Add before & after if description exists
 	$retval = ! empty( $term->description )
-		? $before_html . $term->description . $after_html
+		? $before_html . bbp_parse_string( $term->description ) . $after_html
 		: '';
 
 	/**

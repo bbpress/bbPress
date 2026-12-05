@@ -1676,6 +1676,7 @@ function bbp_get_reply_author_link( $args = array() ) {
 		 * @param array<string, mixed>|int $args Original arguments.
 		 */
 		$sections    = apply_filters( 'bbp_get_reply_author_links', $author_links, $r, $args );
+		$sections    = array_map( 'bbp_parse_string', (array) $sections );
 
 		// Assemble sections into author link
 		$author_link = implode( $sep, $sections );

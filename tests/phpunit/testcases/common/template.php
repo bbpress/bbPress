@@ -986,6 +986,29 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_body_class
+	 * @ticket 3794
+	 */
+	public function test_body_class_keeps_only_string_values_after_filters() {
+		$deprecated = static function() {
+			return array( 'custom' => 'forum', 'invalid' => array( 'nested' ) );
+		};
+		$current = static function( $classes ) {
+			return $classes + array( 'number' => 42 );
+		};
+
+		add_filter( 'bbp_get_the_body_class', $deprecated );
+		add_filter( 'bbp_body_class', $current );
+
+		try {
+			$this->assertSame( array( 'custom' => 'forum', 'invalid' => '', 'number' => '42' ), bbp_body_class() );
+		} finally {
+			remove_filter( 'bbp_body_class', $current );
+			remove_filter( 'bbp_get_the_body_class', $deprecated );
+		}
+	}
+
+	/**
 	 * @covers ::is_bbpress
 	 */
 	public function test_is_bbpress_uses_conditional_and_applies_filter() {
@@ -1362,6 +1385,28 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 			bbp_the_content( $args );
 		} finally {
 			remove_filter( 'bbp_get_the_content', $filter, 10 );
+			remove_filter( 'bbp_get_form_topic_content', $content, 99 );
+			remove_filter( 'bbp_use_wp_editor', '__return_false' );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_the_content
+	 * @ticket 3794
+	 */
+	public function test_the_content_ignores_malformed_content_from_filter() {
+		$content = static function() {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'bbp_use_wp_editor', '__return_false' );
+		add_filter( 'bbp_get_form_topic_content', $content, 99 );
+
+		try {
+			$html = bbp_get_the_content( array( 'context' => 'topic' ) );
+			$this->assertStringContainsString( '<textarea', $html );
+			$this->assertStringNotContainsString( 'Array', $html );
+		} finally {
 			remove_filter( 'bbp_get_form_topic_content', $content, 99 );
 			remove_filter( 'bbp_use_wp_editor', '__return_false' );
 		}
@@ -2119,6 +2164,32 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 		$this->assertStringContainsString( '>Start</a>', $html );
 		$this->assertStringContainsString( '>Current</span>', $html );
 		$this->assertStringNotContainsString( 'Array', $html );
+	}
+
+	/**
+	 * @covers ::bbp_get_breadcrumb
+	 * @ticket 3794
+	 */
+	public function test_breadcrumb_keeps_filtered_html_without_invalid_items() {
+		$crumbs = static function() {
+			return array( '<strong>First</strong>', array( 'invalid' ), '<em>Last</em>' );
+		};
+		$separator = static function() {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'bbp_breadcrumbs', $crumbs );
+		add_filter( 'bbp_breadcrumb_separator', $separator );
+
+		try {
+			$html = bbp_get_breadcrumb();
+			$this->assertStringContainsString( '<strong>First</strong>', $html );
+			$this->assertStringContainsString( '<em>Last</em>', $html );
+			$this->assertStringNotContainsString( 'Array', $html );
+		} finally {
+			remove_filter( 'bbp_breadcrumb_separator', $separator );
+			remove_filter( 'bbp_breadcrumbs', $crumbs );
+		}
 	}
 
 	/**
