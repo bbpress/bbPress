@@ -4098,10 +4098,16 @@ function bbp_forum_query_latest_post_id( $post_ids ) {
 			continue;
 		}
 
-		$comparison = strcmp( $candidate->post_date, $latest_date );
-		if ( $comparison > 0 || ( 0 === $comparison && $candidate->ID > $latest_id ) ) {
-			$latest_id   = (int) $candidate->ID;
-			$latest_date = $candidate->post_date;
+		$candidate_id   = isset( $candidate->ID ) ? bbp_parse_int( $candidate->ID ) : 0;
+		$candidate_date = isset( $candidate->post_date ) ? $candidate->post_date : null;
+		if ( ( 0 >= $candidate_id ) || ! is_string( $candidate_date ) ) {
+			return false;
+		}
+
+		$comparison = strcmp( $candidate_date, $latest_date );
+		if ( ( 0 < $comparison ) || ( ( 0 === $comparison ) && ( $candidate_id > $latest_id ) ) ) {
+			$latest_id   = $candidate_id;
+			$latest_date = $candidate_date;
 		}
 	}
 

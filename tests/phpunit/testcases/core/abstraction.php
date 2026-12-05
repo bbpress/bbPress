@@ -107,6 +107,22 @@ class BBP_Tests_Core_Abstraction extends BBP_UnitTestCase {
 	/**
 	 * @covers ::bbp_bump_count_meta
 	 */
+	public function test_bbp_bump_count_meta_rejects_a_malformed_metadata_table() {
+		$bbp_db           = bbp_db();
+		$post_id          = self::factory()->post->create();
+		$postmeta         = $bbp_db->postmeta;
+		$bbp_db->postmeta = array();
+
+		try {
+			$this->assertFalse( bbp_bump_count_meta( 'post', $post_id, '_bbp_test_count' ) );
+		} finally {
+			$bbp_db->postmeta = $postmeta;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_bump_count_meta
+	 */
 	public function test_bbp_bump_count_meta_validates_required_values_before_filters() {
 		$filtered = 0;
 		$callback = function( $check ) use ( &$filtered ) {

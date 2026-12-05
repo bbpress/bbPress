@@ -10,6 +10,30 @@
 class BBP_Tests_Forums_Functions_Query extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_forum_query_latest_post_id
+	 */
+	public function test_latest_post_query_rejects_a_missing_post_date() {
+		$post_ids     = array(
+			$this->factory->post->create(),
+			$this->factory->post->create()
+		);
+		$without_date = static function ( $query ) {
+			if ( false !== strpos( $query, 'SELECT ID, post_date FROM' ) ) {
+				$query = str_replace( 'post_date FROM', 'NULL AS post_date FROM', $query );
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $without_date );
+
+		try {
+			$this->assertFalse( bbp_forum_query_latest_post_id( $post_ids ) );
+		} finally {
+			remove_filter( 'query', $without_date );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forum_query_topic_ids
 	 * @covers ::bbp_forum_query_subforum_ids
 	 */

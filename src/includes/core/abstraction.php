@@ -254,7 +254,7 @@ function bbp_bump_count_meta( $meta_type = '', $object_id = 0, $meta_key = '', $
 	$id_column  = ( 'user' === $meta_type ) ? 'umeta_id' : 'meta_id';
 
 	// Bail if the metadata table does not exist
-	if ( empty( $table ) ) {
+	if ( ! is_string( $table ) || empty( $table ) ) {
 		return false;
 	}
 

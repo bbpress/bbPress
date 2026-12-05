@@ -958,7 +958,8 @@ function bbp_admin_repair_single_metadata( $meta_type, $object_id, $key, $value,
 	}
 
 	$bbp_db     = bbp_db();
-	$table      = $bbp_db->{$meta_type . 'meta'};
+	$table_name = $meta_type . 'meta';
+	$table      = isset( $bbp_db->{$table_name} ) ? $bbp_db->{$table_name} : null;
 	$id_column  = ( 'user' === $meta_type ) ? 'umeta_id' : 'meta_id';
 	$object_key = $meta_type . '_id';
 	$limit      = max( 1, (int) $limit );
@@ -969,6 +970,11 @@ function bbp_admin_repair_single_metadata( $meta_type, $object_id, $key, $value,
 		'changed'    => false,
 		'complete'   => false
 	);
+	if ( ! is_string( $table ) || empty( $table ) ) {
+		$result['code'] = 2;
+		return $result;
+	}
+
 	$stored_value = is_array( $value ) ? maybe_serialize( $value ) : (string) $value;
 	$signature    = md5( maybe_serialize( array( $meta_type, $object_id, $key, $value ) ) );
 	$resuming     = $dry_run && is_array( $preview )
