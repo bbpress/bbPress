@@ -1009,6 +1009,8 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			$this->assertSame( 3, bbp_get_paged() );
 			set_query_var( 'paged', '2' );
 			$this->assertSame( 2, bbp_get_paged() );
+			set_query_var( 'paged', array( 'invalid' ) );
+			$this->assertSame( 1, bbp_get_paged() );
 		} finally {
 			$wp_query->query = $old_query;
 			set_query_var( 'paged', $old_query_var );
@@ -2468,6 +2470,29 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_filter_subscription_user_ids
+	 * @covers ::bbp_get_email_addresses_from_user_ids
+	 */
+	public function test_subscription_user_ids_skip_invalid_values_and_chunk_limits() {
+		$user_id  = $this->factory->user->create( array( 'user_email' => 'subscriber@example.org' ) );
+		$forum_id = $this->factory->forum->create();
+		$limit    = function() {
+			return array( 2 );
+		};
+
+		bbp_set_user_role( $user_id, bbp_get_participant_role() );
+		add_filter( 'bbp_get_users_chunk_limit', $limit );
+
+		try {
+			$user_ids = array( 'valid' => $user_id, 'invalid' => array( $user_id ) );
+			$this->assertSame( array( 'valid' => $user_id ), bbp_filter_subscription_user_ids( $user_ids, $forum_id ) );
+			$this->assertSame( array( 'subscriber@example.org' ), bbp_get_email_addresses_from_user_ids( array( $user_id ) ) );
+		} finally {
+			remove_filter( 'bbp_get_users_chunk_limit', $limit );
+		}
+	}
+
+	/**
 	 * @ticket 3229
 	 *
 	 * @covers ::bbp_send_subscription_emails
@@ -2632,6 +2657,66 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		$this->assertStringContainsString( 'object_id=' . $term_id, $mail['message'] );
 		$this->assertStringContainsString( 'object_type=term', $mail['message'] );
 		$this->assertContains( 'List-Unsubscribe-Post: List-Unsubscribe=One-Click', $mail['headers'] );
+	}
+
+	/**
+	 * @covers ::bbp_send_subscription_emails
+	 */
+	public function test_bbp_send_subscription_emails_skips_invalid_filtered_mail_fields() {
+		$this->factory->user->create( array( 'user_email' => 'subscriber@example.org' ) );
+		$sent          = array();
+		$invalid_field = '';
+		$invalid_value = null;
+		$filter        = function( $email ) use ( &$invalid_field, &$invalid_value ) {
+			$email[ $invalid_field ] = $invalid_value;
+			return $email;
+		};
+		$capture       = function( $return, $args ) use ( &$sent ) {
+			$sent[] = $args;
+			return true;
+		};
+
+		add_filter( 'bbp_subscription_email', $filter );
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			$invalid_fields = array(
+				'to'          => array( array( 'invalid' ) ),
+				'subject'     => array( 'invalid' ),
+				'message'     => array( 'invalid' ),
+				'headers'     => array( array( 'invalid' ) ),
+				'attachments' => new stdClass()
+			);
+			foreach ( $invalid_fields as $invalid_field => $invalid_value ) {
+				$this->assertFalse( bbp_send_subscription_emails( array( 'subscriber@example.org' ), 'Subject', 'Message' ) );
+			}
+			$this->assertSame( array(), $sent );
+		} finally {
+			remove_filter( 'bbp_subscription_email', $filter );
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_send_subscription_emails
+	 */
+	public function test_bbp_send_subscription_emails_skips_invalid_addresses() {
+		$this->factory->user->create( array( 'user_email' => 'subscriber@example.org' ) );
+		$sent    = array();
+		$capture = function( $return, $args ) use ( &$sent ) {
+			$sent[] = $args;
+			return true;
+		};
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			$result = bbp_send_subscription_emails( array( array( 'invalid' ), 'subscriber@example.org' ), 'Subject', 'Message' );
+			$this->assertTrue( $result );
+			$this->assertCount( 1, $sent );
+			$this->assertSame( 'subscriber@example.org', $sent[0]['to'] );
+		} finally {
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
 	}
 
 	/**

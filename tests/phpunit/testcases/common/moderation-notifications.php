@@ -114,6 +114,32 @@ class BBP_Tests_Common_Moderation_Notifications extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_notify_moderation_recipients
+	 */
+	public function test_pending_topic_retries_after_malformed_mail_headers() {
+		$this->create_user_with_bbp_role( bbp_get_keymaster_role() );
+		$forum_id = $this->factory->forum->create();
+		$invalid  = function() {
+			return array( array( 'invalid' ) );
+		};
+
+		add_filter( 'bbp_moderation_mail_headers', $invalid );
+		try {
+			$topic_id = $this->factory->topic->create( array(
+				'post_parent' => $forum_id,
+				'post_status' => bbp_get_pending_status_id(),
+			) );
+			$this->assertSame( array(), $this->mail );
+			$this->assertFalse( (bool) get_post_meta( $topic_id, '_bbp_moderation_notification_sent', true ) );
+		} finally {
+			remove_filter( 'bbp_moderation_mail_headers', $invalid );
+		}
+
+		$this->assertTrue( bbp_notify_moderation_recipients( $topic_id ) );
+		$this->assertCount( 1, $this->mail );
+	}
+
+	/**
 	 * @ticket BBP3349
 	 * @covers ::bbp_notify_moderation_recipients_on_post_pending
 	 * @covers ::bbp_notify_moderation_recipients

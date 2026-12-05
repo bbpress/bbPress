@@ -569,7 +569,8 @@ function bbp_get_paged() {
 
 	// Paged found
 	if ( ! empty( $paged ) ) {
-		return (int) $paged;
+		$page = bbp_parse_int( $paged );
+		return ( $page > 0 ) ? $page : 1;
 	}
 
 	// Default to first page
@@ -1417,7 +1418,9 @@ function bbp_get_statistics( $args = array() ) {
 		$all_topics  = wp_count_posts( bbp_get_topic_post_type() );
 
 		// Published (publish + closed)
-		$topic_count = $all_topics->{$publish} + $all_topics->{$closed};
+		$published_count = bbp_parse_int( $all_topics->{$publish} );
+		$closed_count    = bbp_parse_int( $all_topics->{$closed} );
+		$topic_count     = $published_count + $closed_count;
 
 		// Declare empty arrays
 		$topics = $topic_titles = array_fill_keys( bbp_get_non_public_topic_statuses(), '' );
@@ -1546,19 +1549,19 @@ function bbp_get_statistics( $args = array() ) {
 	}
 
 	// Tally the tallies
-	$counts = array_map(
-		'absint',
-		compact(
-			'user_count',
-			'forum_count',
-			'topic_count',
-			'topic_count_hidden',
-			'reply_count',
-			'reply_count_hidden',
-			'topic_tag_count',
-			'empty_topic_tag_count'
-		)
+	$counts = compact(
+		'user_count',
+		'forum_count',
+		'topic_count',
+		'topic_count_hidden',
+		'reply_count',
+		'reply_count_hidden',
+		'topic_tag_count',
+		'empty_topic_tag_count'
 	);
+	foreach ( $counts as $key => $count ) {
+		$counts[ $key ] = is_scalar( $count ) ? absint( $count ) : 0;
+	}
 
 	// Define return value
 	$statistics = array();
@@ -2388,8 +2391,14 @@ function bbp_get_moderation_notification_user_ids( $post_id = 0, $forum_id = 0 )
 		}
 
 		// Core recipient types must still be active and able to moderate this post.
+		$parsed_type_user_ids = array();
+		foreach ( $type_user_ids as $key => $user_id ) {
+			if ( is_scalar( $user_id ) ) {
+				$parsed_type_user_ids[ $key ] = absint( $user_id );
+			}
+		}
 		$type_user_ids = array_filter(
-			array_map( 'absint', $type_user_ids ),
+			$parsed_type_user_ids,
 			function ( $user_id ) use ( $post_id ) {
 				return ! bbp_is_user_inactive( $user_id ) && user_can( $user_id, 'moderate', $post_id );
 			}
@@ -2418,8 +2427,14 @@ function bbp_get_moderation_notification_user_ids( $post_id = 0, $forum_id = 0 )
 	 * @param int   $post_id  Pending topic or reply ID.
 	 * @param int   $forum_id Forum ID.
 	 */
-	$user_ids = (array) apply_filters( 'bbp_moderation_notification_user_ids', $user_ids, $post_id, $forum_id );
-	$user_ids = array_values( array_unique( array_filter( array_map( 'absint', $user_ids ) ) ) );
+	$user_ids        = (array) apply_filters( 'bbp_moderation_notification_user_ids', $user_ids, $post_id, $forum_id );
+	$parsed_user_ids = array();
+	foreach ( $user_ids as $user_id ) {
+		if ( is_scalar( $user_id ) ) {
+			$parsed_user_ids[] = absint( $user_id );
+		}
+	}
+	$user_ids = array_values( array_unique( array_filter( $parsed_user_ids ) ) );
 
 	// Do not notify the author about their own post.
 	$author_id = (int) get_post_field( 'post_author', $post_id );
@@ -2573,7 +2588,13 @@ function bbp_notify_moderation_recipients( $post_id = 0 ) {
 	 * @param int   $post_id  Pending topic or reply ID.
 	 * @param int   $forum_id Forum ID.
 	 */
-	$headers = (array) apply_filters( 'bbp_moderation_mail_headers', $headers, $post_id, $forum_id );
+	$filtered_headers = apply_filters( 'bbp_moderation_mail_headers', $headers, $post_id, $forum_id );
+	$headers          = empty( $filtered_headers )
+		? array()
+		: bbp_parse_mail_headers( $filtered_headers );
+	if ( false === $headers ) {
+		return false;
+	}
 
 	/**
 	 * Filters the recipient email address of moderation notifications.
@@ -2865,7 +2886,7 @@ function bbp_get_do_not_reply_address() {
  * @since 2.6.17 bbPress (r7493)
  * @since 2.7.0 bbPress (r8353) Prime user caches in chunks.
  *
- * @param array<array-key, int|string> $user_ids Subscriber user IDs.
+ * @param array<array-key, mixed> $user_ids Subscriber user IDs, including filtered values.
  * @param int   $forum_id Forum ID.
  * @param int   $topic_id Topic ID.
  * @param int   $reply_id Reply ID.
@@ -2883,7 +2904,20 @@ function bbp_filter_subscription_user_ids( $user_ids = array(), $forum_id = 0, $
 	 *
 	 * @param positive-int $limit The maximum number of users processed in one batch; must exceed zero.
 	 */
-	$limit    = apply_filters( 'bbp_get_users_chunk_limit', 100 );
+	$limit = apply_filters( 'bbp_get_users_chunk_limit', 100 );
+	$limit = bbp_parse_int( $limit );
+	if ( $limit < 1 ) {
+		$limit = 100;
+	}
+
+	// Keep filtered recipients in the form expected by user_can().
+	$recipients = array();
+	foreach ( $user_ids as $key => $user_id ) {
+		if ( is_int( $user_id ) || is_string( $user_id ) ) {
+			$recipients[ $key ] = $user_id;
+		}
+	}
+	$user_ids = $recipients;
 
 	// Prime user caches in chunks before checking capabilities
 	foreach ( array_chunk( bbp_parse_id_list( $user_ids ), $limit ) as $user_ids_chunk ) {
@@ -2930,7 +2964,7 @@ function bbp_filter_subscription_user_ids( $user_ids = array(), $forum_id = 0, $
  * @since 2.7.0 bbPress (r8358)
  *
  * @param array<int|string, array<string, mixed>> $contexts        Subscription object data keyed by user ID.
- * @param array<int, string>                       $email_addresses Recipient email addresses.
+ * @param array<array-key, string>                  $email_addresses Recipient email addresses.
  * @return array<int|string, array<string, mixed>> Subscription object data keyed by user ID.
  */
 function bbp_get_subscription_email_contexts( $contexts = array(), $email_addresses = array() ) {
@@ -2941,7 +2975,7 @@ function bbp_get_subscription_email_contexts( $contexts = array(), $email_addres
 	 * @since 2.7.0 bbPress (r8358)
 	 *
 	 * @param array<int|string, array<string, mixed>> $contexts Subscription object data keyed by user ID.
-	 * @param array<int, string> $email_addresses Recipient email addresses.
+	 * @param array<array-key, string> $email_addresses Recipient email addresses.
 	 */
 	return (array) apply_filters( 'bbp_get_subscription_email_contexts', $contexts, $email_addresses );
 }
@@ -2986,11 +3020,12 @@ function bbp_get_subscription_email_receipt( $user_id = 0, $object_id = 0, $obje
 		}
 	}
 
-	if ( ! empty( $user_id ) && ! empty( $label ) && ! empty( $name ) ) {
+	$label_text = bbp_parse_string( $label );
+	if ( ! empty( $user_id ) && ! empty( $label_text ) && ! empty( $name ) ) {
 		$receipt = sprintf(
 			/* translators: 1: Subscription object type label, 2: Subscribed object name. */
 			__( 'You are receiving this email because you subscribed to the %1$s: %2$s.', 'bbpress' ),
-			strtolower( bbp_make_plain_text( $label ) ),
+			strtolower( bbp_make_plain_text( $label_text ) ),
 			bbp_make_plain_text( $name )
 		);
 	}
@@ -3013,18 +3048,25 @@ function bbp_get_subscription_email_receipt( $user_id = 0, $object_id = 0, $obje
  *
  * @since 2.7.0 bbPress (r8349)
  *
- * @param array<int, string>               $email_addresses Email addresses.
+ * @param array<array-key, mixed>           $email_addresses Email addresses.
  * @param string                           $subject         Email subject.
  * @param string                           $message         Email message.
- * @param array<int, string>               $headers         Email headers.
+ * @param mixed                            $headers         Email headers supplied by a filter.
  * @param array<int|string, array<string, mixed>> $subscriptions   Subscription object data keyed by user ID.
  * @return bool Whether any email was sent.
  */
 function bbp_send_subscription_emails( $email_addresses = array(), $subject = '', $message = '', $headers = array(), $subscriptions = array() ) {
-	$sent          = false;
-	$subscriptions = bbp_get_subscription_email_contexts( $subscriptions, $email_addresses );
+	$sent         = false;
+	$valid_emails = array();
+	foreach ( (array) $email_addresses as $key => $email_address ) {
+		if ( is_string( $email_address ) ) {
+			$valid_emails[ $key ] = $email_address;
+		}
+	}
+	$email_addresses = $valid_emails;
+	$subscriptions   = bbp_get_subscription_email_contexts( $subscriptions, $email_addresses );
 
-	foreach ( (array) $email_addresses as $email_address ) {
+	foreach ( $email_addresses as $email_address ) {
 		$email_address = sanitize_email( $email_address );
 		if ( empty( $email_address ) ) {
 			continue;
@@ -3043,9 +3085,10 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
 				)
 			)
 			: array();
-		$object_id     = ! empty( $subscription['object_id'] )
-			? absint( $subscription['object_id'] )
-			: 0;
+		$object_id     = 0;
+		if ( ! empty( $subscription['object_id'] ) && is_scalar( $subscription['object_id'] ) ) {
+			$object_id = absint( $subscription['object_id'] );
+		}
 		$object_type   = ! empty( $subscription['object_type'] ) && is_string( $subscription['object_type'] )
 			? sanitize_key( $subscription['object_type'] )
 			: 'post';
@@ -3053,7 +3096,12 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
 		$unsubscribe   = ! empty( $object_id )
 			? bbp_get_subscription_unsubscribe_url( $user_id, $object_id, $object_type )
 			: false;
-		$email_headers = (array) $headers;
+		$email_headers = empty( $headers )
+			? array()
+			: bbp_parse_mail_headers( $headers );
+		if ( false === $email_headers ) {
+			continue;
+		}
 		$email_message = ! empty( $receipt )
 			? $message . "\n\n" . $receipt
 			: $message;
@@ -3091,7 +3139,35 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
 			continue;
 		}
 
-		$sent = wp_mail( $email['to'], $email['subject'], $email['message'], $email['headers'], $email['attachments'] ) || $sent;
+		$to           = $email['to'];
+		$mail_subject = bbp_parse_string( $email['subject'] );
+		$mail_body    = bbp_parse_string( $email['message'] );
+		$mail_headers = $email['headers'] ?? array();
+		$attachments  = $email['attachments'] ?? array();
+		if ( is_array( $to ) ) {
+			$to = bbp_get_string_array_values( $to );
+		} elseif ( ! is_string( $to ) ) {
+			continue;
+		}
+		if ( is_array( $attachments ) ) {
+			$attachments = bbp_get_string_array_values( $attachments );
+		} elseif ( empty( $attachments ) ) {
+			$attachments = array();
+		} elseif ( ! is_string( $attachments ) ) {
+			continue;
+		}
+		if ( empty( $mail_headers ) ) {
+			$mail_headers = array();
+		} else {
+			$mail_headers = bbp_parse_mail_headers( $mail_headers );
+		}
+
+		$missing_mail_fields = empty( $to ) || '' === $mail_subject || '' === $mail_body;
+		if ( $missing_mail_fields || false === $mail_headers ) {
+			continue;
+		}
+
+		$sent = wp_mail( $to, $mail_subject, $mail_body, $mail_headers, $attachments ) || $sent;
 	}
 
 	return $sent;
@@ -3319,6 +3395,7 @@ Post Link: %3$s
 	 * @param string $no_reply The sender address for subscription emails.
 	 */
 	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
+	$from_email = bbp_parse_string( $from_email );
 
 	// Setup the From header
 	$headers[]  = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
@@ -3622,6 +3699,7 @@ Topic Link: %3$s
 	// Setup "From" email address
 	/** This filter is documented in src/includes/common/functions.php. */
 	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
+	$from_email = bbp_parse_string( $from_email );
 
 	// Setup the From header
 	$headers[] = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
@@ -3742,6 +3820,10 @@ function bbp_get_email_addresses_from_user_ids( $user_ids = array() ) {
 	// Maximum number of users to get per database query
 	/** This filter is documented in src/includes/common/functions.php. */
 	$limit = apply_filters( 'bbp_get_users_chunk_limit', 100 );
+	$limit = bbp_parse_int( $limit );
+	if ( $limit < 1 ) {
+		$limit = 100;
+	}
 
 	// Only do the work if there are user IDs to query for
 	if ( ! empty( $user_ids ) ) {
@@ -3797,13 +3879,15 @@ function bbp_parse_mail_headers( $headers ) {
 		return false;
 	}
 
-	foreach ( $headers as $header ) {
+	$parsed = array();
+	foreach ( $headers as $key => $header ) {
 		if ( ! is_string( $header ) ) {
 			return false;
 		}
+		$parsed[ $key ] = $header;
 	}
 
-	return $headers;
+	return $parsed;
 }
 
 /**
@@ -3890,8 +3974,8 @@ function bbp_chunk_emails( $args = array() ) {
 	}
 
 	// Reindex the headers arrays
-	$old_headers = array_values( $old_headers );
-	$bcc_headers = array_values( $bcc_headers );
+	$old_headers = bbp_get_string_array_values( $old_headers );
+	$bcc_headers = bbp_get_string_array_values( $bcc_headers );
 
 	// Break the Bcc emails into chunks
 	$first_chunk = $bcc_headers;
@@ -4560,7 +4644,7 @@ function bbp_get_child_ids_by_status( $parent_id = 0, $post_type = 'post', $post
 	);
 
 	// Return IDs as integers
-	return bbp_parse_id_list( $bbp_db->get_col( $query ) );
+	return array_values( bbp_parse_id_list( $bbp_db->get_col( $query ) ) );
 }
 
 /**
@@ -4775,6 +4859,7 @@ function bbp_update_post_family_caches( $objects = array() ) {
 		),
 		$objects
 	);
+	$ids = bbp_get_string_array_values( $ids );
 
 	// Get the last active IDs
 	foreach ( $objects as $object ) {
@@ -5415,12 +5500,13 @@ function bbp_get_page_by_path( $path = '' ) {
 function bbp_do_not_guess_404_permalink( $do_redirect_guess = true ) {
 	global $wp;
 
-	$post_types = (array) get_query_var( 'post_type' );
-	$request    = isset( $wp->request )
-		? strtolower( urldecode( $wp->request ) )
+	$post_types   = (array) get_query_var( 'post_type' );
+	$request_path = ( $wp instanceof WP ) ? $wp->request : '';
+	$request      = is_string( $request_path )
+		? strtolower( urldecode( $request_path ) )
 		: '';
-	$route_roots = array_map( 'urldecode', bbp_get_route_root_slugs() );
-	$route_roots = array_map( 'strtolower', $route_roots );
+	$route_roots  = array_map( 'urldecode', bbp_get_route_root_slugs() );
+	$route_roots  = array_map( 'strtolower', $route_roots );
 
 	if ( bbp_is_custom_post_type( $post_types ) || in_array( $request, $route_roots, true ) ) {
 		$do_redirect_guess = false;
