@@ -150,9 +150,9 @@ $this->pat_main = "/( "
 . " )/Dx";
 $input = preg_split($this->pat_main, $string, -1, PREG_SPLIT_DELIM_CAPTURE);
 if (false === $input) {
-$message = function_exists('preg_last_error_msg')
-? preg_last_error_msg()
-: 'PCRE error ' . preg_last_error();
+$message = function_exists('preg_last_error_msg') ? preg_last_error_msg() : null;
+if (!is_string($message))
+$message = 'PCRE error ' . preg_last_error();
 throw new RuntimeException('Unable to lex BBCode: ' . $message);
 }
 $this->input = $input;
@@ -808,6 +808,15 @@ var $default_tag_rules = Array(
 ),
 );
 /**
+* @param BBCodeTag $params
+* @param string $key
+* @return string
+*/
+private function GetTagParam($params, $key) {
+$value = $params[$key] ?? null;
+return is_string($value) ? $value : '';
+}
+/**
 * @param BBCode $bbcode
 * @param int $action
 * @param string $name
@@ -822,8 +831,10 @@ $url = is_string($default) ? $default : $bbcode->UnHTMLEncode(strip_tags($conten
 if ($bbcode->IsValidURL($url)) {
 if ($bbcode->debug)
 print "ISVALIDURL<br />";
-if ($bbcode->url_targetable !== false && isset($params['target']))
-$target = " target=\"" . htmlspecialchars($params['target']) . "\"";
+if ($bbcode->url_targetable !== false && isset($params['target'])) {
+$target_param = $this->GetTagParam($params, 'target');
+$target = " target=\"" . htmlspecialchars($target_param) . "\"";
+}
 else $target = "";
 if ($bbcode->url_target !== false)
 if (!($bbcode->url_targetable === 'override' && isset($params['target'])))
@@ -928,7 +939,7 @@ $default = is_string($default) ? $default : '';
 $name = $bbcode->Wikify($default);
 if ($action == BBCODE_CHECK)
 return strlen($name) > 0;
-$title = isset($params['title']) ? trim($params['title']) : '';
+$title = trim($this->GetTagParam($params, 'title'));
 if (strlen($title) <= 0) $title = trim($default);
 return "<a href=\"{$bbcode->wiki_url}$name\" class=\"bbcode_wiki\">"
 . htmlspecialchars($title) . "</a>";
@@ -991,14 +1002,18 @@ else return $bbcode->rule_html;
 function DoQuote($bbcode, $action, $name, $default, $params, $content) {
 if ($action == BBCODE_CHECK) return true;
 if (isset($params['name'])) {
-$title = htmlspecialchars(trim($params['name'])) . " wrote";
-if (isset($params['date']))
-$title .= " on " . htmlspecialchars(trim($params['date']));
+$name_param = $this->GetTagParam($params, 'name');
+$title = htmlspecialchars(trim($name_param)) . " wrote";
+if (isset($params['date'])) {
+$date_param = $this->GetTagParam($params, 'date');
+$title .= " on " . htmlspecialchars(trim($date_param));
+}
 $title .= ":";
 if (isset($params['url'])) {
-$url = trim($params['url']);
+$url_param = $this->GetTagParam($params, 'url');
+$url = trim($url_param);
 if ($bbcode->IsValidURL($url))
-$title = "<a href=\"" . htmlspecialchars($params['url']) . "\">" . $title . "</a>";
+$title = "<a href=\"" . htmlspecialchars($url_param) . "\">" . $title . "</a>";
 }
 }
 else if (!is_string($default))
@@ -1633,14 +1648,14 @@ $trans_tbl = array_flip($trans_tbl);
 return strtr($string, $trans_tbl);
 }
 /**
-* @param array<int,string> $match
+* @param array<array-key,string> $match
 * @return string
 */
 function _UnHTMLEncode_chr_callback($match) {
 return chr((int) hexdec($match[1]));
 }
 /**
-* @param array<int,string> $match
+* @param array<array-key,string> $match
 * @return string
 */
 function _UnHTMLEncode_chr_hexdec_callback($match) {
