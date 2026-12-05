@@ -178,6 +178,15 @@ class BBP_Tests_Topic_Tags_Template_Topic_Tag extends BBP_UnitTestCase {
 		$this->assertFalse( is_wp_error( $term ) );
 		$this->assertSame( $term['term_id'], bbp_get_topic_tag_id( 'alpha' ) );
 		$this->assertSame( 0, bbp_get_topic_tag_id( 'missing-tag' ) );
+		$invalid_id = static function () {
+			return array( 42 );
+		};
+		add_filter( 'bbp_get_topic_tag_id', $invalid_id );
+		try {
+			$this->assertSame( 0, bbp_get_topic_tag_id( 'alpha' ) );
+		} finally {
+			remove_filter( 'bbp_get_topic_tag_id', $invalid_id );
+		}
 		$this->expectOutputString( (string) $term['term_id'] );
 		bbp_topic_tag_id( 'alpha' );
 	}

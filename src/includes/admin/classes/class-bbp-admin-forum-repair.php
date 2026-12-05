@@ -1023,8 +1023,13 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 */
 	protected function normalize_id( $id, $counted ) {
 		$id = (int) $id;
-		/** This filter is documented in src/includes/forums/template.php. */
-		return $counted && 'topics' !== $this->type ? (int) apply_filters( 'bbp_get_forum_id', $id, $id ) : $id;
+		if ( $counted && ( 'topics' !== $this->type ) ) {
+			/** This filter is documented in src/includes/forums/template.php. */
+			$filtered_id = apply_filters( 'bbp_get_forum_id', $id, $id );
+			return bbp_parse_int( $filtered_id );
+		}
+
+		return $id;
 	}
 
 	/**

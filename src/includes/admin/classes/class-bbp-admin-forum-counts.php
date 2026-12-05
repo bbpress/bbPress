@@ -133,9 +133,14 @@ class BBP_Admin_Forum_Counts extends BBP_Admin_Forum_Repair {
 				}
 			}
 		}
-		$count    = isset( $filtered[ $type ] ) ? bbp_number_not_negative( array_sum( array_values( $filtered[ $type ] ) ) ) : 0;
+		$count = isset( $filtered[ $type ] ) ? bbp_number_not_negative( array_sum( array_values( $filtered[ $type ] ) ) ) : 0;
 		/** These filters are documented in src/includes/common/functions.php. */
-		return (int) apply_filters( $hidden ? 'bbp_get_non_public_child_count' : 'bbp_get_public_child_count', $count, $id, $type );
+		if ( $hidden ) {
+			$filtered_count = apply_filters( 'bbp_get_non_public_child_count', $count, $id, $type );
+		} else {
+			$filtered_count = apply_filters( 'bbp_get_public_child_count', $count, $id, $type );
+		}
+		return bbp_parse_int( $filtered_count );
 	}
 
 	/**
@@ -311,14 +316,17 @@ class BBP_Admin_Forum_Counts extends BBP_Admin_Forum_Repair {
 		if ( 'topics' === $this->type ) {
 			$total_hidden_key = $this->meta_keys[3];
 			/** This filter is documented in src/includes/forums/functions.php. */
-			$parent_node['values'][ $total_key ]        += (int) apply_filters( 'bbp_update_forum_topic_count', $child['values'][ $total_key ], $edge );
+			$topic_count = apply_filters( 'bbp_update_forum_topic_count', $child['values'][ $total_key ], $edge );
+			$parent_node['values'][ $total_key ] += bbp_parse_int( $topic_count );
 
 			/** This filter is documented in src/includes/forums/template.php. */
-			$parent_node['values'][ $total_hidden_key ] += (int) apply_filters( 'bbp_get_forum_topic_count_hidden_int', $child['values'][ $total_hidden_key ], $edge );
+			$hidden_count = apply_filters( 'bbp_get_forum_topic_count_hidden_int', $child['values'][ $total_hidden_key ], $edge );
+			$parent_node['values'][ $total_hidden_key ] += bbp_parse_int( $hidden_count );
 		} else {
 			$hook = ( 'hidden-replies' === $this->type ) ? 'bbp_update_forum_reply_count_hidden' : 'bbp_update_forum_reply_count';
 			/** These filters are documented in src/includes/forums/functions.php. */
-			$parent_node['values'][ $total_key ] += (int) apply_filters( $hook, $child['values'][ $total_key ], $child['id'] );
+			$reply_count = apply_filters( $hook, $child['values'][ $total_key ], $child['id'] );
+			$parent_node['values'][ $total_key ] += bbp_parse_int( $reply_count );
 		}
 	}
 

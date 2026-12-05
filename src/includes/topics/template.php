@@ -4863,7 +4863,8 @@ function bbp_get_topic_tag_id( $tag = '' ) {
 	 * @param string $tag Topic tag slug.
 	 * @param object|false|null $term Resolved topic tag or queried object, or false or null.
 	 */
-	return (int) apply_filters( 'bbp_get_topic_tag_id', (int) $retval, $tag, $term );
+	$tag_id = apply_filters( 'bbp_get_topic_tag_id', (int) $retval, $tag, $term );
+	return bbp_parse_int( $tag_id );
 }
 
 /**

@@ -956,7 +956,8 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 		);
 		if ( isset( $fields[ $key ] ) ) {
 			/** These filters are documented in src/includes/forums/functions.php. */
-			$node['returns'][ $fields[ $key ] ] = (int) apply_filters( str_replace( '_bbp_', 'bbp_update_forum_', $key ), $node['values'][ $key ], $node['id'] );
+			$filtered_id = apply_filters( str_replace( '_bbp_', 'bbp_update_forum_', $key ), $node['values'][ $key ], $node['id'] );
+			$node['returns'][ $fields[ $key ] ] = bbp_parse_int( $filtered_id );
 		}
 		if ( '_bbp_last_topic_id' === $key ) {
 			$topic = $node['returns']['topic'];
@@ -968,7 +969,8 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 			$date = $this->post_date( $node['returns']['active'] );
 			if ( empty( $date ) ) {
 				/** This filter is documented in src/includes/forums/template.php. */
-				$fallback = (int) apply_filters( 'bbp_get_forum_last_active_id', $node['values'][ $key ], $node['id'] );
+				$fallback_id = apply_filters( 'bbp_get_forum_last_active_id', $node['values'][ $key ], $node['id'] );
+				$fallback    = bbp_parse_int( $fallback_id );
 				$date = $this->post_date( $fallback );
 			}
 			$node['values']['_bbp_last_active_time'] = empty( $date ) ? null : $date;

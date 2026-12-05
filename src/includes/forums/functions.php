@@ -2210,7 +2210,8 @@ function bbp_update_forum_last_topic_id( $forum_id = 0, $topic_id = 0 ) {
 		update_post_meta( $current_forum_id, '_bbp_last_topic_id', $topic_id );
 
 		/** This filter is documented in src/includes/forums/functions.php. */
-		$last_topic_ids[ $current_forum_id ] = (int) apply_filters( 'bbp_update_forum_last_topic_id', $topic_id, $current_forum_id );
+		$filtered_topic_id                   = apply_filters( 'bbp_update_forum_last_topic_id', $topic_id, $current_forum_id );
+		$last_topic_ids[ $current_forum_id ] = bbp_parse_int( $filtered_topic_id );
 		$processed[ $current_forum_id ]      = true;
 
 		unset( $visiting[ $current_forum_id ] );
@@ -4177,7 +4178,11 @@ function bbp_forum_query_last_activity_id( $forum_id = 0 ) {
 			if ( null === $latest ) {
 				/** This filter is documented in src/includes/forums/functions.php. */
 				$activity_id = apply_filters( 'bbp_forum_query_last_activity_id', false, $forum_id );
-				return ( false === $activity_id ) ? false : (int) $activity_id;
+				if ( false === $activity_id ) {
+					return false;
+				}
+
+				return bbp_parse_int( $activity_id );
 			}
 
 			$reply_id = $latest->reply_id;
@@ -4192,7 +4197,11 @@ function bbp_forum_query_last_activity_id( $forum_id = 0 ) {
 	if ( false === $activity_id ) {
 		/** This filter is documented in src/includes/forums/functions.php. */
 		$activity_id = apply_filters( 'bbp_forum_query_last_activity_id', false, $forum_id );
-		return ( false === $activity_id ) ? false : (int) $activity_id;
+		if ( false === $activity_id ) {
+			return false;
+		}
+
+		return bbp_parse_int( $activity_id );
 	}
 
 	/**

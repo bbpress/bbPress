@@ -141,9 +141,10 @@ function bbp_set_current_anonymous_user_data( $anonymous_data = array() ) {
 	}
 
 	// Setup cookie expiration
-	$lifetime = (int) apply_filters( 'comment_cookie_lifetime', 30000000 );
-	$expiry   = time() + $lifetime;
-	$secure   = ( 'https' === wp_parse_url( home_url(), PHP_URL_SCHEME ) );
+	$filtered_lifetime = apply_filters( 'comment_cookie_lifetime', 30000000 );
+	$lifetime          = bbp_parse_int( $filtered_lifetime );
+	$expiry            = time() + $lifetime;
+	$secure            = ( 'https' === wp_parse_url( home_url(), PHP_URL_SCHEME ) );
 
 	// Set the cookies
 	$name    = bbp_get_string_arg( $anonymous_data, 'bbp_anonymous_name' );
