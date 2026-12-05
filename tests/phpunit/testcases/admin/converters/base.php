@@ -463,6 +463,26 @@ class BBP_Tests_Admin_Converters_Base extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_Converter_Base::callback_forumid
+	 * @covers BBP_Converter_Base::read_mapped_id
+	 * @ticket 3794
+	 */
+	public function test_forum_id_mapping_preserves_ids_and_skips_malformed_fields() {
+		$forum_id = $this->factory->forum->create();
+		add_post_meta( $forum_id, '_bbp_old_forum_id', '42' );
+
+		$converter = new BBP_Tests_Admin_Converters_Base_Converter();
+		$converter->sync_table = false;
+		$callback  = new ReflectionMethod( 'BBP_Converter_Base', 'callback_forumid' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$callback->setAccessible( true );
+		}
+
+		$this->assertSame( 0, $callback->invoke( $converter, array( 42 ) ) );
+		$this->assertSame( $forum_id, bbp_parse_int( $callback->invoke( $converter, '42' ) ) );
+	}
+
+	/**
 	 * @covers BBP_Converter_Base::callback_html
 	 * @ticket 3706
 	 */

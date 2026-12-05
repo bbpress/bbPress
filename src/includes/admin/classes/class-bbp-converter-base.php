@@ -818,7 +818,7 @@ abstract class BBP_Converter_Base {
 	 *
 	 * @param mixed $method Callback method name.
 	 * @param mixed $value Source field value.
-	 * @param array<string, mixed> $row Source row.
+	 * @param array<array-key, mixed> $row Source row.
 	 * @return mixed Callback result.
 	 */
 	private function call_field_callback( $method, $value, $row ) {
@@ -934,7 +934,11 @@ abstract class BBP_Converter_Base {
 			: $this->wpdb->prepare( "SELECT post_id AS value_id, meta_value FROM {$this->wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s ORDER BY post_id, meta_id LIMIT {$start}, {$this->max_rows}", '_bbp_old_sticky_status_id', 'sticky' );
 
 		foreach ( $this->count_rows_by_results( $query, $count_query, $start ) as $row ) {
-			bbp_stick_topic( $row->value_id );
+			$topic_id = bbp_parse_int( $row->value_id );
+			if ( $topic_id <= 0 ) {
+				continue;
+			}
+			bbp_stick_topic( $topic_id );
 			$has_update = true;
 		}
 
@@ -959,8 +963,12 @@ abstract class BBP_Converter_Base {
 			: $this->wpdb->prepare( "SELECT post_id AS value_id, meta_value FROM {$this->wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s ORDER BY post_id, meta_id LIMIT {$start}, {$this->max_rows}", '_bbp_old_sticky_status_id', 'super-sticky' );
 
 		foreach ( $this->count_rows_by_results( $query, $count_query, $start ) as $row ) {
+			$topic_id = bbp_parse_int( $row->value_id );
+			if ( $topic_id <= 0 ) {
+				continue;
+			}
 			$super = true;
-			bbp_stick_topic( $row->value_id, $super );
+			bbp_stick_topic( $topic_id, $super );
 			$has_update = true;
 		}
 
@@ -985,7 +993,11 @@ abstract class BBP_Converter_Base {
 			: $this->wpdb->prepare( "SELECT post_id AS value_id, meta_value FROM {$this->wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s ORDER BY post_id, meta_id LIMIT {$start}, {$this->max_rows}", '_bbp_old_closed_status_id', 'closed' );
 
 		foreach ( $this->count_rows_by_results( $query, $count_query, $start ) as $row ) {
-			bbp_close_topic( $row->value_id );
+			$topic_id = bbp_parse_int( $row->value_id );
+			if ( $topic_id <= 0 ) {
+				continue;
+			}
+			bbp_close_topic( $topic_id );
 			$has_update = true;
 		}
 
@@ -1083,10 +1095,14 @@ abstract class BBP_Converter_Base {
 		}
 
 		foreach ( $this->count_rows_by_results( $query, $count_query, $start ) as $row ) {
+			$topic_id = bbp_parse_int( $row->topic_id );
+			if ( $topic_id <= 0 ) {
+				continue;
+			}
 			$anonymous_topic_author_id = 0;
-			$this->query( $this->wpdb->prepare( "UPDATE {$this->wpdb->posts} SET post_author = %d WHERE ID = %d LIMIT 1", $anonymous_topic_author_id, $row->topic_id ) );
+			$this->query( $this->wpdb->prepare( "UPDATE {$this->wpdb->posts} SET post_author = %d WHERE ID = %d LIMIT 1", $anonymous_topic_author_id, $topic_id ) );
 
-			update_post_meta( $row->topic_id, '_bbp_anonymous_name', $row->topic_author );
+			update_post_meta( $topic_id, '_bbp_anonymous_name', $row->topic_author );
 
 			$has_update = true;
 		}
@@ -1159,10 +1175,14 @@ abstract class BBP_Converter_Base {
 		}
 
 		foreach ( $this->count_rows_by_results( $query, $count_query, $start ) as $row ) {
+			$reply_id = bbp_parse_int( $row->reply_id );
+			if ( $reply_id <= 0 ) {
+				continue;
+			}
 			$anonymous_reply_author_id = 0;
-			$this->query( $this->wpdb->prepare( "UPDATE {$this->wpdb->posts} SET post_author = %d WHERE ID = %d LIMIT 1", $anonymous_reply_author_id, $row->reply_id ) );
+			$this->query( $this->wpdb->prepare( "UPDATE {$this->wpdb->posts} SET post_author = %d WHERE ID = %d LIMIT 1", $anonymous_reply_author_id, $reply_id ) );
 
-			update_post_meta( $row->reply_id, '_bbp_anonymous_name', $row->reply_author );
+			update_post_meta( $reply_id, '_bbp_anonymous_name', $row->reply_author );
 
 			$has_update = true;
 		}
@@ -1572,25 +1592,30 @@ abstract class BBP_Converter_Base {
 		if ( empty( $user ) ) {
 			return;
 		}
+		$user_id = bbp_parse_int( $user->ID );
+		if ( $user_id <= 0 ) {
+			return;
+		}
 
 		// Get usermeta – Bail if not found
-		$usermeta = $this->wpdb->get_row( $this->wpdb->prepare( "SELECT * FROM {$this->wpdb->usermeta} WHERE meta_key = %s AND user_id = %d LIMIT 1", '_bbp_password', $user->ID ) ); // phpcs:ignore
+		$usermeta = $this->wpdb->get_row( $this->wpdb->prepare( "SELECT * FROM {$this->wpdb->usermeta} WHERE meta_key = %s AND user_id = %d LIMIT 1", '_bbp_password', $user_id ) ); // phpcs:ignore
 		if ( empty( $usermeta ) ) {
 			return;
 		}
 
 		// Bail if meta is not a string
-		if ( empty( $usermeta->meta_value ) || ! is_serialized( $usermeta->meta_value ) ) {
+		$hash = isset( $usermeta->meta_value ) ? $usermeta->meta_value : '';
+		if ( ! is_string( $hash ) || empty( $hash ) || ! is_serialized( $hash ) ) {
 			return;
 		}
 
 		// Bail if meta is suspiciously long
-		if ( strlen( $usermeta->meta_value ) > 512 ) {
+		if ( strlen( $hash ) > 512 ) {
 			return;
 		}
 
 		// Bail if platform-specific auth fails
-		if ( ! $this->authenticate_pass( $password, $usermeta->meta_value ) ) {
+		if ( ! $this->authenticate_pass( $password, $hash ) ) {
 			return;
 		}
 
@@ -1598,33 +1623,50 @@ abstract class BBP_Converter_Base {
 		$new_pass = wp_hash_password( is_null( $wp_password ) ? $password : $wp_password );
 
 		// Update
-		$this->update_password( $user->ID, $new_pass );
+		$this->update_password( $user_id, $new_pass );
 
 		// Clean up
 		unset( $new_pass );
-		delete_user_meta( $user->ID, '_bbp_password' );
-		delete_user_meta( $user->ID, '_bbp_class'    );
+		delete_user_meta( $user_id, '_bbp_password' );
+		delete_user_meta( $user_id, '_bbp_class'    );
 
 		// Clean the cache for this user since their password was
 		// upgraded from the old platform to the new.
-		clean_user_cache( $user->ID );
+		clean_user_cache( $user_id );
+	}
+
+	/**
+	 * Read an ID from a database row without changing its scalar type.
+	 *
+	 * @since 2.7.0 bbPress (r8727)
+	 *
+	 * @param stdClass|null $row Database row.
+	 * @param string $key ID column name.
+	 * @return int|string ID, or zero when unavailable.
+	 */
+	private function read_mapped_id( $row, $key = 'value_id' ) {
+		if ( ! is_object( $row ) || ! isset( $row->{$key} ) ) {
+			return 0;
+		}
+
+		$id = $row->{$key};
+		return ( is_int( $id ) || is_string( $id ) ) ? $id : 0;
 	}
 
 	/**
 	 * A mini cache system to reduce database calls to forum ID's.
 	 *
-	 * @param string $field Source forum ID to map.
+	 * @param mixed $field Source forum ID to map.
 	 * @return int|string Mapped forum ID, or 0 when absent.
 	 */
 	private function callback_forumid( $field ) {
+		$field = bbp_parse_string( $field );
 		if ( ! isset( $this->map_forumid[ $field ] ) ) {
 			$row = ! empty( $this->sync_table )
 				? $this->get_row( $this->wpdb->prepare( "SELECT value_id, meta_value FROM {$this->sync_table_name} WHERE meta_key = %s AND meta_value = %s LIMIT 1", '_bbp_old_forum_id', $field ) )
 				: $this->get_row( $this->wpdb->prepare( "SELECT post_id AS value_id FROM {$this->wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s LIMIT 1", '_bbp_old_forum_id', $field ) );
 
-			$this->map_forumid[ $field ] = ! is_null( $row )
-				? $row->value_id
-				: 0;
+			$this->map_forumid[ $field ] = $this->read_mapped_id( $row );
 		}
 
 		return $this->map_forumid[ $field ];
@@ -1633,18 +1675,17 @@ abstract class BBP_Converter_Base {
 	/**
 	 * A mini cache system to reduce database calls to topic ID's.
 	 *
-	 * @param string $field Source topic ID to map.
+	 * @param mixed $field Source topic ID to map.
 	 * @return int|string Mapped topic ID, or 0 when absent.
 	 */
 	private function callback_topicid( $field ) {
+		$field = bbp_parse_string( $field );
 		if ( ! isset( $this->map_topicid[ $field ] ) ) {
 			$row = ! empty( $this->sync_table )
 				? $this->get_row( $this->wpdb->prepare( "SELECT value_id, meta_value FROM {$this->sync_table_name} WHERE meta_key = %s AND meta_value = %s LIMIT 1", '_bbp_old_topic_id', $field ) )
 				: $this->get_row( $this->wpdb->prepare( "SELECT post_id AS value_id FROM {$this->wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s LIMIT 1", '_bbp_old_topic_id', $field ) );
 
-			$this->map_topicid[ $field ] = ! is_null( $row )
-				? $row->value_id
-				: 0;
+			$this->map_topicid[ $field ] = $this->read_mapped_id( $row );
 		}
 
 		return $this->map_topicid[ $field ];
@@ -1655,18 +1696,17 @@ abstract class BBP_Converter_Base {
 	 *
 	 * @since 2.4.0 bbPress (r5093)
 	 *
-	 * @param string $field Source reply ID to map.
+	 * @param mixed $field Source reply ID to map.
 	 * @return int|string Mapped reply ID, or 0 when absent.
 	 */
 	private function callback_reply_to( $field ) {
+		$field = bbp_parse_string( $field );
 		if ( ! isset( $this->map_reply_to[ $field ] ) ) {
 			$row = ! empty( $this->sync_table )
 				? $this->get_row( $this->wpdb->prepare( "SELECT value_id, meta_value FROM {$this->sync_table_name} WHERE meta_key = %s AND meta_value = %s LIMIT 1", '_bbp_old_reply_id', $field ) )
 				: $this->get_row( $this->wpdb->prepare( "SELECT post_id AS value_id FROM {$this->wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s LIMIT 1", '_bbp_old_reply_id', $field ) );
 
-			$this->map_reply_to[ $field ] = ! is_null( $row )
-				? $row->value_id
-				: 0;
+			$this->map_reply_to[ $field ] = $this->read_mapped_id( $row );
 		}
 
 		return $this->map_reply_to[ $field ];
@@ -1675,7 +1715,7 @@ abstract class BBP_Converter_Base {
 	/**
 	 * A mini cache system to reduce database calls to user ID's.
 	 *
-	 * @param string $field Source user ID to map.
+	 * @param mixed $field Source user ID to map.
 	 * @return int|string Mapped or source user ID, or 0 when unavailable.
 	 */
 	private function callback_userid( $field ) {
@@ -1683,6 +1723,7 @@ abstract class BBP_Converter_Base {
 		if ( ! $this->convert_users ) {
 			return 0;
 		}
+		$field = bbp_parse_string( $field );
 
 		if ( ! isset( $this->map_userid[ $field ] ) ) {
 			$row = ! empty( $this->sync_table )
@@ -1690,7 +1731,7 @@ abstract class BBP_Converter_Base {
 				: $this->get_row( $this->wpdb->prepare( "SELECT user_id AS value_id FROM {$this->wpdb->usermeta} WHERE meta_key = %s AND meta_value = %s LIMIT 1", '_bbp_old_user_id', $field ) );
 
 			if ( ! is_null( $row ) ) {
-				$this->map_userid[ $field ] = $row->value_id;
+				$this->map_userid[ $field ] = $this->read_mapped_id( $row );
 			} else {
 				$this->map_userid[ $field ] = ( true === $this->convert_users )
 					? 0
@@ -1730,9 +1771,7 @@ abstract class BBP_Converter_Base {
 		} elseif ( ! isset( $this->map_topicid_to_forumid[ $topicid ] ) ) {
 			$row = $this->get_row( $this->wpdb->prepare( "SELECT post_parent FROM {$this->wpdb->posts} WHERE ID = %d LIMIT 1", $topicid ) );
 
-			$this->map_topicid_to_forumid[ $topicid ] = ! is_null( $row )
-				? $row->post_parent
-				: 0;
+			$this->map_topicid_to_forumid[ $topicid ] = $this->read_mapped_id( $row, 'post_parent' );
 		}
 
 		return $this->map_topicid_to_forumid[ $topicid ];
