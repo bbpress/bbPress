@@ -72,6 +72,29 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
 	 * @covers ::BBP_BuddyPress_Members::get_topics_created_url
 	 */
+	public function test_invalid_buddypress_profile_url_is_unavailable() {
+		$user    = $this->factory->user->create_and_get();
+		$members = bbpress()->extend->buddypress->members;
+		$hook    = function_exists( 'bp_members_get_user_url' )
+			? 'bp_members_get_user_url'
+			: 'bp_core_get_user_domain';
+		$filter  = static function () {
+			return array( 'invalid' );
+		};
+		add_filter( $hook, $filter );
+
+		try {
+			$this->assertFalse( $members->get_user_profile_url( $user->ID ) );
+			$this->assertFalse( $members->get_topics_created_url( $user->ID ) );
+		} finally {
+			remove_filter( $hook, $filter );
+		}
+	}
+
+	/**
+	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
+	 * @covers ::BBP_BuddyPress_Members::get_topics_created_url
+	 */
 	public function test_non_root_blog_uses_bbpress_profile_urls() {
 		$user = $this->factory->user->create_and_get();
 		$buddy_profile_url = function_exists( 'bp_members_get_user_url' )

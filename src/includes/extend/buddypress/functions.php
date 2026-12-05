@@ -63,7 +63,7 @@ function bbp_filter_group_moderation_notification_recipient_type_user_ids( $user
 		$admins   = wp_list_pluck( groups_get_group_admins( $group_id ), 'user_id' );
 		$mods     = wp_list_pluck( groups_get_group_mods( $group_id ), 'user_id' );
 		$staff    = array_filter(
-			array_merge( $admins, $mods ),
+			bbp_parse_id_list( array_merge( $admins, $mods ) ),
 			function ( $user_id ) use ( $group_id, $forum_id ) {
 				$user = get_userdata( $user_id );
 
@@ -97,9 +97,11 @@ function bbp_filter_group_moderation_notification_recipient_type_user_ids( $user
 function bbp_get_component_name() {
 
 	// Use existing ID or default
-	$retval = ! empty( bbpress()->extend->buddypress->id )
-		? bbpress()->extend->buddypress->id
-		: 'forums';
+	$component = bbpress()->extend->buddypress ?? null;
+	$retval    = 'forums';
+	if ( is_object( $component ) && ! empty( $component->id ) && is_string( $component->id ) ) {
+		$retval = $component->id;
+	}
 
 	/**
 	 * Filters the component name/ID ('forums' by default).
@@ -1258,14 +1260,15 @@ function bbp_format_activity_action_new_post( $type = '', $action = '', $activit
 	if ( ! is_object( $activity ) ) {
 		return $action;
 	}
+	$secondary_item_id = bbp_parse_int( $activity->secondary_item_id );
 
 	// Groups component
 	if ( 'groups' === $activity->component ) {
 		if ( 'topic' === $type ) {
-			$topic_id = bbp_get_topic_id( $activity->secondary_item_id );
+			$topic_id = bbp_get_topic_id( $secondary_item_id );
 			$forum_id = bbp_get_topic_forum_id( $topic_id );
 		} else {
-			$topic_id = bbp_get_reply_topic_id( $activity->secondary_item_id );
+			$topic_id = bbp_get_reply_topic_id( $secondary_item_id );
 			$forum_id = bbp_get_topic_forum_id( $topic_id );
 		}
 
@@ -1274,15 +1277,16 @@ function bbp_format_activity_action_new_post( $type = '', $action = '', $activit
 	} else {
 		if ( 'topic' === $type ) {
 			$topic_id = bbp_get_topic_id( $activity->item_id );
-			$forum_id = bbp_get_forum_id( $activity->secondary_item_id );
+			$forum_id = bbp_get_forum_id( $secondary_item_id );
 		} else {
-			$topic_id = bbp_get_topic_id( $activity->secondary_item_id );
+			$topic_id = bbp_get_topic_id( $secondary_item_id );
 			$forum_id = bbp_get_topic_forum_id( $topic_id );
 		}
 	}
 
 	// User link for topic author
-	$user_link = bbp_get_user_profile_link( $activity->user_id );
+	$user_id   = bbp_parse_int( $activity->user_id );
+	$user_link = bbp_get_user_profile_link( $user_id );
 
 	// Topic link
 	$topic_permalink = bbp_get_topic_permalink( $topic_id );

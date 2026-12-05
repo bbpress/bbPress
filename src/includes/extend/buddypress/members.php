@@ -423,11 +423,19 @@ class BBP_BuddyPress_Members {
 		} elseif ( function_exists( 'bp_core_get_user_domain' ) ) {
 			$url = array( bp_core_get_user_domain( $user_id ) );
 		}
+		$url = bbp_get_string_array_values( $url );
+		if ( empty( $url ) ) {
+			return false;
+		}
 
 		// Maybe push slug to end of URL array
 		if ( ! empty( $slug ) ) {
-			array_push( $url, bbpress()->extend->buddypress->slug );
-			array_push( $url, $slug );
+			$component = bbpress()->extend->buddypress ?? null;
+			if ( ! is_object( $component ) || ! isset( $component->slug ) || ! is_string( $component->slug ) ) {
+				return false;
+			}
+			$url[] = $component->slug;
+			$url[] = $slug;
 		}
 
 		// Return

@@ -99,6 +99,21 @@ class BBP_Tests_Extend_BuddyPress_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_component_name
+	 */
+	public function test_component_name_uses_default_for_invalid_id() {
+		$component   = bbpress()->extend->buddypress;
+		$original_id = $component->id;
+
+		try {
+			$component->id = array( 'invalid' );
+			$this->assertSame( 'forums', bbp_get_component_name() );
+		} finally {
+			$component->id = $original_id;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_filter_user_id
 	 * @covers ::bbp_filter_is_single_user
 	 * @covers ::bbp_filter_is_user_home

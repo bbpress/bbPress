@@ -159,8 +159,13 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Mirror BuddyPress's duplicate guard before emitting its notification action.
+		$activity_id = bbp_parse_int( $activity->id );
 		foreach ( BP_Core_Notification::get_all_for_user( $user_id, 'all' ) as $notification ) {
-			if ( (int) $activity->id === (int) $notification->item_id ) {
+			if ( ! is_object( $notification ) || ! isset( $notification->item_id ) ) {
+				continue;
+			}
+			$notification_id = bbp_parse_int( $notification->item_id );
+			if ( $activity_id === $notification_id ) {
 				return false;
 			}
 		}
@@ -314,8 +319,12 @@ class BBP_BuddyPress_Activity {
 				return false;
 			}
 			foreach ( $protected as $post ) {
-				if ( isset( $post_ids[ $post->post_type ] ) ) {
-					$post_ids[ $post->post_type ][] = (int) $post->ID;
+				if ( ! is_object( $post ) || ! isset( $post->post_type, $post->ID ) || ! is_string( $post->post_type ) ) {
+					continue;
+				}
+				$post_id = bbp_parse_int( $post->ID );
+				if ( ( $post_id > 0 ) && isset( $post_ids[ $post->post_type ] ) ) {
+					$post_ids[ $post->post_type ][] = $post_id;
 				}
 			}
 

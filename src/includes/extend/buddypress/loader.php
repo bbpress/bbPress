@@ -136,11 +136,25 @@ class BBP_Forums_Component extends BP_Component {
 			define( 'BP_FORUMS_SLUG', $this->id );
 		}
 
+		// Use the legacy BuddyPress directory page slug when it is available.
+		$root_slug  = BP_FORUMS_SLUG;
+		$pages      = null;
+		$forum_page = null;
+		if ( isset( $bp->pages ) ) {
+			$pages = $bp->pages;
+		}
+		if ( is_object( $pages ) && isset( $pages->forums ) ) {
+			$forum_page = $pages->forums;
+		}
+		if ( is_object( $forum_page ) && isset( $forum_page->slug ) && is_string( $forum_page->slug ) ) {
+			$root_slug = $forum_page->slug;
+		}
+
 		// All arguments for forums component
 		$args = array(
 			'path'          => BP_PLUGIN_DIR,
 			'slug'          => BP_FORUMS_SLUG,
-			'root_slug'     => isset( $bp->pages->forums->slug ) ? $bp->pages->forums->slug : BP_FORUMS_SLUG,
+			'root_slug'     => $root_slug,
 			'has_directory' => false,
 			'search_string' => esc_html__( 'Search Forums...', 'bbpress' ),
 		);
@@ -187,11 +201,11 @@ class BBP_Forums_Component extends BP_Component {
 	public function setup_components() {
 
 		// Always load the members component
-		bbpress()->extend->buddypress->members = new BBP_BuddyPress_Members();
+		$this->members = new BBP_BuddyPress_Members();
 
 		// Create new activity class
 		if ( bp_is_active( 'activity' ) ) {
-			bbpress()->extend->buddypress->activity = new BBP_BuddyPress_Activity();
+			$this->activity = new BBP_BuddyPress_Activity();
 		}
 
 		// Register the group extension only if groups are active
