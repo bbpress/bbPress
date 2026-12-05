@@ -382,6 +382,42 @@ class BBP_Tests_Admin_Tools_Runner extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket BBP3794
+	 * @covers ::bbp_acquire_option_lock
+	 * @covers ::bbp_refresh_option_lock
+	 * @covers ::bbp_release_option_lock
+	 */
+	public function test_option_locks_do_not_run_unprepared_queries() {
+		global $wpdb;
+
+		$original_db = $wpdb;
+		$failed_db   = $this->getMockBuilder( 'wpdb' )
+			->disableOriginalConstructor()
+			->onlyMethods( array( 'prepare', 'query', 'get_var' ) )
+			->getMock();
+		$failed_db->options = $original_db->options;
+		$failed_db->method( 'prepare' )->willReturn( null );
+		$failed_db->expects( $this->never() )->method( 'query' );
+		$failed_db->expects( $this->never() )->method( 'get_var' );
+
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$wpdb = $failed_db;
+		try {
+			$this->assertFalse( bbp_acquire_option_lock( '_bbp_test_unprepared_lock' ) );
+
+			$lock = array(
+				'name'  => '_bbp_test_unprepared_lock',
+				'value' => ( time() - 60 ) . '|owner'
+			);
+			$this->assertFalse( bbp_refresh_option_lock( $lock ) );
+			bbp_release_option_lock( $lock );
+		} finally {
+			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$wpdb = $original_db;
+		}
+	}
+
+	/**
 	 * @ticket 3777
 	 * @covers ::bbp_refresh_option_lock
 	 * @covers ::bbp_admin_repair_tool_refresh_lock

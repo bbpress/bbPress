@@ -2052,6 +2052,8 @@ function bbp_get_raw_option( $option, $default = false ) {
  * @since 2.7.0 bbPress (r8315)
  * @access private
  *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @param string $name Lock option name.
  * @return array{name: string, value: string}|false Lock ownership, or false when unavailable.
  */
@@ -2070,13 +2072,16 @@ function bbp_acquire_option_lock( $name ) {
 		 * Match WordPress Core locks. Transients cannot atomically claim a key
 		 * and may use a non-database object-cache backend between requests.
 		 */
-		$created = $wpdb->query(
-			$wpdb->prepare(
-				"INSERT IGNORE INTO `{$wpdb->options}` (`option_name`, `option_value`, `autoload`) VALUES (%s, %s, 'no') /* LOCK */",
-				$name,
-				$value
-			)
+		$create_query = $wpdb->prepare(
+			"INSERT IGNORE INTO `{$wpdb->options}` (`option_name`, `option_value`, `autoload`) VALUES (%s, %s, 'no') /* LOCK */",
+			$name,
+			$value
 		);
+		if ( ! is_string( $create_query ) ) {
+			return false;
+		}
+
+		$created = $wpdb->query( $create_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( 1 === $created ) {
 			wp_cache_delete( $name, 'options' );
@@ -2088,12 +2093,15 @@ function bbp_acquire_option_lock( $name ) {
 			);
 		}
 
-		$stored = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT `option_value` FROM `{$wpdb->options}` WHERE `option_name` = %s LIMIT 1",
-				$name
-			)
+		$read_query = $wpdb->prepare(
+			"SELECT `option_value` FROM `{$wpdb->options}` WHERE `option_name` = %s LIMIT 1",
+			$name
 		);
+		if ( ! is_string( $read_query ) ) {
+			return false;
+		}
+
+		$stored = $wpdb->get_var( $read_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
 		// Only the first attempt may replace the exact stale value it observed
 		if ( ( 0 !== $attempt ) || is_null( $stored ) || ( (int) $stored >= ( $now - ( 5 * MINUTE_IN_SECONDS ) ) ) ) {
@@ -2117,6 +2125,8 @@ function bbp_acquire_option_lock( $name ) {
  * @since 2.7.0 bbPress (r8359)
  * @access private
  *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @param array{name: string, value: string} $lock Lock ownership, updated with the refreshed value.
  * @return bool Whether this caller still owns the lock.
  */
@@ -2132,22 +2142,28 @@ function bbp_refresh_option_lock( &$lock ) {
 	}
 	$value = time() . '|' . $parts[1];
 	if ( $value === $lock['value'] ) {
-		$stored = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT `option_value` FROM `{$wpdb->options}` WHERE `option_name` = %s LIMIT 1",
-				$lock['name']
-			)
+		$read_query = $wpdb->prepare(
+			"SELECT `option_value` FROM `{$wpdb->options}` WHERE `option_name` = %s LIMIT 1",
+			$lock['name']
 		);
+		if ( ! is_string( $read_query ) ) {
+			return false;
+		}
+
+		$stored = $wpdb->get_var( $read_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return empty( $wpdb->last_error ) && $stored === $lock['value'];
 	}
-	$updated = $wpdb->query(
-		$wpdb->prepare(
-			"UPDATE `{$wpdb->options}` SET `option_value` = %s WHERE `option_name` = %s AND `option_value` = %s /* LOCK */",
-			$value,
-			$lock['name'],
-			$lock['value']
-		)
+	$update_query = $wpdb->prepare(
+		"UPDATE `{$wpdb->options}` SET `option_value` = %s WHERE `option_name` = %s AND `option_value` = %s /* LOCK */",
+		$value,
+		$lock['name'],
+		$lock['value']
 	);
+	if ( ! is_string( $update_query ) ) {
+		return false;
+	}
+
+	$updated = $wpdb->query( $update_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	if ( 1 !== $updated ) {
 		return false;
 	}
@@ -2165,6 +2181,8 @@ function bbp_refresh_option_lock( &$lock ) {
  * @since 2.7.0 bbPress (r8315)
  * @access private
  *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @param array{name?: string, value?: string} $lock Lock ownership.
  * @return void
  */
@@ -2172,13 +2190,16 @@ function bbp_release_option_lock( $lock = array() ) {
 	global $wpdb;
 
 	if ( ! empty( $lock['name'] ) && ! empty( $lock['value'] ) ) {
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM `{$wpdb->options}` WHERE `option_name` = %s AND `option_value` = %s",
-				$lock['name'],
-				$lock['value']
-			)
+		$delete_query = $wpdb->prepare(
+			"DELETE FROM `{$wpdb->options}` WHERE `option_name` = %s AND `option_value` = %s",
+			$lock['name'],
+			$lock['value']
 		);
+		if ( ! is_string( $delete_query ) ) {
+			return;
+		}
+
+		$wpdb->query( $delete_query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		wp_cache_delete( $lock['name'], 'options' );
 		wp_cache_delete( 'notoptions', 'options' );
 	}
