@@ -331,13 +331,20 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 			&& in_array( $state['phase'], $this->phases(), true )
 			&& ( $state['context'] === $this->context );
 		if ( $valid && isset( $state['_preview_state'] ) ) {
-			$valid = bbp_admin_repair_tool_is_valid_preview_state(
+			$preview_valid = bbp_admin_repair_tool_is_valid_preview_state(
 				$state,
 				array( 'batches', 'estimated_work', 'repaired' ),
 				array( 'initial' )
-			) && array_key_exists( 'metadata', $state['_preview_state']['data'] )
-				&& ( null === $state['_preview_state']['data']['metadata'] || is_array( $state['_preview_state']['data']['metadata'] ) )
-				&& $this->valid_preview_state( $state['_preview_state']['data'] );
+			);
+			if ( ! $preview_valid ) {
+				return false;
+			}
+			/** @var array{data:array<string, mixed>, ...} $preview Validated preview data. */
+			$preview = $state['_preview_state'];
+			$data    = $preview['data'];
+			$valid   = array_key_exists( 'metadata', $data )
+				&& ( null === $data['metadata'] || is_array( $data['metadata'] ) )
+				&& $this->valid_preview_state( $data );
 		}
 		if ( ! $valid ) {
 			return false;
@@ -393,7 +400,10 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 * @return string Traversal node option name.
 	 */
 	protected function node_option_name( $id ) {
-		return $this->node_option_prefix() . $this->state['token'] . '_' . $id;
+		/** @var string $token Validated checkpoint token. */
+		$token = $this->state['token'];
+
+		return $this->node_option_prefix() . $token . '_' . $id;
 	}
 
 	/**
@@ -452,6 +462,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 * @return bool Whether the node was saved.
 	 */
 	protected function persist_node( $node ) {
+		/** @var int $id Validated traversal node ID. */
 		$id = $node['id'];
 		if ( ! $this->save_node( $node ) ) {
 			$this->fail( 'progress' );
@@ -491,6 +502,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 * @return bool Whether the node was saved or safely retained in memory.
 	 */
 	protected function save_node( $node ) {
+		/** @var int $id Validated traversal node ID. */
 		$id = $node['id'];
 		if ( $this->dry_run && ! $this->async ) {
 			$this->created_options[ $this->node_option_name( $id ) ] = true;
@@ -545,6 +557,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 		if ( $this->error ) {
 			return false;
 		}
+		/** @var array{depth:int, ...}|false $parent_node Validated parent node. */
 		$node        = array(
 			'id'       => $id,
 			'parent'   => $parent_id,
@@ -678,6 +691,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 			$this->persist_node( $node );
 			return;
 		}
+		/** @var int $edge Validated child ID. */
 		$child = $this->enter_node( $edge, $node['id'], true );
 		if ( false === $child ) {
 			return;
@@ -767,6 +781,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 			if ( $this->error ) {
 				return $result['work'];
 			}
+			/** @var array{id:int, key:int, values:array<string, int|string|null>, changed:bool, ...} $node */
 			++$node['key'];
 			if ( $this->async ) {
 				$this->preview_metadata = null;
@@ -869,7 +884,9 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 			}
 			return 1;
 		}
-		$node = $this->get_node( $this->state['current'] );
+		/** @var int $current_id Validated checkpoint node ID. */
+		$current_id = $this->state['current'];
+		$node       = $this->get_node( $current_id );
 		if ( $this->error ) {
 			return 1;
 		}
@@ -896,6 +913,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 					if ( $this->error ) {
 						break;
 					}
+					/** @var array{depth:int, ...}|false $parent_node Validated parent node. */
 					if ( false === $parent_node || $node['depth'] !== $parent_node['depth'] + 1 ) {
 						$this->corrupt = true;
 						break;
@@ -1118,6 +1136,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 * @return bool Whether the node remains safe to write.
 	 */
 	protected function before_write( &$node ) {
+		/** @var array{id:int, source:array{parent:int, status:string, type:string, ...}, ...} $node */
 		$post = $this->source_post( $node['id'] );
 		if ( ! empty( $this->db->last_error ) ) {
 			$this->fail( 'source-read' );

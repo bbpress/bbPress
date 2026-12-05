@@ -257,7 +257,10 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 * @return string Forum-topic aggregate option name.
 	 */
 	private function forum_topic_option( $id ) {
-		return $this->forum_topic_prefix() . $this->state['token'] . '_' . $id;
+		/** @var string $token Validated checkpoint token. */
+		$token = $this->state['token'];
+
+		return $this->forum_topic_prefix() . $token . '_' . $id;
 	}
 
 	/**
@@ -404,8 +407,10 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 		) ) {
 			return false;
 		}
+		/** @var bool $counted Validated traversal node flag. */
+		$counted = $node['counted'];
 		foreach ( $node['direct'] as $key => $value ) {
-			if ( ! $this->valid_value( $key, $value, $node['counted'] ) ) {
+			if ( ! $this->valid_value( $key, $value, $counted ) ) {
 				return false;
 			}
 		}
@@ -865,7 +870,13 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 			$this->fail( 'metadata-read' );
 			return '';
 		}
-		return empty( $time ) ? $this->post_date( $id, 'db' ) : (string) $time;
+		if ( empty( $time ) ) {
+			return $this->post_date( $id, 'db' );
+		}
+
+		$time = bbp_parse_string( $time );
+
+		return ( '' !== $time ) ? $time : $this->post_date( $id, 'db' );
 	}
 
 	/**
@@ -1055,7 +1066,9 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 */
 	protected function load_preview_state( $data ) {
 		if ( isset( $data['totals'] ) ) {
-			$this->totals = $data['totals'];
+			/** @var array{topics:int, forums:int, stale:int} $totals Validated preview totals. */
+			$totals       = $data['totals'];
+			$this->totals = $totals;
 		}
 	}
 
@@ -1184,7 +1197,9 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 			return 1;
 		}
 		if ( 'topics' === $this->state['phase'] && $this->state['current'] ) {
-			$node = $this->get_node( $this->state['current'] );
+			/** @var int $current_id Validated checkpoint node ID. */
+			$current_id = $this->state['current'];
+			$node       = $this->get_node( $current_id );
 			if ( false === $node ) {
 				$this->corrupt = true;
 				return 1;
@@ -1197,8 +1212,9 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 			}
 		}
 		$phase = $this->state['phase'];
-		$id    = $this->state['current'];
-		$work  = parent::step( $limit, $complete );
+		/** @var int $id Validated checkpoint node ID. */
+		$id   = $this->state['current'];
+		$work = parent::step( $limit, $complete );
 		if ( 'cleanup' === $phase && $complete ) {
 			$complete             = false;
 			$this->state['phase'] = 'summary-cleanup';

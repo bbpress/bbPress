@@ -229,12 +229,17 @@ class BBP_Admin_Forum_Counts extends BBP_Admin_Forum_Repair {
 	 * @return bool Whether the recount fields are valid.
 	 */
 	protected function valid_extra_node( $node ) {
-		if ( ! parent::valid_extra_node( $node ) || ! isset( $node['direct'] ) || ! is_array( $node['direct'] )
-			|| array_keys( $node['direct'] ) !== $this->meta_keys || $node['source']['type'] !== $this->context['forum'] ) {
+		if ( ! parent::valid_extra_node( $node ) ) {
 			return false;
 		}
-		foreach ( $node['direct'] as $key => $value ) {
-			if ( ! $this->valid_value( $key, $value, $node['counted'] ) ) {
+		/** @var array{source:array{type:string, ...}, counted:bool, direct:mixed, ...} $validated Validated shared node fields. */
+		$validated = $node;
+		if ( ! is_array( $validated['direct'] ) || array_keys( $validated['direct'] ) !== $this->meta_keys
+			|| $validated['source']['type'] !== $this->context['forum'] ) {
+			return false;
+		}
+		foreach ( $validated['direct'] as $key => $value ) {
+			if ( ! $this->valid_value( $key, $value, $validated['counted'] ) ) {
 				return false;
 			}
 		}

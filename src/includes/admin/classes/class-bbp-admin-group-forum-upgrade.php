@@ -158,10 +158,17 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		if ( $this->async && $this->state ) {
 			$preview_totals = array_merge( $this->counts, array( 'batches' => 0 ) );
 			$data           = bbp_admin_repair_tool_restore_preview( $this->state, $preview_totals, array_keys( $preview_totals ) );
-			foreach ( array_keys( $this->counts ) as $field ) {
-				$this->counts[ $field ] = $preview_totals[ $field ];
-			}
-			$this->batches       = $preview_totals['batches'];
+			/** @var array{groups:int, forums:int, statuses:int, root:int, rename:int, roles:list<string>, batches:int} $restored_totals Validated preview totals. */
+			$restored_totals = $preview_totals;
+			$this->counts = array(
+				'groups'   => $restored_totals['groups'],
+				'forums'   => $restored_totals['forums'],
+				'statuses' => $restored_totals['statuses'],
+				'root'     => $restored_totals['root'],
+				'rename'   => $restored_totals['rename'],
+				'roles'    => $restored_totals['roles']
+			);
+			$this->batches       = $restored_totals['batches'];
 			$this->mapping_error = ! empty( $data['mapping_error'] );
 		}
 		$size         = bbp_admin_repair_tool_batch_size( $this->tool_id );
@@ -233,10 +240,13 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		$preview = $state['_preview_state'];
 		$totals  = $preview['totals'];
 		$data    = $preview['data'];
-		return isset( $totals['roles'], $data['mapping_error'] )
-			&& is_array( $totals['roles'] )
-			&& count( $totals['roles'] ) === count( array_filter( $totals['roles'], 'is_string' ) )
-			&& ! array_diff( $totals['roles'], array( 'member', 'inactive', 'blocked', 'moderator', 'keymaster' ) )
+		if ( ! isset( $totals['roles'], $data['mapping_error'] ) || ! is_array( $totals['roles'] ) ) {
+			return false;
+		}
+		$roles = bbp_get_string_array_values( $totals['roles'] );
+
+		return count( $totals['roles'] ) === count( $roles )
+			&& ! array_diff( $roles, array( 'member', 'inactive', 'blocked', 'moderator', 'keymaster' ) )
 			&& is_bool( $data['mapping_error'] );
 	}
 
@@ -284,7 +294,10 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 * @return string Migration plan option name.
 	 */
 	private function option( $key ) {
-		return $this->prefix() . $this->state['token'] . '_' . $key;
+		/** @var string $token Validated checkpoint token. */
+		$token = $this->state['token'];
+
+		return $this->prefix() . $token . '_' . $key;
 	}
 
 	/**
@@ -504,6 +517,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	 * @return int Work units consumed.
 	 */
 	private function step( $limit, &$complete ) {
+		/** @var string $phase Validated checkpoint phase. */
 		$phase = $this->state['phase'];
 		if ( in_array( $phase, array( 'prepare', 'cleanup' ), true ) ) {
 			list( $success, $work, $finished ) = bbp_admin_repair_tool_cleanup_options( $this->prefix(), $limit, $this->dry_run && ! $this->async, $this->preview_plans, $this->inspected_options );
@@ -669,6 +683,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 				return;
 			}
 		}
+		/** @var int $offset Validated marker offset. */
 		$offset = $this->state['group_marker_offset'];
 		if ( ! empty( $plan['legacy'] ) && isset( $plan['groups'][ $offset ] ) ) {
 			$group      = $plan['groups'][ $offset ];
@@ -692,7 +707,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 				$plan['marker'] = $source;
 			}
 			$plan['skip'] = $plan['skip'] || $serialized;
-			++$this->state['group_marker_offset'];
+			$this->state['group_marker_offset'] = ++$offset;
 		}
 		$this->write_plan( 'forum_' . $id, $plan );
 		if ( empty( $plan['legacy'] ) ) {
@@ -701,7 +716,9 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		if ( empty( $plan['legacy'] ) || $this->state['group_marker_offset'] >= count( $plan['groups'] ) ) {
 			$this->state['cursor']              = $id;
 			$this->state['group_marker_offset'] = 0;
-			$this->state['legacy_forum_count'] += (int) ! empty( $plan['legacy'] );
+			/** @var int $legacy_forum_count Validated forum count. */
+			$legacy_forum_count = $this->state['legacy_forum_count'];
+			$this->state['legacy_forum_count'] = $legacy_forum_count + (int) ! empty( $plan['legacy'] );
 		}
 	}
 
@@ -917,7 +934,9 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		$forum    = $this->read_forum_source( $id );
 		$source   = $this->read_group_forum_source( $group );
 		$value    = $source ? $source['forum']['value'] : null;
-		$expected = $plan['group_source']['forum']['value'];
+		/** @var GroupForumField $group_source Validated by load_forum_plan(). */
+		$group_source = $plan['group_source']['forum'];
+		$expected     = $group_source['value'];
 		$target   = $source ? $this->group_visibility_target( $source ) : '';
 		$desired  = array( $group );
 		if ( $this->error ) {
@@ -1023,6 +1042,12 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		}
 		$id = (int) $current['ID'];
 		if ( $id ) {
+			$status = $current['post_status'];
+			$parent = $current['post_parent'];
+			if ( ! is_string( $status ) || ! is_int( $parent ) ) {
+				$this->fail( 'verify' );
+				return;
+			}
 			foreach ( array( 'post_type', 'post_title', 'post_name', 'post_status' ) as $field ) {
 				if ( ! isset( $planned[ $field ] ) || ! is_string( $planned[ $field ] ) ) {
 					$this->fail( 'verify' );
@@ -1032,7 +1057,7 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 			if ( 'Default Forum' === $planned['post_title'] ) {
 				if ( ! isset( $planned['target_title'], $planned['target_slug'], $planned['rename_attempted'] ) ) {
 					$planned['target_title']     = esc_html__( 'Group Forums', 'bbpress' );
-					$planned['target_slug']      = wp_unique_post_slug( sanitize_title( esc_html__( 'group-forums', 'bbpress' ) ), $id, $current['post_status'], $this->forum_post_type, $current['post_parent'] );
+					$planned['target_slug']      = wp_unique_post_slug( sanitize_title( esc_html__( 'group-forums', 'bbpress' ) ), $id, $status, $this->forum_post_type, $parent );
 					$planned['rename_attempted'] = false;
 				}
 				if ( ! is_string( $planned['target_title'] ) || ! is_string( $planned['target_slug'] ) || ! is_bool( $planned['rename_attempted'] ) ) {

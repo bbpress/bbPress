@@ -2291,7 +2291,8 @@ function bbp_admin_repair_tool_save_option( $option, $value, $delete = false ) {
  * @param string $prefix   Exact temporary-option namespace.
  * @param int    $limit    Maximum deletions.
  * @param bool   $dry_run  Whether to preview without writes.
- * @param array<string, bool> $created Names created by this preview.
+ * @template TValue
+ * @param array<string, TValue> $created Names created by this preview; values are not used.
  * @param array<string, bool> $cleaned Names already removed by this preview.
  * @return array{bool, int, bool} Success, work performed, and completion.
  */
