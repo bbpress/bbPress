@@ -163,10 +163,20 @@ class BBP_Default extends BBP_Theme_Compat {
 		 * @param array $styles The styles registered by the default theme.
 		 */
 		$styles = apply_filters( 'bbp_default_styles', $defaults );
+		if ( ! is_iterable( $styles ) ) {
+			return;
+		}
 
 		// Enqueue the styles
 		foreach ( $styles as $handle => $attributes ) {
-			bbp_enqueue_style( $handle, $attributes['file'], $attributes['dependencies'], $this->version );
+			if ( ! is_array( $attributes ) && ! ( $attributes instanceof ArrayAccess ) ) {
+				continue;
+			}
+
+			$handle       = bbp_parse_string( $handle );
+			$file         = bbp_parse_string( $attributes['file'] ?? '' );
+			$dependencies = $attributes['dependencies'] ?? array();
+			bbp_enqueue_style( $handle, $file, $dependencies, $this->version );
 		}
 	}
 
@@ -232,10 +242,20 @@ class BBP_Default extends BBP_Theme_Compat {
 		 * @param array $scripts The scripts registered by the default theme.
 		 */
 		$scripts = apply_filters( 'bbp_default_scripts', $scripts );
+		if ( ! is_iterable( $scripts ) ) {
+			return;
+		}
 
 		// Enqueue the scripts
 		foreach ( $scripts as $handle => $attributes ) {
-			bbp_enqueue_script( $handle, $attributes['file'], $attributes['dependencies'], $this->version, true );
+			if ( ! is_array( $attributes ) && ! ( $attributes instanceof ArrayAccess ) ) {
+				continue;
+			}
+
+			$handle       = bbp_parse_string( $handle );
+			$file         = bbp_parse_string( $attributes['file'] ?? '' );
+			$dependencies = $attributes['dependencies'] ?? array();
+			bbp_enqueue_script( $handle, $file, $dependencies, $this->version, true );
 		}
 	}
 

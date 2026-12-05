@@ -60,7 +60,7 @@ class BBP_Theme_Compat {
 	 *
 	 * @since 2.1.0 bbPress (r3927)
 	 *
-	 * @param array<string, mixed> $properties Theme compatibility properties.
+	 * @param array<array-key, mixed> $properties Theme compatibility properties.
 	 */
 	public function __construct( array $properties = array() ) {
 		$this->_data = $properties;
@@ -123,14 +123,20 @@ function bbp_setup_theme_compat( $theme = 'default' ) {
 		return;
 	}
 
-	// Fallback for empty theme
-	if ( empty( $theme ) ) {
+	// Fallback for an invalid theme ID
+	if ( ! is_string( $theme ) || empty( $theme ) ) {
 		$theme = 'default';
 	}
 
 	// If the theme is registered, use it and add it to the stack
-	if ( isset( $bbp->theme_compat->packages[ $theme ] ) ) {
-		$bbp->theme_compat->theme = $bbp->theme_compat->packages[ $theme ];
+	$packages = $bbp->theme_compat->packages ?? array();
+	if ( ! is_array( $packages ) && ! ( $packages instanceof ArrayAccess ) ) {
+		return;
+	}
+
+	$package = $packages[ $theme ] ?? null;
+	if ( $package instanceof BBP_Theme_Compat ) {
+		$bbp->theme_compat->theme = $package;
 
 		// Setup the template stack for the active template pack
 		bbp_register_template_stack( array( $bbp->theme_compat->theme, 'get_dir' ) );
@@ -148,8 +154,10 @@ function bbp_get_current_template_pack() {
 	$bbp = bbpress();
 
 	// Theme was not setup, so fallback to an empty object
-	if ( empty( $bbp->theme_compat->theme ) ) {
-		$bbp->theme_compat->theme = new BBP_Theme_Compat();
+	$active_theme = $bbp->theme_compat->theme ?? null;
+	if ( ! ( $active_theme instanceof BBP_Theme_Compat ) ) {
+		$active_theme             = new BBP_Theme_Compat();
+		$bbp->theme_compat->theme = $active_theme;
 	}
 
 	/**
@@ -159,7 +167,9 @@ function bbp_get_current_template_pack() {
 	 *
 	 * @param BBP_Theme_Compat $theme The current template pack package.
 	 */
-	return apply_filters( 'bbp_get_current_template_pack', $bbp->theme_compat->theme );
+	$theme = apply_filters( 'bbp_get_current_template_pack', $active_theme );
+
+	return ( $theme instanceof BBP_Theme_Compat ) ? $theme : $active_theme;
 }
 
 /**
@@ -286,7 +296,7 @@ function bbp_is_theme_compat_active() {
 		return false;
 	}
 
-	return $bbp->theme_compat->active;
+	return (bool) $bbp->theme_compat->active;
 }
 
 /**
@@ -394,11 +404,20 @@ function bbp_register_theme_package( $theme = array(), $override = true ) {
 	}
 
 	// Load up bbPress
-	$bbp = bbpress();
+	$bbp      = bbpress();
+	$packages = $bbp->theme_compat->packages ?? array();
+	if ( ! is_array( $packages ) && ! ( $packages instanceof ArrayAccess ) ) {
+		$packages = array();
+	}
+	$theme_id = bbp_parse_string( $theme->id );
+	if ( '' === $theme_id ) {
+		return;
+	}
 
 	// Only override if the flag is set and not previously registered
-	if ( empty( $bbp->theme_compat->packages[ $theme->id ] ) || ( true === $override ) ) {
-		$bbp->theme_compat->packages[ $theme->id ] = $theme;
+	if ( empty( $packages[ $theme_id ] ) || ( true === $override ) ) {
+		$packages[ $theme_id ]      = $theme;
+		$bbp->theme_compat->packages = $packages;
 	}
 }
 
@@ -585,7 +604,8 @@ function bbp_get_theme_compat_page_content( $page ) {
 
 	// Fall back to the previous behavior without a valid post and main query.
 	if ( ! ( $page instanceof WP_Post ) || ! ( $wp_query instanceof WP_Query ) ) {
-		return apply_filters( 'the_content', $content );
+		$filtered_content = apply_filters( 'the_content', $content );
+		return bbp_parse_string( $filtered_content );
 	}
 
 	// The main query post is also the current global post in this call path.
@@ -597,7 +617,8 @@ function bbp_get_theme_compat_page_content( $page ) {
 		$wp_query->post = $page;
 		$wp_query->setup_postdata( $page );
 
-		return apply_filters( 'the_content', $content );
+		$filtered_content = apply_filters( 'the_content', $content );
+		return bbp_parse_string( $filtered_content );
 	} finally {
 		$wp_query->post = $original_query_post;
 		wp_reset_postdata();
@@ -1016,7 +1037,8 @@ function bbp_template_include_theme_compat( $template = '' ) {
 		bbp_remove_all_filters( 'the_content' );
 
 		// Keep WordPress embeds working for ordinary posts in theme widgets.
-		if ( isset( bbpress()->filters->wp_filter['the_content'] ) ) {
+		$filters = bbpress()->filters->wp_filter ?? array();
+		if ( ( is_array( $filters ) || ( $filters instanceof ArrayAccess ) ) && isset( $filters['the_content'] ) ) {
 			add_filter( 'the_content', 'bbp_theme_compat_embed_content', 8 );
 		}
 
@@ -1164,9 +1186,11 @@ function bbp_theme_compat_embed_content( $content ) {
 
 	$post     = get_post();
 	$bbp      = bbpress();
-	$original = isset( $bbp->filters->wp_filter['the_content'] )
-		? $bbp->filters->wp_filter['the_content']
-		: null;
+	$filters  = $bbp->filters->wp_filter ?? array();
+	$original = null;
+	if ( ( is_array( $filters ) || ( $filters instanceof ArrayAccess ) ) && isset( $filters['the_content'] ) ) {
+		$original = $filters['the_content'];
+	}
 
 	if ( ( $post instanceof WP_Post ) &&
 		( $wp_embed instanceof WP_Embed ) &&

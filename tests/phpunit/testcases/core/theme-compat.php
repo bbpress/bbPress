@@ -273,6 +273,9 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 		$filter         = function() {
 			return 'filtered';
 		};
+		$invalid_pack   = function() {
+			return array( 'invalid' );
+		};
 
 		try {
 			unset( $bbp->theme_compat->theme );
@@ -288,9 +291,65 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 
 			add_filter( 'bbp_get_theme_compat_id', $filter );
 			$this->assertSame( 'filtered', bbp_get_theme_compat_id() );
+
+			add_filter( 'bbp_get_current_template_pack', $invalid_pack );
+			$this->assertSame( $theme, bbp_get_current_template_pack() );
 		} finally {
+			remove_filter( 'bbp_get_current_template_pack', $invalid_pack );
 			remove_filter( 'bbp_get_theme_compat_id', $filter );
 			$bbp->theme_compat->theme = $original_theme;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_theme_compat_page_content
+	 * @ticket 3794
+	 */
+	public function test_theme_compat_page_content_handles_invalid_filter_result() {
+		$page   = get_post( $this->factory->post->create( array( 'post_type' => 'page', 'post_content' => 'Page content' ) ) );
+		$filter = function() {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'the_content', $filter, PHP_INT_MAX );
+		try {
+			$this->assertSame( '', bbp_get_theme_compat_page_content( $page ) );
+		} finally {
+			remove_filter( 'the_content', $filter, PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * @covers BBP_Default::enqueue_styles
+	 * @covers BBP_Default::enqueue_scripts
+	 * @ticket 3794
+	 */
+	public function test_default_assets_skip_invalid_filter_rows() {
+		if ( ! class_exists( 'BBP_Default' ) ) {
+			require_once bbpress()->themes_dir . 'default/bbpress-functions.php';
+		}
+
+		$filter = function() {
+			return array(
+				'broken'  => array(
+					'file'         => array( 'invalid' ),
+					'dependencies' => array( 'jquery', array( 'invalid' ) ),
+				),
+				'missing' => false,
+			);
+		};
+		$theme  = ( new ReflectionClass( 'BBP_Default' ) )->newInstanceWithoutConstructor();
+
+		add_filter( 'bbp_default_styles', $filter );
+		add_filter( 'bbp_default_scripts', $filter );
+		try {
+			$theme->enqueue_styles();
+			$theme->enqueue_scripts();
+			$this->assertFalse( wp_style_is( 'broken', 'enqueued' ) );
+			$this->assertFalse( wp_script_is( 'broken', 'enqueued' ) );
+		} finally {
+			remove_filter( 'bbp_default_styles', $filter );
+			remove_filter( 'bbp_default_scripts', $filter );
 		}
 	}
 

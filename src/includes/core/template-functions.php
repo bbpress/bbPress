@@ -356,7 +356,7 @@ function bbp_get_enqueueable_relative_path( $file, $real_file, $directory ) {
  *
  * @param string      $handle Name of the stylesheet.
  * @param string|false $file Relative path to stylesheet, or false when unavailable. Example: '/css/mystyle.css'.
- * @param array<int, string> $deps An array of registered style handles this stylesheet depends on. Default empty array.
+ * @param mixed        $deps An array of registered style handles this stylesheet depends on. Default empty array.
  * @param string|bool $ver    String specifying the stylesheet version number, if it has one. This parameter is used
  *                            to ensure that the correct version is sent to the client regardless of caching, and so
  *                            should be included if a version number is available and makes sense for the stylesheet.
@@ -408,7 +408,7 @@ function bbp_enqueue_style( $handle = '', $file = '', $deps = array(), $ver = fa
  *
  * @param string      $handle    Name of the script.
  * @param string|false $file     Relative path to the script, or false when unavailable. Example: '/js/myscript.js'.
- * @param array<int, string> $deps An array of registered handles this script depends on. Default empty array.
+ * @param mixed        $deps An array of registered handles this script depends on. Default empty array.
  * @param string|bool $ver       Optional. String specifying the script version number, if it has one. This parameter
  *                               is used to ensure that the correct version is sent to the client regardless of caching,
  *                               and so should be included if a version number is available and makes sense for the script.
