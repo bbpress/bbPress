@@ -785,6 +785,7 @@ function bbp_restore_current_site() {
  * @return string
  */
 function bbp_default_intercept() {
+	/** @var string|null $rand */
 	static $rand = null;
 
 	// Generate a new random and unique string

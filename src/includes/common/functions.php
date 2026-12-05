@@ -362,6 +362,7 @@ function bbp_is_password_protected( $object_id = 0, $object_type = 'post' ) {
  * @return int Protected post ID, or zero if all passwords are satisfied.
  */
 function bbp_get_password_required_id( $object_id = 0, $object_type = 'post' ) {
+	/** @var array<int, true> $checking_ids */
 	static $checking_ids = array();
 
 	$post = null;

@@ -1175,6 +1175,7 @@ function bbp_update_reply( $reply_id = 0, $topic_id = 0, $forum_id = 0, $anonymo
  * @return bool Whether the reply walker is suspended for this topic.
  */
 function bbp_suspend_reply_walker( $topic_id = 0, $suspend = null ) {
+	/** @var array<int, true> $suspended */
 	static $suspended = array();
 
 	$topic_id = (int) $topic_id;

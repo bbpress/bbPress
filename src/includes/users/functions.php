@@ -1230,6 +1230,7 @@ function bbp_recalculate_engagements_on_post_author_change( $post_id = 0, $post_
  * @return void
  */
 function bbp_update_counts_on_user_reassignment( $user_id = 0, $reassign = null ) {
+	/** @var array<string, array<int>> $topic_ids */
 	static $topic_ids = array();
 
 	$user_id = (int) $user_id;

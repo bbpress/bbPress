@@ -188,6 +188,7 @@ final class bbPress {
 	public static function instance() {
 
 		// Store the instance locally to avoid private static replication
+		/** @var bbPress|null $instance */
 		static $instance = null;
 
 		// Only run these methods if they haven't been ran previously

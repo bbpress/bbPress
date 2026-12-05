@@ -1607,6 +1607,7 @@ function bbp_admin_repair_tool_restart_scratch( &$state, &$batch, $reset ) {
  * @return array{action:string, run_id:string, started:bool} Current action, run owner, and tool state.
  */
 function bbp_admin_repair_tool_execution_context( $action = null, $run_id = '', $started = false ) {
+	/** @var array{action:string, run_id:string, started:bool} $context */
 	static $context = array(
 		'action'  => 'run',
 		'run_id'  => '',

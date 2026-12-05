@@ -366,6 +366,7 @@ function bbp_is_user_block_action_available( $action, $check_capability = true )
  * @return void
  */
 function bbp_run_user_block_actions( $new_role, $old_role, $user ) {
+	/** @var array<int, true> $running */
 	static $running = array();
 
 	if ( bbp_get_blocked_role() !== $new_role || ! ( $user instanceof WP_User ) ) {
@@ -609,6 +610,7 @@ function bbp_unspam_user_after_unblock( $new_role, $old_role, $user ) {
  * @return array<int, string|bool> Results keyed by site ID.
  */
 function bbp_set_user_role_on_sites( $user_id = 0, $new_role = false, $site_ids = null, $only_existing_roles = false, $only_from_role = false ) {
+	/** @var array<string, true> $running */
 	static $running = array();
 
 	$user_id     = bbp_get_user_id( $user_id, false, false );

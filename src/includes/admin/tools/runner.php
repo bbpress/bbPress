@@ -57,6 +57,7 @@ function bbp_admin_repair_tool_unlock( $lock = array() ) {
  * @return array{name:string, value:string}|false Current lock ownership.
  */
 function bbp_admin_repair_tool_active_lock( $lock = null ) {
+	/** @var array{name:string, value:string}|false $active */
 	static $active = false;
 
 	if ( null !== $lock ) {
@@ -1492,6 +1493,7 @@ function bbp_admin_repair_tool_process_batch( $type, $action, $tool_id, $run_id 
  * @return float Current absolute deadline, or zero when disabled.
  */
 function bbp_admin_repair_tool_automatic_deadline( $deadline = null ) {
+	/** @var float $current */
 	static $current = 0.0;
 
 	if ( null !== $deadline ) {

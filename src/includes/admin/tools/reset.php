@@ -126,6 +126,13 @@ function bbp_admin_reset_query_feedback( $args = array() ) {
  * @return array{message:string,success:bool} Query feedback and success status.
  */
 function bbp_admin_reset_query_result( $args = array() ) {
+	/**
+	 * @var array{
+	 *     query: string,
+	 *     message: string,
+	 *     responses: array{success: string, failure: string, skipped: string}
+	 * }|null $defaults
+	 */
 	static $defaults = null;
 
 	// Only set defaults one time to avoid hitting the GetText API repeatedly

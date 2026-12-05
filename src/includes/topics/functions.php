@@ -1091,6 +1091,7 @@ function bbp_update_topic( $topic_id = 0, $forum_id = 0, $anonymous_data = array
  * @return bool Whether the deleted-topic walker is suspended for this forum.
  */
 function bbp_suspend_deleted_topic_walker( $forum_id = 0, $suspend = null ) {
+	/** @var array<int, true> $suspended */
 	static $suspended = array();
 
 	$forum_id = (int) $forum_id;
