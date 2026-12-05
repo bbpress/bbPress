@@ -224,7 +224,11 @@ function bbp_backfill_post_mentions( $post_id = 0 ) {
 		bbp_claim_mention_notification_recipients( $post_id, $plan['handled'], $plan['handled'] );
 		wp_cache_delete( $post_id, 'post_meta' );
 		$state = get_post_meta( $post_id, '_bbp_mention_notification', true );
-		if ( ! is_array( $state ) || ! isset( $state['handled'] ) || ! is_array( $state['handled'] ) || array_diff( $plan['handled'], $state['handled'] ) ) {
+		if ( ! is_array( $state ) || ! isset( $state['handled'] ) || ! is_array( $state['handled'] ) ) {
+			return false;
+		}
+		$handled = bbp_parse_id_list( $state['handled'] );
+		if ( count( $handled ) !== count( $state['handled'] ) || array_diff( $plan['handled'], $handled ) ) {
 			return false;
 		}
 	}

@@ -1607,7 +1607,7 @@ function bbp_include_root_slug( $default = 1 ) {
  * @since 2.4.0 bbPress (r4932)
  *
  * @param string $default Optional. Default value 'forums'.
- * @return string
+ * @return string|false Forum-root selection, or false when a filter disables it.
  */
 function bbp_show_on_root( $default = 'forums' ) {
 
@@ -1618,7 +1618,9 @@ function bbp_show_on_root( $default = 'forums' ) {
 	 *
 	 * @param mixed $value The stored forum-root setting.
 	 */
-	return apply_filters( 'bbp_show_on_root', get_option( '_bbp_show_on_root', $default ) );
+	$value = apply_filters( 'bbp_show_on_root', get_option( '_bbp_show_on_root', $default ) );
+
+	return ( false === $value ) ? false : bbp_parse_string( $value );
 }
 
 /**
@@ -2005,7 +2007,7 @@ function bbp_get_edit_slug( $default = 'edit' ) {
  * @since 2.1.0 bbPress (r3791)
  *
  * @param string $default Optional. Default empty string.
- * @return string The location of the bb-config.php file, if any.
+ * @return string|false The location of the bb-config.php file, or false when disabled.
  */
 function bbp_get_config_location( $default = '' ) {
 
@@ -2016,7 +2018,9 @@ function bbp_get_config_location( $default = '' ) {
 	 *
 	 * @param mixed $value The stored bb-config.php location, if any.
 	 */
-	return apply_filters( 'bbp_get_config_location', get_option( 'bb-config-location', $default ) );
+	$value = apply_filters( 'bbp_get_config_location', get_option( 'bb-config-location', $default ) );
+
+	return ( false === $value ) ? false : bbp_parse_string( $value );
 }
 
 /**

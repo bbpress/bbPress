@@ -472,6 +472,24 @@ class BBP_Tests_Core_Abstraction extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_rewrite
+	 */
+	public function test_bbp_rewrite_ignores_non_object_filter_results() {
+		$filter = function( $value, $name ) {
+			return ( 'wp_rewrite' === $name ) ? array( 'root' => 'invalid' ) : $value;
+		};
+
+		add_filter( 'bbp_get_global_object', $filter, 10, 2 );
+		try {
+			$rewrite = bbp_rewrite();
+			$this->assertSame( '', $rewrite->root );
+			$this->assertSame( 'page', $rewrite->pagination_base );
+		} finally {
+			remove_filter( 'bbp_get_global_object', $filter, 10 );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_root_url
 	 */
 	public function test_bbp_get_root_url() {

@@ -3313,6 +3313,12 @@ function bbp_list_replies( $args = array() ) {
 		'list_replies'
 	);
 
+	// Keep custom walkers that provide the methods used below.
+	$walker = $r['walker'];
+	if ( ! is_object( $walker ) || ! is_callable( array( $walker, 'paged_walk' ) ) ) {
+		$walker = new BBP_Walker_Reply();
+	}
+
 	// Allowed styles (supported by BBP_Walker_Reply)
 	$allowed = array( 'div', 'ol', 'ul' );
 
@@ -3322,7 +3328,7 @@ function bbp_list_replies( $args = array() ) {
 		: 'ul';
 
 	// Walk the replies
-	$walked_html = $r['walker']->paged_walk(
+	$walked_html = $walker->paged_walk(
 		$bbp->reply_query->posts,
 		$r['max_depth'],
 		$r['page'],
@@ -3331,7 +3337,7 @@ function bbp_list_replies( $args = array() ) {
 	);
 
 	// Override the "max_num_pages" setting
-	$bbp->max_num_pages = $r['walker']->max_pages;
+	$bbp->max_num_pages = isset( $walker->max_pages ) ? $walker->max_pages : 0;
 
 	// No longer in reply loop
 	$bbp->reply_query->in_the_loop = false;

@@ -2192,7 +2192,9 @@ function bbp_get_term_subscription( $term = 0 ) {
 	 * @param mixed $retval Term object, WP_Error, false, or null when unavailable.
 	 * @param int|WP_Term $term Term ID or object.
 	 */
-	return apply_filters( 'bbp_get_term_subscription', $retval, $term );
+	$retval = apply_filters( 'bbp_get_term_subscription', $retval, $term );
+
+	return ( $retval instanceof WP_Term ) ? $retval : false;
 }
 
 /**
@@ -2288,7 +2290,7 @@ function bbp_term_subscription_toggle_link( $args = array() ) {
  * @since 2.7.0 bbPress (r8335)
  *
  * @param array<string, mixed> $args Optional. Subscription-link arguments.
- * @return string|false Subscription link, or false when unavailable.
+ * @return string|false|null Subscription link, or false or null when unavailable.
  */
 function bbp_get_term_subscription_toggle_link( $args = array() ) {
 	$term    = bbp_get_term_subscription();
@@ -2316,7 +2318,13 @@ function bbp_get_term_subscription_toggle_link( $args = array() ) {
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Subscription-link arguments.
 	 */
-	return apply_filters( 'bbp_get_term_subscription_toggle_link', bbp_get_user_subscribe_link( $r, $user_id, false ), $r, $args );
+	$link = apply_filters( 'bbp_get_term_subscription_toggle_link', bbp_get_user_subscribe_link( $r, $user_id, false ), $r, $args );
+
+	if ( ( false === $link ) || ( null === $link ) ) {
+		return $link;
+	}
+
+	return bbp_parse_string( $link );
 }
 
 /**

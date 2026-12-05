@@ -1134,6 +1134,11 @@ class BBP_Tests_Replies_Functions_Reply extends BBP_UnitTestCase {
 			ob_start();
 			bbp_list_replies( array( 'walker' => $walker, 'style' => 'table' ) );
 			$this->assertSame( "<ul class='bbp-replies-list'><li>Reply</li></ul>", ob_get_clean() );
+
+			ob_start();
+			bbp_list_replies( array( 'walker' => new stdClass() ) );
+			$this->assertSame( "<ul class='bbp-replies-list'></ul>", ob_get_clean() );
+			$this->assertFalse( $bbp->reply_query->in_the_loop );
 		} finally {
 			$bbp->reply_query   = $old_query;
 			$bbp->max_num_pages = $old_pages;

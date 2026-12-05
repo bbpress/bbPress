@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * WordPress parses list-table arguments and ignores unknown keys.
+ */
+class WP_List_Table {
+	/**
+	 * @phpstan-param array<array-key, mixed> $args
+	 */
+	public function __construct( $args = array() ) {}
+}
+
+/**
+ * WordPress stores arbitrary field callback arguments. bbPress validates the
+ * label_for and class values before calling this function.
+ *
+ * @param string $id
+ * @param string $title
+ * @param callable $callback
+ * @param string $page
+ * @param string $section
+ * @phpstan-param array<array-key, mixed> $args
+ * @return void
+ */
+function add_settings_field( $id, $title, $callback, $page, $section = 'default', $args = array() ) {}

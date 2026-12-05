@@ -445,7 +445,9 @@ function bbp_map_topic_tag_meta_caps( $caps, $cap, $user_id, $args ) {
 		case 'edit_topic_tag' :
 
 			// Get the term
-			$_tag = ! empty( $args[0] ) ? get_term( $args[0], bbp_get_topic_tag_tax_id() ) : false;
+			$tag  = $args[0] ?? 0;
+			$tag  = is_object( $tag ) ? $tag : bbp_parse_int( $tag );
+			$_tag = $tag ? get_term( $tag, bbp_get_topic_tag_tax_id() ) : false;
 			if ( $_tag instanceof WP_Term ) {
 
 				// Add 'do_not_allow' cap if user is spam or deleted
@@ -483,7 +485,9 @@ function bbp_map_topic_tag_meta_caps( $caps, $cap, $user_id, $args ) {
 		case 'delete_topic_tag' :
 
 			// Get the term
-			$_tag = ! empty( $args[0] ) ? get_term( $args[0], bbp_get_topic_tag_tax_id() ) : false;
+			$tag  = $args[0] ?? 0;
+			$tag  = is_object( $tag ) ? $tag : bbp_parse_int( $tag );
+			$_tag = $tag ? get_term( $tag, bbp_get_topic_tag_tax_id() ) : false;
 			if ( $_tag instanceof WP_Term ) {
 
 				// Add 'do_not_allow' cap if user is spam or deleted

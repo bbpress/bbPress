@@ -8,6 +8,39 @@
  */
 class BBP_Tests_Core_Options extends BBP_UnitTestCase {
 
+	/**
+	 * @covers ::bbp_show_on_root
+	 * @covers ::bbp_get_config_location
+	 */
+	public function test_string_options_preserve_false_and_ignore_arrays() {
+		$false_filter = function() {
+			return false;
+		};
+		$array_filter = function() {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'bbp_show_on_root', $false_filter );
+		add_filter( 'bbp_get_config_location', $false_filter );
+		try {
+			$this->assertFalse( bbp_show_on_root() );
+			$this->assertFalse( bbp_get_config_location() );
+		} finally {
+			remove_filter( 'bbp_show_on_root', $false_filter );
+			remove_filter( 'bbp_get_config_location', $false_filter );
+		}
+
+		add_filter( 'bbp_show_on_root', $array_filter );
+		add_filter( 'bbp_get_config_location', $array_filter );
+		try {
+			$this->assertSame( '', bbp_show_on_root() );
+			$this->assertSame( '', bbp_get_config_location() );
+		} finally {
+			remove_filter( 'bbp_show_on_root', $array_filter );
+			remove_filter( 'bbp_get_config_location', $array_filter );
+		}
+	}
+
 	private $saved_options = array();
 	private $bbp_options;
 	private $bbp_not_options;

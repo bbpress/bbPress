@@ -3066,7 +3066,8 @@ function bbp_get_topic_tag_list( $topic_id = 0, $args = array() ) {
 
 		// If terms exist, implode them and compile the return value
 		if ( is_array( $terms ) && ! empty( $terms ) ) {
-			$terms = $before_html . implode( $sep_html, $terms ) . $after_html;
+			$terms = bbp_get_string_array_values( $terms );
+			$terms = $terms ? $before_html . implode( $sep_html, $terms ) . $after_html : '';
 		} else {
 			$terms = '';
 		}
@@ -5002,7 +5003,7 @@ function bbp_topic_tag_subscription_link( $args = array() ) {
  * @since 2.7.0 bbPress (r8335)
  *
  * @param array<string, mixed> $args Optional. Subscription-link arguments.
- * @return string|false Subscription link, or false when unavailable.
+ * @return string|false|null Subscription link, or false or null when unavailable.
  */
 function bbp_get_topic_tag_subscription_link( $args = array() ) {
 	if ( bbp_is_subscriptions() ) {
@@ -5043,7 +5044,13 @@ function bbp_get_topic_tag_subscription_link( $args = array() ) {
 	 * @param array $r Arguments.
 	 * @param array<string, mixed> $args Subscription-link arguments.
 	 */
-	return apply_filters( 'bbp_get_topic_tag_subscribe_link', $retval, $r, $args );
+	$link = apply_filters( 'bbp_get_topic_tag_subscribe_link', $retval, $r, $args );
+
+	if ( ( false === $link ) || ( null === $link ) ) {
+		return $link;
+	}
+
+	return bbp_parse_string( $link );
 }
 
 /**

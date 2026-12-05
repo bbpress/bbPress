@@ -85,7 +85,7 @@ function bbp_is_valid_converter_prefix( $prefix ) {
  *
  * @param string $platform Name of valid platform class.
  *
- * @return object|null Converter object if available, null otherwise.
+ * @return mixed Converter object if available, null or a filtered value otherwise.
  */
 function bbp_new_converter( $platform = '' ) {
 

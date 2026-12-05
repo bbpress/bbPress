@@ -11,6 +11,27 @@
  */
 class BBP_Tests_Topic_Tags_Template_Topic_Tag extends BBP_UnitTestCase {
 
+	/**
+	 * @covers ::bbp_get_topic_tag_subscription_link
+	 */
+	public function test_topic_tag_subscription_link_preserves_unavailable_filter_values() {
+		$value  = array( 'invalid' );
+		$filter = function() use ( &$value ) {
+			return $value;
+		};
+
+		add_filter( 'bbp_get_topic_tag_subscribe_link', $filter );
+		try {
+			$this->assertSame( '', bbp_get_topic_tag_subscription_link() );
+			$value = null;
+			$this->assertNull( bbp_get_topic_tag_subscription_link() );
+			$value = false;
+			$this->assertFalse( bbp_get_topic_tag_subscription_link() );
+		} finally {
+			remove_filter( 'bbp_get_topic_tag_subscribe_link', $filter );
+		}
+	}
+
 	public function return_invalid_term_link() {
 		return new WP_Error( 'invalid_term_link' );
 	}
@@ -116,6 +137,9 @@ class BBP_Tests_Topic_Tags_Template_Topic_Tag extends BBP_UnitTestCase {
 		update_post_meta( $topic_id, '_bbp_spam_topic_tags', 'invalid' );
 
 		$this->assertSame( 'No tags', bbp_get_topic_tag_list( $topic_id, array( 'none' => 'No tags' ) ) );
+
+		update_post_meta( $topic_id, '_bbp_spam_topic_tags', array( 'alpha', array( 'invalid' ), 'beta' ) );
+		$this->assertSame( 'alpha, beta', bbp_get_topic_tag_list( $topic_id, array( 'before' => '', 'after' => '' ) ) );
 	}
 
 	/**

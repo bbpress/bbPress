@@ -28,20 +28,22 @@ defined( 'ABSPATH' ) || exit;
  * @return BBP_Admin Admin instance.
  */
 function bbp_setup_admin() {
-	$bbp = bbpress();
+	$bbp   = bbpress();
+	$admin = $bbp->admin ?? null;
 
 	// Skip if already setup
-	if ( empty( $bbp->admin ) ) {
+	if ( ! ( $admin instanceof BBP_Admin ) ) {
 
 		// Require the admin class
 		require_once $bbp->includes_dir . 'admin/classes/class-bbp-admin.php';
 
 		// Setup
-		$bbp->admin = new BBP_Admin();
+		$admin      = new BBP_Admin();
+		$bbp->admin = $admin;
 	}
 
 	// Return the admin object
-	return $bbp->admin;
+	return $admin;
 }
 
 /**
@@ -128,7 +130,9 @@ function bbp_get_global_object( $name = '', $type = '', $default = null ) {
  * @return WP_Query|null The query object, or null if it is unavailable.
  */
 function bbp_get_wp_query() {
-	return bbp_get_global_object( 'wp_query', 'WP_Query' );
+	$query = bbp_get_global_object( 'wp_query', 'WP_Query' );
+
+	return ( $query instanceof WP_Query ) ? $query : null;
 }
 
 /**
@@ -139,7 +143,9 @@ function bbp_get_wp_query() {
  * @return WP_Roles|null The roles object, or null if it is unavailable.
  */
 function bbp_get_wp_roles() {
-	return bbp_get_global_object( 'wp_roles', 'WP_Roles' );
+	$roles = bbp_get_global_object( 'wp_roles', 'WP_Roles' );
+
+	return ( $roles instanceof WP_Roles ) ? $roles : null;
 }
 
 /**
@@ -419,14 +425,17 @@ function bbp_bump_count_meta( $meta_type = '', $object_id = 0, $meta_key = '', $
  * @return object
  */
 function bbp_rewrite() {
-	return bbp_get_global_object(
+	$default = (object) array(
+		'root'            => '',
+		'pagination_base' => 'page',
+	);
+	$rewrite = bbp_get_global_object(
 		'wp_rewrite',
 		'WP_Rewrite',
-		(object) array(
-			'root'            => '',
-			'pagination_base' => 'page',
-		)
+		$default
 	);
+
+	return is_object( $rewrite ) ? $rewrite : $default;
 }
 
 /**

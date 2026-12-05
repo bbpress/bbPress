@@ -698,7 +698,14 @@ function bbp_is_custom_post_type( $post_types = false ) {
 
 	// Preserve the existing scalar post object or ID behavior
 	if ( ! is_array( $post_types ) ) {
-		$post_type = get_post_type( $post_types );
+		if ( $post_types instanceof WP_Post ) {
+			$post = $post_types;
+		} elseif ( is_numeric( $post_types ) ) {
+			$post = bbp_parse_int( $post_types );
+		} else {
+			$post = null;
+		}
+		$post_type = get_post_type( $post );
 
 		// Use a supplied post-type name if it is not a post object or ID
 		$post_types = empty( $post_type ) && is_string( $post_types )

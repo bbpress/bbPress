@@ -9,6 +9,43 @@
 class BBP_Tests_Users_Template_Helpers extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_term_subscription
+	 */
+	public function test_term_subscription_ignores_invalid_filter_result() {
+		$filter = function() {
+			return new WP_Error( 'missing-term' );
+		};
+
+		add_filter( 'bbp_get_term_subscription', $filter );
+		try {
+			$this->assertFalse( bbp_get_term_subscription() );
+		} finally {
+			remove_filter( 'bbp_get_term_subscription', $filter );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_term_subscription_toggle_link
+	 */
+	public function test_term_subscription_toggle_link_preserves_unavailable_filter_values() {
+		$value  = array( 'invalid' );
+		$filter = function() use ( &$value ) {
+			return $value;
+		};
+
+		add_filter( 'bbp_get_term_subscription_toggle_link', $filter );
+		try {
+			$this->assertSame( '', bbp_get_term_subscription_toggle_link() );
+			$value = null;
+			$this->assertNull( bbp_get_term_subscription_toggle_link() );
+			$value = false;
+			$this->assertFalse( bbp_get_term_subscription_toggle_link() );
+		} finally {
+			remove_filter( 'bbp_get_term_subscription_toggle_link', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_has_users
 	 * @covers ::bbp_users
 	 * @covers ::bbp_the_user
