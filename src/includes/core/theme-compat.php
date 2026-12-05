@@ -1192,7 +1192,7 @@ function bbp_theme_compat_embed_content( $content ) {
  * @since 2.0.0 bbPress (r3251)
  *
  * @global WP_Hook[] $wp_filter      Stores all of the filters and actions.
- * @global array     $merged_filters Tracks the tags that need to be merged for later.
+ * @global array<string, mixed> $merged_filters Tracks the tags that need to be merged for later.
  *
  * @param string    $tag      Filter tag.
  * @param int|false $priority Optional filter priority, or false for all priorities.
@@ -1246,7 +1246,7 @@ function bbp_remove_all_filters( $tag, $priority = false ) {
  * @since 2.0.0 bbPress (r3251)
  *
  * @global WP_Hook[] $wp_filter      Stores all of the filters and actions.
- * @global array     $merged_filters Tracks the tags that need to be merged for later.
+ * @global array<string, mixed> $merged_filters Tracks the tags that need to be merged for later.
  *
  * @param string    $tag      Filter tag.
  * @param int|false $priority Optional filter priority, or false for all priorities.
@@ -1266,20 +1266,13 @@ function bbp_restore_all_filters( $tag, $priority = false ) {
 		if ( ! empty( $priority ) && isset( $bbp->filters->wp_filter[ $tag ][ $priority ] ) ) {
 
 			// Restore through WP_Hook to preserve priority order
-			if ( class_exists( 'WP_Hook' ) ) {
-				if ( empty( $wp_filter[ $tag ] ) || ! ( $wp_filter[ $tag ] instanceof WP_Hook ) ) {
-					$wp_filter[ $tag ] = new WP_Hook();
-				}
+			if ( empty( $wp_filter[ $tag ] ) || ! ( $wp_filter[ $tag ] instanceof WP_Hook ) ) {
+				$wp_filter[ $tag ] = new WP_Hook();
+			}
 
-				$wp_filter[ $tag ]->remove_all_filters( $priority );
-				foreach ( $bbp->filters->wp_filter[ $tag ][ $priority ] as $callback ) {
-					$wp_filter[ $tag ]->add_filter( $tag, $callback['function'], $priority, $callback['accepted_args'] );
-				}
-
-			// Restore legacy filter arrays in priority order
-			} else {
-				$wp_filter[ $tag ][ $priority ] = $bbp->filters->wp_filter[ $tag ][ $priority ];
-				ksort( $wp_filter[ $tag ] );
+			$wp_filter[ $tag ]->remove_all_filters( $priority );
+			foreach ( $bbp->filters->wp_filter[ $tag ][ $priority ] as $callback ) {
+				$wp_filter[ $tag ]->add_filter( $tag, $callback['function'], $priority, $callback['accepted_args'] );
 			}
 
 			// Unset the filters

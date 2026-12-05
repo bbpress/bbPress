@@ -2,6 +2,11 @@ includes:
     - vendor/szepeviktor/phpstan-wordpress/extension.neon
     - phpstan-baseline.neon
 
+services:
+    - class: bbPress\PHPStan\GlobalDocBlockVisitor
+      tags:
+          - phpstan.parser.richParserNodeVisitor
+
 parameters:
     level: 9
     phpVersion: 70400
@@ -13,6 +18,7 @@ parameters:
         - bbPress
     paths:
         - src
+        - tests/phpstan/GlobalDocBlockVisitor.php
     # External symbols used by bbPress are supplied by WordPress, BuddyPress, Akismet, and Gutenberg.
     scanFiles:
         - tests/phpstan/akismet-functions.php

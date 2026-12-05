@@ -15,6 +15,11 @@
 	},
 	"minimum-stability": "dev",
 	"prefer-stable": true,
+	"autoload-dev": {
+		"psr-4": {
+			"bbPress\\PHPStan\\": "tests/phpstan/"
+		}
+	},
 	"scripts": {
 		"format": [
 			"@php ./vendor/squizlabs/php_codesniffer/bin/phpcbf"

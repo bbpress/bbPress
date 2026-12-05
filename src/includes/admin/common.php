@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 2.0.0 bbPress (r2464)
  *
- * @global array $menu WordPress admin menu entries.
+ * @global array<int, array<int|string, mixed>> $menu WordPress admin menu entries.
  * @return void
  */
 function bbp_admin_separator() {

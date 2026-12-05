@@ -503,13 +503,12 @@ function bbp_deregister_template_stack( $location_callback = '', $priority = 10 
  * @since 2.6.0 bbPress (r5944) Added support for `WP_Hook`
  *
  * @global WP_Hook[] $wp_filter         Stores all of the filters and actions.
- * @global array     $merged_filters    Tracks the tags that need to be merged for later.
  * @global string[]  $wp_current_filter Stores the list of current filters with the current one last.
  *
  * @return array<int, string> The filtered template locations.
  */
 function bbp_get_template_stack() {
-	global $wp_filter, $merged_filters, $wp_current_filter;
+	global $wp_filter, $wp_current_filter;
 
 	// Setup some default variables
 	$tag  = 'bbp_template_stack';
@@ -525,20 +524,7 @@ function bbp_get_template_stack() {
 		return array();
 	}
 
-	// Check if WP_Hook class exists, see #WP17817
-	if ( class_exists( 'WP_Hook' ) ) {
-		$filter = $wp_filter[ $tag ]->callbacks;
-	} else {
-		$filter = &$wp_filter[ $tag ];
-
-		// Sort
-		if ( ! isset( $merged_filters[ $tag ] ) ) {
-			ksort( $filter );
-
-			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-			$merged_filters[ $tag ] = true;
-		}
-	}
+	$filter = $wp_filter[ $tag ]->callbacks;
 
 	// Ensure we're always at the beginning of the filter array
 	reset( $filter );
@@ -546,6 +532,10 @@ function bbp_get_template_stack() {
 	// Loop through 'bbp_template_stack' filters, and call callback functions
 	do {
 		foreach ( (array) current( $filter ) as $the_ ) {
+			if ( ! is_array( $the_ ) ) {
+				continue;
+			}
+
 			if ( ! is_null( $the_['function'] ) ) {
 				$args[1] = $stack;
 				$stack[] = call_user_func_array( $the_['function'], array_slice( $args, 1, (int) $the_['accepted_args'] ) );

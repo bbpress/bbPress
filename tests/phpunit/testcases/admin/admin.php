@@ -331,6 +331,11 @@ class BBP_Tests_Admin_Admin extends BBP_UnitTestCase {
 		$this->assertStringContainsString( 'awaiting-mod bbp-menu-count count-2', $GLOBALS['menu'][1][0] );
 		$this->assertStringContainsString( 'pending-count" aria-hidden="true">2</span>', $GLOBALS['menu'][1][0] );
 		$this->assertStringContainsString( '2 pending forum maintenance tasks', $GLOBALS['menu'][1][0] );
+
+		$GLOBALS['menu'][1][0] = array( 'invalid' );
+		bbp_admin()->add_upgrade_count();
+		$this->assertIsString( $GLOBALS['menu'][1][0] );
+		$this->assertStringContainsString( '2 pending forum maintenance tasks', $GLOBALS['menu'][1][0] );
 	}
 
 	/**

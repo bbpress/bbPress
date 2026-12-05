@@ -9,6 +9,29 @@ class BBP_Tests_Security_Akismet extends BBP_UnitTestCase {
 
 	/**
 	 * @ticket BBP3794
+	 * @covers BBP_Akismet::delete_old_spam
+	 */
+	public function test_old_spam_cleanup_invalidates_each_post_cache() {
+		require_once BBP_PLUGIN_DIR . 'includes/extend/akismet.php';
+
+		$post_id = wp_insert_post( array(
+			'post_type'     => bbp_get_topic_post_type(),
+			'post_status'   => bbp_get_spam_status_id(),
+			'post_title'    => 'Old spam',
+			'post_date'     => '2001-01-01 00:00:00',
+			'post_date_gmt' => '2001-01-01 00:00:00',
+		) );
+
+		$this->assertInstanceOf( 'WP_Post', get_post( $post_id ) );
+
+		$akismet = ( new ReflectionClass( 'BBP_Akismet' ) )->newInstanceWithoutConstructor();
+		$akismet->delete_old_spam();
+
+		$this->assertNull( get_post( $post_id ) );
+	}
+
+	/**
+	 * @ticket BBP3794
 	 * @covers BBP_Akismet::http_post
 	 */
 	public function test_akismet_ignores_invalid_ip_overrides() {

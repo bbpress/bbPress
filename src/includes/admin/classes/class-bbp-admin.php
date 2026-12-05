@@ -557,7 +557,7 @@ class BBP_Admin {
 	 *
 	 * @since 2.6.0 bbPress (r6897)
 	 *
-	 * @global array $menu WordPress admin menu entries.
+	 * @global array<int, array<int|string, mixed>> $menu WordPress admin menu entries.
 	 *
 	 * @return void
 	 */
@@ -575,8 +575,9 @@ class BBP_Admin {
 
 			if ( false !== $found ) {
 
+				$menu_text = bbp_parse_string( $menu[ $menu_index ][0] );
 				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-				$menu[ $menu_index ][0] = bbp_maybe_append_pending_upgrade_count( $menu[ $menu_index ][0] );
+				$menu[ $menu_index ][0] = bbp_maybe_append_pending_upgrade_count( $menu_text );
 				continue;
 			}
 		}
@@ -587,7 +588,7 @@ class BBP_Admin {
 	 *
 	 * @since 2.7.0 bbPress (r8098)
 	 *
-	 * @global array $menu WordPress admin menu entries.
+	 * @global array<int, array<int|string, mixed>> $menu WordPress admin menu entries.
 	 * @global wpdb  $wpdb WordPress database abstraction object.
 	 *
 	 * @return void
@@ -720,8 +721,9 @@ class BBP_Admin {
 			$text       = sprintf( $item['text'], $count_i18n );
 			$bubble     = ' <span class="awaiting-mod bbp-menu-count count-' . absint( $count ) . '"><span class="pending-count" aria-hidden="true">' . esc_html( $count_i18n ) . '</span><span class="screen-reader-text">' . esc_html( $text ) . '</span></span>';
 
+			$menu_text  = bbp_parse_string( $menu[ $menu_index ][0] );
 			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-			$menu[ $menu_index ][0] .= $bubble;
+			$menu[ $menu_index ][0] = $menu_text . $bubble;
 		}
 	}
 

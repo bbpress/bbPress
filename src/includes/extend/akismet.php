@@ -1170,6 +1170,9 @@ class BBP_Akismet {
 
 			// Loop through each of the topic/reply IDs
 			foreach ( $spam_ids as $spam_id ) {
+				if ( null === $spam_id ) {
+					continue;
+				}
 
 				/**
 				 * Perform a single action on the single topic/reply ID for
@@ -1193,13 +1196,24 @@ class BBP_Akismet {
 			$format_string = implode( ', ', array_fill( 0, count( $spam_ids ), '%s' ) );
 
 			// Run the delete queries
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->posts} WHERE ID IN ( {$format_string} )", $spam_ids ) );
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE post_id IN ( {$format_string} )", $spam_ids ) );
+			$post_query = $wpdb->prepare( "DELETE FROM {$wpdb->posts} WHERE ID IN ( {$format_string} )", $spam_ids );
+			$meta_query = $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE post_id IN ( {$format_string} )", $spam_ids );
+			if ( ! is_string( $post_query ) || ! is_string( $meta_query ) ) {
+				break;
+			}
+
+			$wpdb->query( $post_query );
+			$wpdb->query( $meta_query );
 
 			// phpcs:enable
 
 			// Clean the post cache for these topics & replies
-			clean_post_cache( $spam_ids );
+			foreach ( $spam_ids as $spam_id ) {
+				$post_id = bbp_parse_int( $spam_id );
+				if ( $post_id > 0 ) {
+					clean_post_cache( $post_id );
+				}
+			}
 
 			/**
 			 * Single action that encompasses all topic/reply IDs after the
@@ -1258,9 +1272,12 @@ class BBP_Akismet {
 
 			// Loop through each of the topic/reply IDs
 			foreach ( $spam_ids as $spam_id ) {
+				if ( null === $spam_id ) {
+					continue;
+				}
 
 				// Delete the as_submitted meta data
-				delete_post_meta( $spam_id, '_bbp_akismet_as_submitted' );
+				delete_post_meta( bbp_parse_int( $spam_id ), '_bbp_akismet_as_submitted' );
 
 				/**
 				 * Perform a single action on the single topic/reply ID for
