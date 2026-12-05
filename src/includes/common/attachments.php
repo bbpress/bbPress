@@ -90,6 +90,7 @@ function bbp_user_can_view_attachment_parent( $attachment_parent = 0 ) {
  * @since 2.6.20 bbPress (r8016)
  *
  * @param int $post_id Parent post ID.
+ * @return void
  */
 function bbp_make_post_attachments_private( $post_id = 0 ) {
 	$attachment_ids = bbp_get_child_ids_by_status( $post_id, 'attachment', 'inherit' );
@@ -112,14 +113,14 @@ function bbp_make_post_attachments_private( $post_id = 0 ) {
  * @return int Attachment ID, or zero when none was requested.
  */
 function bbp_get_attachment_request_id() {
-	$attachment_id = absint( get_query_var( 'attachment_id' ) );
+	$attachment_id = bbp_parse_int( get_query_var( 'attachment_id' ) );
+	$attachment_id = abs( $attachment_id );
 
 	// Core uses this exact value for attachment-to-file redirects.
 	if ( empty( $attachment_id ) ) {
-		$attachment_id = max(
-			absint( get_query_var( 'p' ) ),
-			absint( get_query_var( 'page_id' ) )
-		);
+		$post_id       = bbp_parse_int( get_query_var( 'p' ) );
+		$page_id       = bbp_parse_int( get_query_var( 'page_id' ) );
+		$attachment_id = max( abs( $post_id ), abs( $page_id ) );
 	}
 
 	$wp_query = bbp_get_wp_query();
@@ -144,6 +145,7 @@ function bbp_get_attachment_request_id() {
  * bbPress content.
  *
  * @since 2.6.20 bbPress (r8010)
+ * @return void
  */
 function bbp_forum_enforce_attachments() {
 	$wp_query = bbp_get_wp_query();
@@ -212,8 +214,8 @@ function bbp_do_not_redirect_restricted_attachments( $redirect_url = '', $reques
  *
  * @since 2.6.22 bbPress (r8314)
  *
- * @param int|string|WP_Error $approved    Comment approval status.
- * @param array               $commentdata Comment data.
+ * @param int|string|WP_Error  $approved    Comment approval status.
+ * @param array<string, mixed> $commentdata Comment data.
  * @return int|string|WP_Error Comment approval status or error.
  */
 function bbp_reject_restricted_attachment_comments( $approved, $commentdata ) {
@@ -222,6 +224,7 @@ function bbp_reject_restricted_attachment_comments( $approved, $commentdata ) {
 	}
 
 	$post_id = isset( $commentdata['comment_post_ID'] ) ? $commentdata['comment_post_ID'] : 0;
+	$post_id = bbp_parse_int( $post_id );
 	$parent  = bbp_get_attachment_parent( $post_id );
 
 	if ( $parent && ! bbp_user_can_view_attachment_parent( $parent ) ) {
@@ -294,7 +297,7 @@ function bbp_filter_attachment_comment_feed_query( $query ) {
 		}
 	}
 
-	$query->comments      = array_values( $comments );
+	$query->comments      = $comments;
 	$query->comment_count = count( $query->comments );
 
 	return bbp_parse_id_list( array_keys( $denied_post_ids ) );
@@ -367,13 +370,14 @@ function bbp_filter_attachment_comment_feed_posts( $posts, $query ) {
 		$query->is_singular   = false;
 	}
 
-	return array_values( $filtered_posts );
+	return $filtered_posts;
 }
 
 /**
  * Use bbPress permissions with Core and Gutenberg attachment controllers.
  *
  * @since 2.7.0 bbPress (r7481)
+ * @return void
  */
 function bbp_register_rest_attachment_controller() {
 	$post_type = get_post_type_object( 'attachment' );
@@ -417,8 +421,8 @@ function bbp_register_rest_attachment_controller() {
  *
  * @since 2.6.23 bbPress (r8653)
  *
- * @param array $args Attachment query arguments.
- * @return array Attachment query arguments.
+ * @param array<string, mixed> $args Attachment query arguments.
+ * @return array<string, mixed> Attachment query arguments.
  */
 function bbp_filter_rest_attachment_query( $args ) {
 	$args['_bbp_rest_attachment_collection'] = true;
@@ -484,13 +488,16 @@ class BBP_REST_Attachment_Parent_Controller extends BBP_REST_Posts_Controller {
 	 * @return bool Whether the post type is allowed.
 	 */
 	protected function check_is_post_type_allowed( $post_type ) {
-		if ( ! is_object( $post_type ) ) {
+	if ( ! is_object( $post_type ) ) {
 			$post_type = get_post_type_object( $post_type );
+		}
+		if ( ! ( $post_type instanceof WP_Post_Type ) ) {
+			return false;
 		}
 
 		$types = array( bbp_get_forum_post_type(), bbp_get_topic_post_type(), bbp_get_reply_post_type() );
 
-		if ( ! empty( $post_type ) && in_array( $post_type->name, $types, true ) ) {
+		if ( in_array( $post_type->name, $types, true ) ) {
 			return true;
 		}
 
@@ -515,7 +522,7 @@ trait BBP_REST_Attachment_Permissions {
 	 * @return true|WP_Error Whether the requested parent is accessible.
 	 */
 	private function check_requested_parent_permission( $request, $current_parent_id = 0 ) {
-		$parent = ! empty( $request['post'] ) ? get_post( (int) $request['post'] ) : null;
+		$parent = ! empty( $request['post'] ) ? bbp_get_post_by_id( $request['post'] ) : null;
 
 		if ( empty( $parent ) || ! bbp_is_custom_post_type( $parent ) ) {
 			return true;
@@ -563,7 +570,7 @@ trait BBP_REST_Attachment_Permissions {
 			return $retval;
 		}
 
-		$attachment = get_post( (int) $request['id'] );
+		$attachment = bbp_get_post_by_id( $request['id'] );
 
 		return $this->check_requested_parent_permission( $request, $attachment ? $attachment->post_parent : 0 );
 	}
@@ -614,7 +621,7 @@ trait BBP_REST_Attachment_Permissions {
 	 */
 	public function check_read_permission( $post ) {
 		$post_type = get_post_type_object( $post->post_type );
-		if ( ! $this->check_is_post_type_allowed( $post_type ) ) {
+		if ( ! ( $post_type instanceof WP_Post_Type ) || ! $this->check_is_post_type_allowed( $post_type ) ) {
 			return false;
 		}
 
@@ -646,6 +653,7 @@ class BBP_REST_Attachments_Controller extends WP_REST_Attachments_Controller {
  * @since 2.6.22 bbPress (r8302)
  *
  * @param string $controller_class Gutenberg controller class name.
+ * @return void
  */
 function bbp_load_gutenberg_rest_attachment_controller( $controller_class ) {
 	if ( 'Gutenberg_REST_Attachments_Controller' === $controller_class && class_exists( $controller_class, false ) && ! class_exists( 'BBP_REST_Gutenberg_Attachments_Controller', false ) ) {

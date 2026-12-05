@@ -769,6 +769,17 @@ class BBP_Tests_Common_REST extends BBP_UnitTestCase {
 
 	/**
 	 * @covers BBP_REST_Attachments_Controller::check_read_permission
+	 */
+	public function test_attachment_controller_rejects_unregistered_post_type() {
+		$post            = get_post( $this->create_attachment( 0 ) );
+		$post->post_type = 'unregistered_attachment_type';
+		$controller      = new BBP_REST_Attachments_Controller( 'attachment' );
+
+		$this->assertFalse( $controller->check_read_permission( $post ) );
+	}
+
+	/**
+	 * @covers BBP_REST_Attachments_Controller::check_read_permission
 	 * @covers ::bbp_make_post_attachments_private
 	 */
 	public function test_permanently_deleted_hidden_forum_keeps_attachments_private() {

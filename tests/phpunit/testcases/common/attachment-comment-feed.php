@@ -515,6 +515,13 @@ class BBP_Tests_Common_Attachment_Comment_Feed extends BBP_UnitTestCase {
 		$this->assertContains( $comment_id, $this->feed_comments() );
 	}
 
+	/**
+	 * @covers ::bbp_reject_restricted_attachment_comments
+	 */
+	public function test_comment_approval_ignores_malformed_post_id() {
+		$this->assertSame( 1, bbp_reject_restricted_attachment_comments( 1, array( 'comment_post_ID' => array( 123 ) ) ) );
+	}
+
 	public function test_normal_posts_comments_and_privileged_edit_queries_are_unchanged() {
 		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		bbp_set_user_role( $admin_id, bbp_get_keymaster_role() );

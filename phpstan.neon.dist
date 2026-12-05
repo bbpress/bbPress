@@ -13,9 +13,10 @@ parameters:
         - bbPress
     paths:
         - src
-    # External symbols used by bbPress are supplied by WordPress and Akismet.
+    # External symbols used by bbPress are supplied by WordPress, Akismet, and Gutenberg.
     scanFiles:
         - tests/phpstan/akismet-functions.php
+        - tests/phpstan/gutenberg-attachments.php
         - tests/phpstan/runtime-constants.php
         - tests/phpstan/wp-cli.php
     stubFiles:
@@ -38,10 +39,8 @@ parameters:
         - DB_USER
         - COOKIEHASH
         - COOKIEPATH
-    # These optional integrations need separate symbols, and the conditional
-    # Gutenberg bridge currently triggers an internal PHPStan discovery error.
+    # BuddyPress is optional and needs separate analysis symbols.
     excludePaths:
         analyse:
-            - src/includes/common/attachments.php
             - src/includes/extend/buddypress
     tmpDir: build/phpstan/cache

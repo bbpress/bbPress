@@ -357,6 +357,29 @@ class BBP_Tests_Common_Oembed_Visibility extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_attachment_request_id
+	 */
+	public function test_attachment_request_id_ignores_non_scalar_query_values() {
+		global $wp_query;
+
+		$previous = $wp_query;
+		$query    = new WP_Query();
+		$query->set( 'attachment_id', array( 123 ) );
+		$query->set( 'p', array( 456 ) );
+		$query->set( 'page_id', array( 789 ) );
+		$wp_query = $query;
+
+		try {
+			$this->assertSame( 0, bbp_get_attachment_request_id() );
+
+			$query->set( 'attachment_id', '-12' );
+			$this->assertSame( 12, bbp_get_attachment_request_id() );
+		} finally {
+			$wp_query = $previous;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forum_enforce_attachments
 	 * @covers ::bbp_do_not_redirect_restricted_attachments
 	 * @covers ::bbp_user_can_view_attachment
