@@ -529,7 +529,8 @@ function bbp_get_search_pagination_count() {
  * @return void
  */
 function bbp_search_pagination_links() {
-	echo bbp_get_search_pagination_links();
+	$pagination_html = bbp_parse_string( bbp_get_search_pagination_links() );
+	echo $pagination_html;
 }
 
 /**
@@ -537,7 +538,7 @@ function bbp_search_pagination_links() {
  *
  * @since 2.3.0 bbPress (r4579)
  *
- * @return string|false Search pagination links, or false when unavailable.
+ * @return mixed Search pagination links, or false when unavailable.
  */
 function bbp_get_search_pagination_links() {
 	$bbp = bbpress();

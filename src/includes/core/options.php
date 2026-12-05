@@ -1210,7 +1210,7 @@ function bbp_get_auto_role_mode() {
  * @since 2.2.0 bbPress (r4294)
  *
  * @param string $default Optional. Default value 'bbp_participant'.
- * @return string The default forums user role.
+ * @return string|false The default forums user role, or false when unavailable.
  */
 function bbp_get_default_role( $default = 'bbp_participant' ) {
 
@@ -1221,7 +1221,9 @@ function bbp_get_default_role( $default = 'bbp_participant' ) {
 	 *
 	 * @param mixed $value The stored default forums user role.
 	 */
-	return apply_filters( 'bbp_get_default_role', get_option( '_bbp_default_role', $default ) );
+	$role = apply_filters( 'bbp_get_default_role', get_option( '_bbp_default_role', $default ) );
+
+	return is_string( $role ) ? $role : false;
 }
 
 /**
@@ -1291,7 +1293,7 @@ function bbp_use_autoembed( $default = 1 ) {
  * @since 2.1.0 bbPress (r3830)
  *
  * @param string $default Optional. Default value 'default'.
- * @return string ID of the theme-package.
+ * @return string|false ID of the theme package, or false when unavailable.
  */
 function bbp_get_theme_package_id( $default = 'default' ) {
 
@@ -1302,7 +1304,9 @@ function bbp_get_theme_package_id( $default = 'default' ) {
 	 *
 	 * @param mixed $value The stored theme-package ID.
 	 */
-	return apply_filters( 'bbp_get_theme_package_id', get_option( '_bbp_theme_package_id', $default ) );
+	$package_id = apply_filters( 'bbp_get_theme_package_id', get_option( '_bbp_theme_package_id', $default ) );
+
+	return is_string( $package_id ) ? $package_id : false;
 }
 
 /**

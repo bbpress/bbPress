@@ -463,7 +463,7 @@ function bbp_user_last_posted( $user_id = 0 ) {
  * @since 2.1.0 bbPress (r3911)
  *
  * @param int $user_id User ID to retrieve value for.
- * @return mixed False if no user, time() format if exists.
+ * @return int|string|false Last posted time, or false when unavailable.
  */
 function bbp_get_user_last_posted( $user_id = 0 ) {
 
@@ -483,5 +483,7 @@ function bbp_get_user_last_posted( $user_id = 0 ) {
 	 * @param mixed $time False if no user, time() format if exists.
 	 * @param int $user_id User ID to retrieve value for.
 	 */
-	return apply_filters( 'bbp_get_user_last_posted', $time, $user_id );
+	$time = apply_filters( 'bbp_get_user_last_posted', $time, $user_id );
+
+	return ( is_int( $time ) || is_string( $time ) ) ? $time : false;
 }

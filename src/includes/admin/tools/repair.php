@@ -2466,7 +2466,7 @@ function bbp_admin_repair_user_roles_batch( $dry_run = false ) {
 	$roles = array();
 	foreach ( array_keys( $blog_roles ) as $role ) {
 		$target = isset( $map[ $role ] ) ? $map[ $role ] : $default;
-		if ( bbp_is_valid_role( $target ) ) {
+		if ( is_string( $target ) && bbp_is_valid_role( $target ) ) {
 			$roles[ $role ] = $target;
 		}
 	}

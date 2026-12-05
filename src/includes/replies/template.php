@@ -3274,7 +3274,8 @@ function bbp_get_topic_pagination_count() {
  * @return void
  */
 function bbp_topic_pagination_links() {
-	echo bbp_get_topic_pagination_links();
+	$pagination_html = bbp_parse_string( bbp_get_topic_pagination_links() );
+	echo $pagination_html;
 }
 
 /**
@@ -3282,7 +3283,7 @@ function bbp_topic_pagination_links() {
  *
  * @since 2.0.0 bbPress (r2519)
  *
- * @return string|false Topic pagination links, or false when unavailable.
+ * @return mixed Topic pagination links, or false when unavailable.
  */
 function bbp_get_topic_pagination_links() {
 	$bbp = bbpress();

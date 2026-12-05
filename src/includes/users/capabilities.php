@@ -1083,7 +1083,7 @@ function bbp_current_user_can_edit_user_field( $field = 'profile', $user_id = 0 
  *
  * @since 2.6.5 bbPress (r7086)
  *
- * @param string $role A well-formed (string) role ID to validate.
+ * @param string|false $role A role ID to validate, or false when unavailable.
  *
  * @return bool True if role is valid. False if role is not valid.
  */
@@ -1112,7 +1112,7 @@ function bbp_is_valid_role( $role = '' ) {
 	 * @since 2.6.5 bbPress (r7086)
 	 *
 	 * @param bool $retval True if role is valid. False if role is not valid.
-	 * @param string $role A well-formed (string) role ID to validate.
+	 * @param string|false $role A role ID to validate, or false when unavailable.
 	 */
 	return (bool) apply_filters( 'bbp_is_valid_role', $retval, $role );
 }
@@ -1221,7 +1221,7 @@ function bbp_set_current_user_default_role() {
  *
  * @since 2.2.0 bbPress (r4335)
  *
- * @return array<string, string> Filtered array of WordPress roles to bbPress roles.
+ * @return array<string, string|false> Filtered array of WordPress roles to bbPress roles.
  */
 function bbp_get_user_role_map() {
 
@@ -1233,7 +1233,7 @@ function bbp_get_user_role_map() {
 	 *
 	 * @since 2.2.0 bbPress (r4335)
 	 *
-	 * @param array<string, string> $value Filtered array of WordPress roles to bbPress roles.
+ * @param array<string, string|false> $value Filtered array of WordPress roles to bbPress roles.
 	 */
 	return (array) apply_filters(
 		'bbp_get_user_role_map',

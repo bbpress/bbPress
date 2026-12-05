@@ -112,7 +112,7 @@ class BBP_Theme_Compat {
  *
  * @since 2.0.0 bbPress (r3028)
  *
- * @param string $theme Registered template pack ID.
+ * @param string|false $theme Registered template pack ID, or false to use the default.
  * @return void
  */
 function bbp_setup_theme_compat( $theme = 'default' ) {

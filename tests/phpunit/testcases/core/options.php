@@ -1047,6 +1047,29 @@ class BBP_Tests_Core_Options extends BBP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @covers ::bbp_get_default_role
+	 * @covers ::bbp_get_theme_package_id
+	 * @ticket 3794
+	 */
+	public function test_role_and_theme_options_preserve_false_filters() {
+		foreach ( array( 'bbp_get_default_role', 'bbp_get_theme_package_id' ) as $function ) {
+			add_filter( $function, '__return_false' );
+			try {
+				$this->assertFalse( $function() );
+			} finally {
+				remove_filter( $function, '__return_false' );
+			}
+
+			add_filter( $function, '__return_empty_array' );
+			try {
+				$this->assertFalse( $function() );
+			} finally {
+				remove_filter( $function, '__return_empty_array' );
+			}
+		}
+	}
+
 	public static function unrooted_slug_provider() {
 		return array(
 			'default role'       => array( 'bbp_get_default_role', '_bbp_default_role', 'bbp_test_role', 'bbp_get_default_role' ),

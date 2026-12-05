@@ -1105,7 +1105,8 @@ function bbp_get_topic_post_date( $topic_id = 0, $humanize = false, $gmt = false
  * @return void
  */
 function bbp_topic_pagination( $args = array() ) {
-	echo bbp_get_topic_pagination( $args );
+	$pagination_html = bbp_parse_string( bbp_get_topic_pagination( $args ) );
+	echo $pagination_html;
 }
 
 /**
@@ -1117,7 +1118,7 @@ function bbp_topic_pagination( $args = array() ) {
  *  - topic_id: Topic id
  *  - before: Before the links
  *  - after: After the links.
- * @return string|null Pagination links, or null when replies are threaded.
+ * @return mixed Pagination links, or null when replies are threaded.
  */
 function bbp_get_topic_pagination( $args = array() ) {
 
@@ -4230,7 +4231,8 @@ function bbp_get_forum_pagination_count() {
  * @return void
  */
 function bbp_forum_pagination_links() {
-	echo bbp_get_forum_pagination_links();
+	$pagination_html = bbp_parse_string( bbp_get_forum_pagination_links() );
+	echo $pagination_html;
 }
 
 /**
@@ -4238,7 +4240,7 @@ function bbp_forum_pagination_links() {
  *
  * @since 2.0.0 bbPress (r2574)
  *
- * @return string|false Forum pagination links, or false when unavailable.
+ * @return mixed Forum pagination links, or false when unavailable.
  */
 function bbp_get_forum_pagination_links() {
 	$bbp = bbpress();

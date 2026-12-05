@@ -260,6 +260,7 @@ class BBP_Tests_Users_Functions_Options extends BBP_UnitTestCase {
 	/**
 	 * @covers ::bbp_user_last_posted
 	 * @covers ::bbp_get_user_last_posted
+	 * @ticket 3794
 	 */
 	public function test_bbp_get_user_last_posted() {
 		$user_id = $this->factory->user->create();
@@ -297,6 +298,13 @@ class BBP_Tests_Users_Functions_Options extends BBP_UnitTestCase {
 			bbp_user_last_posted( $user_id );
 		} finally {
 			remove_filter( 'bbp_get_user_last_posted', $filter, 10 );
+		}
+
+		add_filter( 'bbp_get_user_last_posted', '__return_empty_array' );
+		try {
+			$this->assertFalse( bbp_get_user_last_posted( $user_id ) );
+		} finally {
+			remove_filter( 'bbp_get_user_last_posted', '__return_empty_array' );
 		}
 	}
 

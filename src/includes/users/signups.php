@@ -217,7 +217,7 @@ function bbp_user_add_role_on_activate( $user_id = 0, $password = '', $meta = ar
  *
  * @since 2.6.5 bbPress (r7086)
  *
- * @param string $to_validate A role ID to validate.
+ * @param string|false $to_validate A role ID to validate, or false when unavailable.
  *
  * @return string A valid role ID, or empty string on error.
  */
@@ -246,8 +246,8 @@ function bbp_validate_signup_role( $to_validate = '' ) {
 	 *
 	 * @since 2.6.5 bbPress (r7086)
 	 *
-	 * @param string $retval The valid role ID if validation passes; otherwise, an empty string.
-	 * @param string $to_validate The role ID that was validated.
+	 * @param string|false $retval The valid role ID if validation passes; otherwise, an empty string or false.
+	 * @param string|false $to_validate The role ID that was validated, or false when unavailable.
 	 */
 	return (string) apply_filters( 'bbp_validate_signup_role', $retval, $to_validate );
 }
