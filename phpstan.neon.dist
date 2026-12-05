@@ -3,7 +3,7 @@ includes:
     - phpstan-baseline.neon
 
 parameters:
-    level: 8
+    level: 9
     phpVersion: 70400
     # Public helpers validate values supplied by themes and other plugins.
     # PHPDoc describes intended types, not guaranteed runtime values.
@@ -25,6 +25,7 @@ parameters:
         - tests/phpstan/wp-sanitization.stub
         - tests/phpstan/wp-html-processor.stub
         - tests/phpstan/wp-post.stub
+        - tests/phpstan/wp-pagination.stub
         - tests/phpstan/wp-query.stub
         - tests/phpstan/wp-term.stub
         - tests/phpstan/wp-user.stub

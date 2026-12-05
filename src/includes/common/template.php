@@ -2439,12 +2439,15 @@ function bbp_get_the_content( $args = array() ) {
 	$after_html    = bbp_get_string_arg( $r, 'after' );
 	$editor_class  = bbp_get_string_arg( $r, 'editor_class' );
 	$textarea_rows = bbp_get_string_arg( $r, 'textarea_rows' );
+	$editor_rows   = bbp_parse_int( $r['textarea_rows'] );
+	$tinymce       = is_array( $r['tinymce'] ) ? $r['tinymce'] : (bool) $r['tinymce'];
+	$quicktags     = is_array( $r['quicktags'] ) ? $r['quicktags'] : (bool) $r['quicktags'];
 	if ( '' === $context ) {
 		$context = 'topic';
 	}
 
 	// If using tinymce, remove our escaping and trust tinymce
-	if ( bbp_use_wp_editor() && ( false !== $r['tinymce'] ) ) {
+	if ( bbp_use_wp_editor() && ( false !== $tinymce ) ) {
 		remove_filter( 'bbp_get_form_forum_content', 'esc_textarea' );
 		remove_filter( 'bbp_get_form_topic_content', 'esc_textarea' );
 		remove_filter( 'bbp_get_form_reply_content', 'esc_textarea' );
@@ -2471,22 +2474,25 @@ function bbp_get_the_content( $args = array() ) {
 		add_filter( 'teeny_mce_buttons', 'bbp_get_teeny_mce_buttons' );
 		add_filter( 'quicktags_settings', 'bbp_get_quicktags_settings' );
 
+		// Use the types expected by WordPress after filtered arguments
+		$editor_settings = array(
+			'wpautop'           => (bool) $r['wpautop'],
+			'media_buttons'     => (bool) $r['media_buttons'],
+			'textarea_rows'     => $editor_rows,
+			'tabindex'          => bbp_get_string_arg( $r, 'tabindex' ),
+			'tabfocus_elements' => bbp_get_string_arg( $r, 'tabfocus_elements' ),
+			'editor_class'      => $editor_class,
+			'tinymce'           => $tinymce,
+			'teeny'             => (bool) $r['teeny'],
+			'quicktags'         => $quicktags,
+			'dfw'               => (bool) $r['dfw'],
+		);
+
 		// Output the editor
 		wp_editor(
 			$post_content,
 			'bbp_' . $context . '_content',
-			array(
-				'wpautop'           => $r['wpautop'],
-				'media_buttons'     => $r['media_buttons'],
-				'textarea_rows'     => $r['textarea_rows'],
-				'tabindex'          => $r['tabindex'],
-				'tabfocus_elements' => $r['tabfocus_elements'],
-				'editor_class'      => $r['editor_class'],
-				'tinymce'           => $r['tinymce'],
-				'teeny'             => $r['teeny'],
-				'quicktags'         => $r['quicktags'],
-				'dfw'               => $r['dfw'],
-			)
+			$editor_settings
 		);
 
 		// Remove additional TinyMCE plugins after outputting the editor

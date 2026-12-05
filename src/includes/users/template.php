@@ -3326,8 +3326,31 @@ function bbp_get_user_languages_dropdown( $args = array() ) {
 		'user_languages_dropdown'
 	);
 
+	// Keep the original arguments for the bbPress filter below
+	$language_list = is_array( $r['languages'] )
+		? array_values( array_filter( $r['languages'], 'is_string' ) )
+		: array();
+	$dropdown_args = array(
+		'id'                          => bbp_get_string_arg( $r, 'id' ),
+		'name'                        => bbp_get_string_arg( $r, 'name' ),
+		'languages'                   => $language_list,
+		'selected'                    => bbp_get_string_arg( $r, 'selected' ),
+		'echo'                        => ! empty( $r['echo'] ),
+		'show_available_translations' => ! empty( $r['show_available_translations'] ),
+		'show_option_site_default'    => ! empty( $r['show_option_site_default'] ),
+	);
+	if ( isset( $r['translations'] ) && is_array( $r['translations'] ) ) {
+		$dropdown_args['translations'] = $r['translations'];
+	}
+	if ( isset( $r['show_option_en_us'] ) ) {
+		$dropdown_args['show_option_en_us'] = (bool) $r['show_option_en_us'];
+	}
+	if ( isset( $r['explicit_option_en_us'] ) ) {
+		$dropdown_args['explicit_option_en_us'] = (bool) $r['explicit_option_en_us'];
+	}
+
 	// Get the markup for the languages drop-down
-	$retval = wp_dropdown_languages( $r );
+	$retval = wp_dropdown_languages( $dropdown_args );
 
 	/**
 	 * Filters the select element used to save a user's language.

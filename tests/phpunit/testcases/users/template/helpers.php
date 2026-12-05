@@ -228,6 +228,38 @@ class BBP_Tests_Users_Template_Helpers extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_user_languages_dropdown
+	 */
+	public function test_user_language_dropdown_ignores_malformed_arguments() {
+		$parsed = array();
+		$filter = function( $markup, $args ) use ( &$parsed ) {
+			$parsed = $args;
+			return $markup;
+		};
+		$translations = function() { return array( 'translations' => array() ); };
+		add_filter( 'translations_api', $translations );
+		add_filter( 'bbp_get_user_languages_dropdown', $filter, 10, 2 );
+
+		try {
+			$markup = bbp_get_user_languages_dropdown( array(
+				'id'        => 'bbp-locale',
+				'name'      => 'bbp_locale',
+				'selected'  => array( 'bad-locale' ),
+				'languages' => array( 'en_US', array( 'bad-language' ) ),
+			) );
+
+			$this->assertSame( 'bbp-locale', $parsed['id'] );
+			$this->assertSame( array( 'bad-locale' ), $parsed['selected'] );
+			$this->assertStringContainsString( 'name="bbp_locale"', $markup );
+			$this->assertStringNotContainsString( 'Array', $markup );
+			$this->assertSame( '', bbp_get_user_languages_dropdown( array( 'id' => array( 'bad-id' ) ) ) );
+		} finally {
+			remove_filter( 'bbp_get_user_languages_dropdown', $filter, 10 );
+			remove_filter( 'translations_api', $translations );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_is_user_profile_form_post_request
 	 */
 	public function test_user_profile_request_requires_post_and_valid_nonce() {

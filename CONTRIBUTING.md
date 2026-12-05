@@ -129,12 +129,10 @@ npx grunt checktextdomain
 php tests/ci/check-versions.php
 ```
 
-PHPStan checks source code at level 8 against PHP 7.4. Its baseline records
+PHPStan checks source code at level 9 against PHP 7.4. Its baseline records
 existing diagnostics; new errors should be fixed instead of added to the baseline.
-The initial exclusions are documented in `phpstan.neon.dist`. To reach level 9,
-add symbols for the optional integrations, resolve the conditional Gutenberg
-controller discovery error, correct the existing findings, and raise the level
-as groups of findings are resolved. Track that work in
+The optional integration and conditional Gutenberg controller exclusions are
+documented in `phpstan.neon.dist`. Track further improvements in
 [Trac #3794](https://bbpress.trac.wordpress.org/ticket/3794).
 
 Build or release-tooling changes also require a release build and an installed

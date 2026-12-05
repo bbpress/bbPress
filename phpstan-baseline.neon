@@ -42,6 +42,13 @@ parameters:
 			count: 1
 			path: src/includes/admin/replies.php
 
+		# bbp_get_global_object() can return a filtered wpdb-compatible proxy.
+		-
+			message: '#^Function bbp_db\(\) should return wpdb but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/includes/core/abstraction.php
+
 		-
 			message: '#^Function buddypress not found\.$#'
 			identifier: function.notFound
@@ -149,6 +156,13 @@ parameters:
 			identifier: empty.variable
 			count: 1
 			path: src/includes/topics/functions.php
+
+		# Engagement strategies also support custom filtered implementations.
+		-
+			message: '#^Function bbp_user_engagements_interface\(\) should return string but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/includes/users/engagements.php
 
 		-
 			message: '#^Cannot call method add_user_to_object\(\) on string\.$#'

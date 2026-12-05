@@ -1413,6 +1413,33 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
+	public function test_the_content_passes_usable_editor_settings_to_wordpress() {
+		add_filter( 'bbp_use_wp_editor', '__return_true' );
+		add_filter( 'user_can_richedit', '__return_true' );
+
+		try {
+			$html = bbp_get_the_content( array(
+				'textarea_rows'     => array( 'invalid' ),
+				'tabindex'          => array( 'invalid' ),
+				'tabfocus_elements' => array( 'invalid' ),
+				'editor_class'      => array( 'invalid' ),
+				'tinymce'           => false,
+				'quicktags'         => true,
+			) );
+
+			$this->assertStringContainsString( 'id="bbp_topic_content"', $html );
+			$this->assertStringNotContainsString( 'Array', $html );
+		} finally {
+			remove_filter( 'user_can_richedit', '__return_true' );
+			remove_filter( 'bbp_use_wp_editor', '__return_true' );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_the_content
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	public function test_the_content_configures_editor_hooks_and_removes_textarea_escaping() {
 		$plugins_seen  = false;
 		$buttons_seen  = false;
