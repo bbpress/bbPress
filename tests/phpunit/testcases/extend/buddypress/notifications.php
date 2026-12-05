@@ -14,6 +14,7 @@ class BBP_Tests_Extend_BuddyPress_Notifications extends BBP_UnitTestCase {
 	private $old_get;
 	private $old_errors;
 	private $old_request;
+	private $old_server;
 	private $old_user;
 
 	public function setUp(): void {
@@ -22,14 +23,23 @@ class BBP_Tests_Extend_BuddyPress_Notifications extends BBP_UnitTestCase {
 		$this->old_get     = $_GET;
 		$this->old_errors  = bbpress()->errors;
 		$this->old_request = $_REQUEST;
+		$this->old_server  = $_SERVER;
 		$this->old_user    = get_current_user_id();
 
 		bbpress()->errors = new WP_Error();
+
+		$home = wp_parse_url( home_url( '/' ) );
+		$_SERVER['HTTP_HOST']   = $home['host'];
+		$_SERVER['REQUEST_URI'] = $home['path'];
+		if ( isset( $home['port'] ) ) {
+			$_SERVER['SERVER_PORT'] = (string) $home['port'];
+		}
 	}
 
 	public function tearDown(): void {
 		$_GET             = $this->old_get;
 		$_REQUEST         = $this->old_request;
+		$_SERVER          = $this->old_server;
 		bbpress()->errors = $this->old_errors;
 		$this->set_current_user( $this->old_user );
 

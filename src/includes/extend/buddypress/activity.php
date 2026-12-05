@@ -31,13 +31,6 @@ class BBP_BuddyPress_Activity {
 	private $component = '';
 
 	/**
-	 * Forum Create Activity Action.
-	 *
-	 * @var string
-	 */
-	private $forum_create = '';
-
-	/**
 	 * Topic Create Activity Action.
 	 *
 	 * @var string
@@ -45,39 +38,11 @@ class BBP_BuddyPress_Activity {
 	private $topic_create = '';
 
 	/**
-	 * Topic Close Activity Action.
-	 *
-	 * @var string
-	 */
-	private $topic_close = '';
-
-	/**
-	 * Topic Edit Activity Action.
-	 *
-	 * @var string
-	 */
-	private $topic_edit = '';
-
-	/**
-	 * Topic Open Activity Action.
-	 *
-	 * @var string
-	 */
-	private $topic_open = '';
-
-	/**
 	 * Reply Create Activity Action.
 	 *
 	 * @var string
 	 */
 	private $reply_create = '';
-
-	/**
-	 * Reply Edit Activity Action.
-	 *
-	 * @var string
-	 */
-	private $reply_edit = '';
 
 	/** Setup Methods *********************************************************/
 
@@ -106,18 +71,11 @@ class BBP_BuddyPress_Activity {
 		// The name of the BuddyPress component, used in activity streams
 		$this->component    = 'bbpress';
 
-		// Forums
-		$this->forum_create = 'bbp_forum_create';
-
 		// Topics
 		$this->topic_create = 'bbp_topic_create';
-		$this->topic_edit   = 'bbp_topic_edit';
-		$this->topic_close  = 'bbp_topic_close';
-		$this->topic_open   = 'bbp_topic_open';
 
 		// Replies
 		$this->reply_create = 'bbp_reply_create';
-		$this->reply_edit   = 'bbp_reply_edit';
 	}
 
 	/**
@@ -183,10 +141,10 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @since 2.7.0 bbPress (r8264)
 	 *
-	 * @param bool                 $notify    Whether to notify.
-	 * @param array                $usernames Mentioned users.
-	 * @param int                  $user_id   Recipient ID.
-	 * @param BP_Activity_Activity $activity  Activity being saved.
+	 * @param bool                    $notify    Whether to notify.
+	 * @param array<array-key, mixed> $usernames Mentioned users.
+	 * @param int                     $user_id   Recipient ID.
+	 * @param BP_Activity_Activity    $activity  Activity being saved.
 	 * @return bool Whether BuddyPress should perform its usual email handling.
 	 */
 	public function mention_notifications( $notify, $usernames, $user_id, $activity ) {
@@ -236,7 +194,7 @@ class BBP_BuddyPress_Activity {
 	/**
 	 * Identify BuddyPress's REST single-item query, which checks access afterward.
 	 *
-	 * @param array $args BuddyPress activity query arguments.
+	 * @param array<string, mixed> $args BuddyPress activity query arguments.
 	 * @return bool Whether this is a single-item lookup.
 	 */
 	private function is_single_activity_lookup( $args ) {
@@ -251,7 +209,7 @@ class BBP_BuddyPress_Activity {
 	 * Normalize activity filter values when they are safe to compare in PHP.
 	 *
 	 * @param mixed $values Activity filter values.
-	 * @return array|null Normalized values, or null when SQL may compare differently.
+	 * @return list<string>|null Normalized values, or null when SQL may compare differently.
 	 */
 	private function normalize_filter_values( $values ) {
 		if ( ! is_array( $values ) ) {
@@ -292,7 +250,7 @@ class BBP_BuddyPress_Activity {
 	/**
 	 * Check whether an activity query can contain bbPress topic or reply activity.
 	 *
-	 * @param array $args BuddyPress activity query arguments.
+	 * @param array<string, mixed> $args BuddyPress activity query arguments.
 	 * @return bool Whether bbPress visibility conditions may be needed.
 	 */
 	private function query_can_include_forum_activity( $args ) {
@@ -336,7 +294,7 @@ class BBP_BuddyPress_Activity {
 	 * Collections always omit protected posts. Direct reads continue through
 	 * activity_user_can_read(), which honors password cookies and filters.
 	 *
-	 * @return array[] Post IDs keyed by post type.
+	 * @return array<array-key, array<int>>|false Post IDs keyed by post type, or false if the lookup fails.
 	 */
 	private function get_password_protected_post_ids() {
 		$bbp_db     = bbp_db();
@@ -351,18 +309,27 @@ class BBP_BuddyPress_Activity {
 			// Padded collations can treat whitespace passwords as empty strings.
 			$protected = $bbp_db->get_results( $bbp_db->prepare( "SELECT ID, post_type FROM {$bbp_db->posts} WHERE post_type IN ({$types}) AND CHAR_LENGTH( post_password ) > 0", $post_types ) );
 
-			// Do not retain a failed lookup.
-			if ( '' === $bbp_db->last_error ) {
-				foreach ( $protected as $post ) {
-					if ( isset( $post_ids[ $post->post_type ] ) ) {
-						$post_ids[ $post->post_type ][] = (int) $post->ID;
-					}
-				}
-
-				wp_cache_set( $cache_key, $post_ids, 'bbpress_posts' );
+			// Do not retain or trust a failed lookup.
+			if ( ! is_array( $protected ) || ( '' !== $bbp_db->last_error ) ) {
+				return false;
 			}
+			foreach ( $protected as $post ) {
+				if ( isset( $post_ids[ $post->post_type ] ) ) {
+					$post_ids[ $post->post_type ][] = (int) $post->ID;
+				}
+			}
+
+			wp_cache_set( $cache_key, $post_ids, 'bbpress_posts' );
 		} else {
-			$post_ids = $cached;
+			if ( ! is_array( $cached ) ) {
+				return false;
+			}
+			foreach ( $post_types as $post_type ) {
+				if ( ! isset( $cached[ $post_type ] ) || ! is_array( $cached[ $post_type ] ) ) {
+					return false;
+				}
+				$post_ids[ $post_type ] = array_values( bbp_parse_id_list( $cached[ $post_type ] ) );
+			}
 		}
 
 		// A password on a forum also protects every descendant forum.
@@ -408,17 +375,25 @@ class BBP_BuddyPress_Activity {
 	 * which performs its own can-read check. Other callers using the same query
 	 * shape must not inherit that query's visibility exception.
 	 *
-	 * @param array $result BuddyPress activity query result.
-	 * @param array $args BuddyPress activity query arguments.
-	 * @return array Filtered activity query result.
+	 * @param array<string, mixed> $result BuddyPress activity query result.
+	 * @param array<string, mixed> $args   BuddyPress activity query arguments.
+	 * @return array<string, mixed> Filtered activity query result.
 	 */
 	public function activity_get( $result, $args ) {
-		if ( ! $this->is_single_activity_lookup( $args ) || empty( $result['activities'] ) ) {
+		if ( ! $this->is_single_activity_lookup( $args ) ) {
+			return $result;
+		}
+		if ( ! isset( $result['activities'] ) || ! is_array( $result['activities'] ) ) {
+			$result['activities'] = array();
+			$result['total']      = 0;
+			return $result;
+		}
+		if ( empty( $result['activities'] ) ) {
 			return $result;
 		}
 
 		foreach ( $result['activities'] as $key => $activity ) {
-			if ( ! bp_activity_user_can_read( $activity, get_current_user_id() ) ) {
+			if ( ! $activity instanceof BP_Activity_Activity || ! bp_activity_user_can_read( $activity, get_current_user_id() ) ) {
 				unset( $result['activities'][ $key ] );
 			}
 		}
@@ -437,9 +412,9 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @global wpdb $wpdb WordPress database abstraction object.
 	 *
-	 * @param array $where_conditions BuddyPress activity query conditions.
-	 * @param array $args BuddyPress activity query arguments.
-	 * @return array Filtered conditions.
+	 * @param array<array-key, mixed> $where_conditions BuddyPress activity query conditions.
+	 * @param array<string, mixed>    $args             BuddyPress activity query arguments.
+	 * @return array<array-key, mixed> Filtered conditions.
 	 */
 	public function activity_get_where_conditions( $where_conditions, $args ) {
 		global $wpdb;
@@ -461,6 +436,17 @@ class BBP_BuddyPress_Activity {
 		}
 
 		$password_ids = $this->get_password_protected_post_ids();
+		if ( false === $password_ids ) {
+			$group_component = bp_is_active( 'groups' ) ? buddypress()->groups->id : 'groups';
+			$where_conditions['bbpress_password_lookup'] = $wpdb->prepare(
+				'NOT ( a.type IN ( %s, %s ) AND a.component IN ( %s, %s ) )',
+				$this->topic_create,
+				$this->reply_create,
+				$this->component,
+				$group_component
+			);
+			return $where_conditions;
+		}
 		$forum_ids   = bbp_parse_id_list( array_merge( $forum_ids, $password_ids[ bbp_get_forum_post_type() ] ) );
 		$topic_ids   = bbp_parse_id_list( $password_ids[ bbp_get_topic_post_type() ] );
 		$reply_ids   = bbp_parse_id_list( $password_ids[ bbp_get_reply_post_type() ] );
@@ -551,9 +537,9 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @since 2.6.20 bbPress (r8022)
 	 *
-	 * @param array $sql_clauses BuddyPress activity query SQL clauses.
-	 * @param array $args        BuddyPress activity query arguments.
-	 * @return array Filtered SQL clauses.
+	 * @param array<string, mixed> $sql_clauses BuddyPress activity query SQL clauses.
+	 * @param array<string, mixed> $args        BuddyPress activity query arguments.
+	 * @return array<string, mixed> Filtered SQL clauses.
 	 */
 	public function activity_get_sql_clauses( $sql_clauses, $args ) {
 		if ( isset( $sql_clauses['where_conditions'] ) && is_array( $sql_clauses['where_conditions'] ) ) {
@@ -629,9 +615,9 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @since 2.2.0 bbPress (r4394)
 	 *
-	 * @param  array $args Array of arguments for bp_activity_add().
+	 * @param array<string, mixed> $args Array of arguments for bp_activity_add().
 	 *
-	 * @return int   Activity ID if successful, false if not.
+	 * @return int|false Activity ID if successful, false if not.
 	 */
 	private function record_activity( $args = array() ) {
 
@@ -655,7 +641,9 @@ class BBP_BuddyPress_Activity {
 		);
 
 		// Add the activity
-		return bp_activity_add( $activity );
+		$activity_id = bp_activity_add( $activity );
+
+		return is_int( $activity_id ) ? $activity_id : false;
 	}
 
 	/**
@@ -663,7 +651,7 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @since 2.2.0 bbPress (r4394)
 	 *
-	 * @param  array $args Array of arguments for bp_activity_add().
+	 * @param array<string, mixed> $args Array of arguments for bp_activity_add().
 	 *
 	 * @return void
 	 */
@@ -695,7 +683,7 @@ class BBP_BuddyPress_Activity {
 	private static function get_activity_id( $post_id = 0 ) {
 
 		// Try to get the activity ID of the post
-		$activity_id = (int) get_post_meta( $post_id, '_bbp_activity_id', true );
+		$activity_id = bbp_parse_int( get_post_meta( $post_id, '_bbp_activity_id', true ) );
 
 		// Bail if no activity ID is in post meta
 		if ( empty( $activity_id ) ) {
@@ -768,8 +756,14 @@ class BBP_BuddyPress_Activity {
 			$this->reply_create
 		);
 
+		if ( ! is_object( $activity_object ) ) {
+			return $link;
+		}
+
+		$is_direct_link = isset( $activity_object->type ) && in_array( $activity_object->type, $disabled_actions, true );
+
 		// Check if this activity stream action is directly linked
-		if ( in_array( $activity_object->type, $disabled_actions, true ) ) {
+		if ( $is_direct_link && isset( $activity_object->primary_link ) && is_string( $activity_object->primary_link ) ) {
 			$link = $activity_object->primary_link;
 		}
 
@@ -783,10 +777,10 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @since 2.2.0 bbPress (r4394)
 	 *
-	 * @param int   $topic_id        Topic ID.
-	 * @param int   $forum_id        Forum ID.
-	 * @param array $anonymous_data Anonymous poster data, if applicable.
-	 * @param int   $topic_author_id Topic author ID.
+	 * @param int                  $topic_id        Topic ID.
+	 * @param int                  $forum_id        Forum ID.
+	 * @param array<string, mixed> $anonymous_data  Anonymous poster data, if applicable.
+	 * @param int                  $topic_author_id Topic author ID.
 	 * @return void
 	 */
 	public function topic_create( $topic_id = 0, $forum_id = 0, $anonymous_data = array(), $topic_author_id = 0 ) {
@@ -915,7 +909,7 @@ class BBP_BuddyPress_Activity {
 	public function topic_update( $topic_id = 0, $post = null ) {
 
 		// Bail early if not a topic
-		if ( get_post_type( $post ) !== bbp_get_topic_post_type() ) {
+		if ( ! $post instanceof WP_Post || get_post_type( $post ) !== bbp_get_topic_post_type() ) {
 			return;
 		}
 
@@ -951,11 +945,11 @@ class BBP_BuddyPress_Activity {
 	 *
 	 * @since 2.2.0 bbPress (r4394)
 	 *
-	 * @param int   $reply_id         Reply ID.
-	 * @param int   $topic_id         Topic ID.
-	 * @param int   $forum_id         Forum ID.
-	 * @param array $anonymous_data   Anonymous poster data, if applicable.
-	 * @param int   $reply_author_id Reply author ID.
+	 * @param int                  $reply_id        Reply ID.
+	 * @param int                  $topic_id        Topic ID.
+	 * @param int                  $forum_id        Forum ID.
+	 * @param array<string, mixed> $anonymous_data  Anonymous poster data, if applicable.
+	 * @param int                  $reply_author_id Reply author ID.
 	 * @return void
 	 */
 	public function reply_create( $reply_id = 0, $topic_id = 0, $forum_id = 0, $anonymous_data = array(), $reply_author_id = 0 ) {

@@ -15,3 +15,4 @@ define( 'DB_USER', '' );
 define( 'WPINC', 'wp-includes' );
 define( 'COOKIEHASH', '' );
 define( 'COOKIEPATH', '/' );
+define( 'BP_PLUGIN_DIR', '' );

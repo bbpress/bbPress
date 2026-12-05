@@ -1,0 +1,27 @@
+<?php
+
+/**
+ * Properties BuddyPress sets during component setup.
+ *
+ * @property mixed        $maintenance_mode
+ * @property string       $my_account_menu_id
+ * @property string       $bp_options_title
+ * @property string|false $bp_options_avatar
+ */
+class BuddyPress {}
+class BP_Groups_Group {}
+
+/** @return BuddyPress */
+function buddypress() {}
+
+/**
+ * @param array<array-key, mixed>|string $templates
+ * @return void
+ */
+function bp_core_load_template( $templates ) {}
+
+/**
+ * @param array<string, mixed>|int|string $group_id
+ * @return BP_Groups_Group
+ */
+function groups_get_group( $group_id ) {}

@@ -22,6 +22,12 @@ if ( ! class_exists( 'BBP_Forums_Group_Extension' ) && class_exists( 'BP_Group_E
  *
  * @package bbPress
  * @subpackage BuddyPress
+ *
+ * @property string $topic_slug Topic route slug.
+ * @property string $reply_slug Reply route slug.
+ * @property int    $create_step_position Position of the create step.
+ * @property bool   $enable_create_step Whether the create step is enabled.
+ * @property bool   $enable_edit_item Whether the edit item is enabled.
  */
 class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
@@ -30,7 +36,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.6.21 bbPress (r8091)
 	 *
-	 * @var array|null
+	 * @var array<int>|null
 	 */
 	private $published_group_forum_ids = null;
 
@@ -70,9 +76,9 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		$this->nav_item_name = esc_html__( 'Forum', 'bbpress' );
 
 		// Group routes use the configured slugs without the bbPress root.
-		$this->slug          = get_option( '_bbp_forum_slug', 'forum' );
-		$this->topic_slug    = get_option( '_bbp_topic_slug', 'topic' );
-		$this->reply_slug    = get_option( '_bbp_reply_slug', 'reply' );
+		$this->slug          = bbp_get_slug_option( '_bbp_forum_slug', 'forum' );
+		$this->topic_slug    = bbp_get_slug_option( '_bbp_topic_slug', 'topic' );
+		$this->reply_slug    = bbp_get_slug_option( '_bbp_reply_slug', 'reply' );
 
 		// Forum component is visible
 		$this->visibility = 'public';
@@ -350,11 +356,11 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.7.0 bbPress (r7495)
 	 *
-	 * @param array  $caps    Capabilities for the meta capability.
-	 * @param string $cap     Capability name.
-	 * @param int    $user_id User ID.
-	 * @param array  $args    Arguments.
-	 * @return array Actual capabilities for the meta capability.
+	 * @param array<int, string> $caps    Capabilities for the meta capability.
+	 * @param string             $cap     Capability name.
+	 * @param int                $user_id User ID.
+	 * @param array<int, mixed>  $args    Arguments.
+	 * @return array<int, string> Actual capabilities for the meta capability.
 	 */
 	public function map_group_forum_read_meta_caps( $caps = array(), $cap = '', $user_id = 0, $args = array() ) {
 		if ( ! in_array( $cap, array( 'read_forum', 'read_topic', 'read_reply' ), true ) || empty( $args[0] ) ) {
@@ -367,10 +373,13 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 			return $caps;
 		}
 
-		$post_id  = (int) $args[0];
-		$forum_id = ( 'read_forum' === $cap )
-			? $post_id
-			: ( ( 'read_topic' === $cap ) ? bbp_get_topic_forum_id( $post_id ) : bbp_get_reply_forum_id( $post_id ) );
+		$post_id  = bbp_parse_int( $args[0] );
+		$forum_id = $post_id;
+		if ( 'read_topic' === $cap ) {
+			$forum_id = bbp_get_topic_forum_id( $post_id );
+		} elseif ( 'read_reply' === $cap ) {
+			$forum_id = bbp_get_reply_forum_id( $post_id );
+		}
 		$can_view = $this->user_can_view_group_forum( $user_id, $forum_id );
 		$no_role  = ( $user_id > 0 ) && ( true === $can_view ) && ! bbp_get_user_role( $user_id );
 
@@ -413,7 +422,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.6.21 bbPress (r8091)
 	 *
-	 * @return array Published group forum IDs.
+	 * @return array<int> Published group forum IDs.
 	 */
 	private function get_published_group_forum_ids() {
 		if ( null === $this->published_group_forum_ids ) {
@@ -441,10 +450,11 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.6.19 bbPress (r7677) Exclude unreadable descendants.
 	 * @since 2.6.21 bbPress (r8091) Enforce BuddyPress community visibility.
 	 *
-	 * @param array $forum_ids Forum IDs already excluded.
-	 * @return array Forum IDs the user cannot view.
+	 * @param array<array-key, mixed> $forum_ids Forum IDs already excluded.
+	 * @return array<array-key, mixed> Forum IDs the user cannot view.
 	 */
 	public function exclude_group_forum_ids( $forum_ids ) {
+		$forum_ids    = bbp_parse_id_list( $forum_ids );
 		$user_id      = bbp_get_current_user_id();
 		$restricted   = array_merge( bbp_get_private_forum_ids(), bbp_get_hidden_forum_ids() );
 
@@ -454,7 +464,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		}
 
 		$restricted   = bbp_parse_id_list( $restricted );
-		$excluded     = array_fill_keys( bbp_parse_id_list( $forum_ids ), true );
+		$excluded     = array_fill_keys( $forum_ids, true );
 		$group_forums = array();
 
 		// Inheritance checks need both forum posts and their group metadata.
@@ -522,7 +532,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 			}
 		}
 
-		return bbp_parse_id_list( $forum_ids );
+		return array_unique( $forum_ids );
 	}
 
 	/**
@@ -655,11 +665,11 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.3.0 bbPress (r4716)
 	 *
-	 * @param array  $caps    Mapped capabilities.
-	 * @param string $cap     Requested capability.
-	 * @param int    $user_id User ID.
-	 * @param array  $args    Capability arguments.
-	 * @return array
+	 * @param array<int, string> $caps    Mapped capabilities.
+	 * @param string             $cap     Requested capability.
+	 * @param int                $user_id User ID.
+	 * @param array<int, mixed>  $args    Capability arguments.
+	 * @return array<int, mixed>
 	 */
 	public function map_group_forum_meta_caps( $caps = array(), $cap = '', $user_id = 0, $args = array() ) {
 		// Group request state only describes the logged-in user
@@ -676,7 +686,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 		// Explicit objects must belong to the current group
 		if ( ! empty( $args[0] ) ) {
-			$post_id   = (int) $args[0];
+			$post_id   = bbp_parse_int( $args[0] );
 			$post_type = get_post_type( $post_id );
 
 			switch ( $post_type ) {
@@ -847,7 +857,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 		// Get posted forum ID
 		$new_forum_id = ! empty( $_POST['bbp_forum_id'] )
-			? absint( $_POST['bbp_forum_id'] )
+			? abs( bbp_parse_int( $_POST['bbp_forum_id'] ) )
 			: 0;
 
 		// Bail if new forum ID is a forum in this group
@@ -890,7 +900,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 		// Get posted reply to
 		$new_reply_to = ! empty( $_POST['bbp_reply_to'] )
-			? absint( $_POST['bbp_reply_to'] )
+			? abs( bbp_parse_int( $_POST['bbp_reply_to'] ) )
 			: 0;
 
 		// Bail if no reply to (assumes topic ID)
@@ -939,21 +949,26 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.1.0 bbPress (r3552)
 	 *
-	 * @param BP_Groups_Group|false $group Group being edited, if available.
+	 * @param object|int|null|false $group Group being edited, if available.
 	 * @return void
 	 */
 	public function edit_screen( $group = false ) {
 		$forum_id  = 0;
-		$group_id  = empty( $group->id ) ? bp_get_new_group_id() : $group->id;
+		$group_id  = is_object( $group ) && isset( $group->id )
+			? bbp_parse_int( $group->id )
+			: bbp_parse_int( $group );
+		if ( $group_id <= 0 ) {
+			$group_id = bp_get_new_group_id();
+		}
 		$forum_ids = bbp_get_group_forum_ids( $group_id );
 
 		// Get the first forum ID
 		if ( ! empty( $forum_ids ) ) {
-			$forum_id = (int) is_array( $forum_ids ) ? $forum_ids[0] : $forum_ids;
+			$forum_id = $forum_ids[0];
 		}
 
 		// Should box be checked already?
-		$checked = is_admin() ? bp_group_is_forum_enabled( $group ) : bp_get_new_group_enable_forum() || bp_group_is_forum_enabled( bp_get_group_id() ); ?>
+		$checked = is_admin() ? bp_group_is_forum_enabled( $group_id ) : bp_get_new_group_enable_forum() || bp_group_is_forum_enabled( bp_get_group_id() ); ?>
 
 		<h2><?php esc_html_e( 'Group Forum Settings', 'bbpress' ); ?></h2>
 
@@ -1040,7 +1055,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 		// Keymasters have the ability to reconfigure forums
 		if ( bbp_is_user_keymaster() ) {
-			$forum_ids = ! empty( $_POST['bbp_group_forum_id'] ) ? (array) (int) $_POST['bbp_group_forum_id'] : array();
+			$forum_ids = ! empty( $_POST['bbp_group_forum_id'] ) ? (array) bbp_parse_int( $_POST['bbp_group_forum_id'] ) : array();
 
 		// Use the existing forum IDs
 		} else {
@@ -1081,6 +1096,9 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 		// Update the group forum setting
 		$group = $this->toggle_group_forum( $group_id, $edit_forum );
+		if ( ! ( $group instanceof BP_Groups_Group ) ) {
+			return;
+		}
 
 		// Create a new forum
 		if ( empty( $forum_id ) && ( true === $edit_forum ) ) {
@@ -1135,11 +1153,16 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @return void
 	 */
 	public function group_admin_ui_edit_screen() {
+		$screen = get_current_screen();
+		if ( ! ( $screen instanceof WP_Screen ) ) {
+			return;
+		}
+
 		add_meta_box(
 			'bbpress_group_admin_ui_meta_box',
 			esc_html_x( 'Forum', 'group admin edit screen', 'bbpress' ),
 			array( $this, 'group_admin_ui_display_metabox' ),
-			get_current_screen()->id,
+			$screen->id,
 			'side',
 			'core'
 		);
@@ -1165,6 +1188,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.1.0 bbPress (r3552)
 	 *
 	 * @param int $group_id Group being created.
+	 * @return false|null False when this is not the creation step; otherwise outputs the form.
 	 */
 	public function create_screen( $group_id = 0 ) {
 
@@ -1189,6 +1213,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		</div>
 
 		<?php
+		return null;
 	}
 
 	/**
@@ -1314,7 +1339,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.1.0 bbPress (r3654)
 	 *
-	 * @param array $forum_args Forum and group IDs to connect.
+	 * @param array<string, mixed> $forum_args Forum and group IDs to connect.
 	 *
 	 * @return void
 	 */
@@ -1328,7 +1353,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		// Validate forum_id
 		$forum_id = bbp_get_forum_id( $forum_args['forum_id'] );
 		$group_id = ! empty( $forum_args['group_id'] )
-			? $forum_args['group_id']
+			? bbp_parse_int( $forum_args['group_id'] )
 			: bp_get_current_group_id();
 
 		bbp_add_forum_id_to_group( $group_id, $forum_id );
@@ -1340,7 +1365,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.1.0 bbPress (r3654)
 	 *
-	 * @param array $forum_args Forum and group IDs to disconnect.
+	 * @param array<string, mixed> $forum_args Forum and group IDs to disconnect.
 	 *
 	 * @return void
 	 */
@@ -1354,7 +1379,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		// Validate forum_id
 		$forum_id = bbp_get_forum_id( $forum_args['forum_id'] );
 		$group_id = ! empty( $forum_args['group_id'] )
-			? $forum_args['group_id']
+			? bbp_parse_int( $forum_args['group_id'] )
 			: bp_get_current_group_id();
 
 		bbp_remove_forum_id_from_group( $group_id, $forum_id );
@@ -1425,6 +1450,9 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 			// Get forum from ID
 			$forum = bbp_get_forum( $forum_id );
+			if ( ! ( $forum instanceof WP_Post ) ) {
+				continue;
+			}
 
 			// Check for change
 			if ( $group->status !== $forum->post_status ) {
@@ -1454,6 +1482,9 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 			// Get forum from ID
 			$forum = bbp_get_forum( $forum_ids[0] );
+			if ( ! ( $forum instanceof WP_Post ) ) {
+				return;
+			}
 
 			// Only update the forum if changes are being made
 			if (
@@ -1661,7 +1692,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 					// If no topic, 404
 					if ( ! bbp_topics() ) {
-						bp_do_404( bbp_get_forum_permalink( $forum_id ) );
+						bp_do_404();
 
 						// Only wrap title in H2 if not empty
 						$title = bbp_get_forum_title();
@@ -1693,11 +1724,13 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 						$wp_query = bbp_get_wp_query();
 
 						// Set the edit switches
-						$wp_query->bbp_is_edit       = true;
-						$wp_query->bbp_is_topic_edit = true;
+						if ( $wp_query instanceof WP_Query ) {
+							$wp_query->bbp_is_edit       = true;
+							$wp_query->bbp_is_topic_edit = true;
+						}
 
 						// Setup the global forum ID
-						$bbp->current_topic_id       = get_the_ID();
+						$bbp->current_topic_id = bbp_get_topic_id();
 
 						// Merge
 						if ( bbp_is_get_action( array( 'merge', 'bbp-merge-topic' ) ) ) :
@@ -1737,15 +1770,18 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 					// Check the reply and its topic before rendering either one.
 					$reply_visible = bbp_replies();
-					if ( $reply_visible ) {
-						$reply_id = bbp_get_reply_id( $bbp->reply_query->post->ID );
+					$reply = $bbp->reply_query->post;
+					if ( $reply_visible && ( $reply instanceof WP_Post ) ) {
+						$reply_id = bbp_get_reply_id( $reply->ID );
 						$topic_id = bbp_get_reply_topic_id( $reply_id );
 						$reply_visible = ( bbp_get_reply_forum_id( $reply_id ) === $forum_id ) && ( bbp_is_reply_public( $reply_id ) || current_user_can( 'read_reply', $reply_id ) ) && ( bbp_is_topic_public( $topic_id ) || current_user_can( 'read_topic', $topic_id ) );
+					} else {
+						$reply_visible = false;
 					}
 
 					// If no topic, 404
 					if ( ! $reply_visible ) {
-						bp_do_404( bbp_get_forum_permalink( $forum_id ) );
+						bp_do_404();
 
 						// Only wrap title in H2 if not empty
 						$title = bbp_get_forum_title();
@@ -1773,11 +1809,13 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 						$wp_query = bbp_get_wp_query();
 
 						// Set the edit switches
-						$wp_query->bbp_is_edit       = true;
-						$wp_query->bbp_is_reply_edit = true;
+						if ( $wp_query instanceof WP_Query ) {
+							$wp_query->bbp_is_edit       = true;
+							$wp_query->bbp_is_reply_edit = true;
+						}
 
 						// Setup the global reply ID
-						$bbp->current_reply_id       = get_the_ID();
+						$bbp->current_reply_id = bbp_get_reply_id();
 
 						// Move
 						if ( bbp_is_get_action( array( 'move', 'bbp-move-reply' ) ) ) :
@@ -1814,8 +1852,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.3.0 bbPress (r4809)
 	 *
 	 * @access private
-	 * @param array $super the super sticky post ID's.
-	 * @return array (empty)
+	 * @param array<array-key, mixed> $super the super sticky post ID's.
+	 * @return array<array-key, mixed> (empty)
 	 */
 	public function no_super_stickies( $super = array() ) {
 		$super = array();
@@ -1828,8 +1866,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.3.0 bbPress (r4809)
 	 *
 	 * @access private
-	 * @param array $args Topic link arguments.
-	 * @return array Arguments without the to-front link.
+	 * @param array<string, mixed> $args Topic link arguments.
+	 * @return array<string, mixed> Arguments without the to-front link.
 	 */
 	public function unset_super_sticky( $args = array() ) {
 		if ( isset( $args['super'] ) ) {
@@ -1844,13 +1882,16 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 * @since 2.3.0 bbPress (r4809)
 	 *
 	 * @access private
-	 * @param string $retval Topic admin link markup.
-	 * @param array  $args   Topic link arguments.
+	 * @param string               $retval Topic admin link markup.
+	 * @param array<string, mixed> $args   Topic link arguments.
 	 * @return string Markup without the to-front link.
 	 */
 	public function hide_super_sticky_admin_link( $retval = '', $args = array() ) {
 		if ( strpos( $retval, '(' ) ) {
-			$retval = preg_replace( '/(\(.+?)+(\))/i', '', $retval );
+			$replacement = preg_replace( '/(\(.+?)+(\))/i', '', $retval );
+			if ( null !== $replacement ) {
+				$retval = $replacement;
+			}
 		}
 
 		return $retval;
@@ -1903,7 +1944,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 			// Include pagination
 			} else {
-				$redirect_url = trailingslashit( $topic_url ) . trailingslashit( bbp_get_paged_slug() ) . trailingslashit( $reply_page );
+				$redirect_url = trailingslashit( $topic_url ) . trailingslashit( bbp_get_paged_slug() ) . trailingslashit( (string) $reply_page );
 			}
 
 			if ( ! empty( $group_ids ) ) {
@@ -1945,7 +1986,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		$group = groups_get_current_group();
 
 		// If this is a group of any kind, empty out the redirect URL
-		if ( bp_is_group_admin_screen( $this->slug ) ) {
+		if ( bp_is_group_admin_screen( $this->slug ) && ( $group instanceof BP_Groups_Group ) ) {
 			$redirect_url = trailingslashit( bp_get_root_domain() . '/' . bp_get_groups_root_slug() . '/' . $group->slug . '/admin/' . $this->slug );
 		}
 
@@ -2121,8 +2162,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.6.20 bbPress (r7878)
 	 *
-	 * @param int|BP_Groups_Group $group_id Group ID or group object.
-	 * @param array               $action_variables Group forum route parts.
+	 * @param int|BP_Groups_Group $group_id         Group ID or group object.
+	 * @param array<int, mixed>   $action_variables Group forum route parts.
 	 * @return string
 	 */
 	private function group_forum_url( $group_id = 0, $action_variables = array() ) {
@@ -2146,7 +2187,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		$retval = trailingslashit( $this->group_url( $group_id ) ) . trailingslashit( $this->slug );
 
 		foreach ( $action_variables as $action_variable ) {
-			$retval .= trailingslashit( $action_variable );
+			$retval .= trailingslashit( bbp_parse_string( $action_variable ) );
 		}
 
 		return user_trailingslashit( $retval );
@@ -2289,6 +2330,9 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 			$retval = add_query_arg( 'bbp_topic_id', $pending_topic_id, $retval );
 			$retval = bbp_add_view_all( $retval, true );
 		}
+		if ( false === $retval ) {
+			return false;
+		}
 
 		return $this->add_subforum_route_id( $retval, $forum_id, $group_id );
 	}
@@ -2300,7 +2344,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param string $url       Original permalink.
 	 * @param int    $forum_id Forum ID.
-	 * @return string
+	 * @return string|false
 	 */
 	public function map_forum_permalink_to_group( $url, $forum_id ) {
 		return $this->maybe_map_permalink_to_group( $forum_id, $url );
@@ -2313,7 +2357,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param string $url       Original permalink.
 	 * @param int    $topic_id Topic ID.
-	 * @return string
+	 * @return string|false
 	 */
 	public function map_topic_permalink_to_group( $url, $topic_id ) {
 		return $this->maybe_map_permalink_to_group( $topic_id, $url );
@@ -2326,7 +2370,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param string $url       Original permalink.
 	 * @param int    $reply_id Reply ID.
-	 * @return string
+	 * @return string|false
 	 */
 	public function map_reply_permalink_to_group( $url, $reply_id ) {
 		return $this->maybe_map_permalink_to_group( bbp_get_reply_topic_id( $reply_id ), $url );
@@ -2377,11 +2421,11 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.7.0 bbPress (r8409)
 	 *
-	 * @param array|string $pagination Pagination arguments or rendered links.
-	 * @return array|string Pagination arguments or rendered links.
+	 * @param array<string, mixed>|string $pagination Pagination arguments or rendered links.
+	 * @return array<string, mixed>|string Pagination arguments or rendered links.
 	 */
 	public function topic_loop_pagination( $pagination ) {
-		if ( ! is_array( $pagination ) || empty( $pagination['base'] ) || false === strpos( $pagination['base'], 'bbp_group_forum_id=' ) ) {
+		if ( ! is_array( $pagination ) || empty( $pagination['base'] ) || ! is_string( $pagination['base'] ) || false === strpos( $pagination['base'], 'bbp_group_forum_id=' ) ) {
 			return $pagination;
 		}
 
@@ -2409,7 +2453,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param string $url      Topic edit URL.
 	 * @param int    $topic_id Topic ID.
-	 * @return string Topic edit URL.
+	 * @return string|false Topic edit URL, or false when unavailable.
 	 */
 	public function map_topic_edit_url_to_group( $url, $topic_id ) {
 
@@ -2429,6 +2473,9 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		}
 
 		$url = bbp_add_view_all( $url, $pending );
+		if ( false === $url ) {
+			return false;
+		}
 
 		return $this->add_subforum_route_id( $url, $forum_id, $group_ids[0] );
 	}
@@ -2468,7 +2515,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param string  $url  Original post URL.
 	 * @param WP_Post $post Post to map.
-	 * @return string
+	 * @return string|false
 	 */
 	public function post_link( $url, $post ) {
 		return $this->maybe_map_permalink_to_group( $post->ID, $url );
@@ -2481,7 +2528,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param string $url     Original page URL.
 	 * @param int    $post_id Page ID.
-	 * @return string
+	 * @return string|false
 	 */
 	public function page_link( $url, $post_id ) {
 		return $this->maybe_map_permalink_to_group( $post_id, $url );
@@ -2494,7 +2541,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @param string  $url  Original post type URL.
 	 * @param WP_Post $post Post to map.
-	 * @return string
+	 * @return string|false
 	 */
 	public function post_type_link( $url, $post ) {
 		return $this->maybe_map_permalink_to_group( $post->ID, $url );
@@ -2505,8 +2552,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.2.0 bbPress (r4395)
 	 *
-	 * @param array $args Topic pagination arguments.
-	 * @return array
+	 * @param array<string, mixed> $args Topic pagination arguments.
+	 * @return array<string, mixed>
 	 */
 	public function topic_pagination( $args ) {
 		$forum_id = bbp_get_forum_id();
@@ -2537,8 +2584,8 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.2.0 bbPress (r4395)
 	 *
-	 * @param array $args Reply pagination arguments.
-	 * @return array
+	 * @param array<string, mixed> $args Reply pagination arguments.
+	 * @return array<string, mixed>
 	 */
 	public function replies_pagination( $args ) {
 		$topic_id = bbp_get_topic_id();
@@ -2621,7 +2668,9 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		}
 
 		// Set the 'paged' WP_Query var to the new action-based value
-		$query->set( 'paged', $page_number );
+		if ( $query instanceof WP_Query ) {
+			$query->set( 'paged', $page_number );
+		}
 
 		// Return the filtered/modified object
 		return $query;
@@ -2642,14 +2691,24 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 			return;
 		}
 
+		$is_topic = bbp_is_single_topic();
+		$topic_id = 0;
+		$slug     = '';
+
 		// Viewing a single forum
 		if ( bbp_is_single_forum() ) {
 			$forum_id  = get_the_ID();
+			if ( false === $forum_id ) {
+				return;
+			}
 			$group_ids = bbp_get_forum_inherited_group_ids( $forum_id );
 
 		// Viewing a single topic
-		} elseif ( bbp_is_single_topic() ) {
+		} elseif ( $is_topic ) {
 			$topic_id  = get_the_ID();
+			if ( false === $topic_id ) {
+				return;
+			}
 			$slug      = bbp_is_topic_pending( $topic_id )
 				? bbp_get_pending_status_id()
 				: get_post_field( 'post_name', $topic_id );
@@ -2670,7 +2729,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		$group_id = $group_ids[0];
 		$group    = groups_get_group( array( 'group_id' => $group_id ) );
 
-		if ( bbp_is_single_topic() && bbp_is_topic_pending( $topic_id ) ) {
+		if ( $is_topic && bbp_is_topic_pending( $topic_id ) ) {
 			$redirect_to = $this->group_forum_url(
 				$group,
 				array( $this->topic_slug, bbp_get_pending_status_id() )
@@ -2681,13 +2740,17 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		}
 
 		// Add topic slug to URL
-		if ( bbp_is_single_topic() && ! bbp_is_topic_pending( $topic_id ) ) {
+		if ( $is_topic && ! bbp_is_topic_pending( $topic_id ) ) {
 			$redirect_to  = trailingslashit( $redirect_to . $this->topic_slug . '/' . $slug );
 		}
 
-		if ( bbp_is_single_topic() && bbp_is_topic_pending( $topic_id ) ) {
+		if ( $is_topic && bbp_is_topic_pending( $topic_id ) ) {
 			$redirect_to = add_query_arg( 'bbp_topic_id', $topic_id, $redirect_to );
 			$redirect_to = bbp_add_view_all( $redirect_to, true );
+		}
+
+		if ( false === $redirect_to ) {
+			return;
 		}
 
 		$redirect_to = $this->add_subforum_route_id( $redirect_to, $forum_id, $group_id );
@@ -2702,12 +2765,12 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *
 	 * @since 2.2.0 bbPress (r4399)
 	 *
-	 * @param array $args Arguments from BBP_BuddyPress_Activity::record_activity().
+	 * @param array<string, mixed> $args Arguments from BBP_BuddyPress_Activity::record_activity().
 	 *
-	 * @return array
+	 * @return array<string, mixed>
 	 */
 	public function map_activity_to_group( $args = array() ) {
-		$parent_id = ! empty( $args['secondary_item_id'] ) ? absint( $args['secondary_item_id'] ) : 0;
+		$parent_id = ! empty( $args['secondary_item_id'] ) ? abs( bbp_parse_int( $args['secondary_item_id'] ) ) : 0;
 		$forum_id = empty( $parent_id )
 			? 0
 			: ( bbp_is_forum( $parent_id ) ? $parent_id : bbp_get_topic_forum_id( $parent_id ) );

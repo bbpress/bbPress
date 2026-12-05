@@ -25,8 +25,8 @@ add_action( 'bbp_get_request', 'bbp_buddypress_mark_notifications', 1 );
  * @since 2.6.0 bbPress (r5232)
  *
  * @see BP_Notifications_Notification::get()
- * @param array $component_names Registered notification component names.
- * @return array
+ * @param array<int, string> $component_names Registered notification component names.
+ * @return array<int, string>
  */
 function bbp_filter_notifications_get_registered_components( $component_names = array() ) {
 
@@ -58,7 +58,7 @@ function bbp_filter_notifications_get_registered_components( $component_names = 
  * @param string $component_action_name Canonical notification action.
  * @param string $component_name        Notification component ID.
  * @param int    $id                    Notification ID.
- * @return string|array Notification markup or BuddyBar data.
+ * @return string|array<string, mixed> Notification markup or BuddyBar data.
  */
 function bbp_format_buddypress_notifications( $content, $item_id, $secondary_item_id, $action_item_count, $format, $component_action_name, $component_name, $id ) {
 
@@ -177,13 +177,13 @@ function bbp_format_buddypress_notifications( $content, $item_id, $secondary_ite
  *
  * @since 2.5.0 bbPress (r5155)
  *
- * @param int   $reply_id       Reply ID.
- * @param int   $topic_id       Topic ID.
- * @param int   $forum_id       Unused forum ID.
- * @param array $anonymous_data Unused anonymous poster data.
- * @param int   $author_id      Reply author ID.
- * @param bool  $is_edit        Whether this is an edit action.
- * @param int   $reply_to       Parent reply ID.
+ * @param int                  $reply_id       Reply ID.
+ * @param int                  $topic_id       Topic ID.
+ * @param int                  $forum_id       Unused forum ID.
+ * @param array<string, mixed> $anonymous_data Unused anonymous poster data.
+ * @param int                  $author_id      Reply author ID.
+ * @param bool                 $is_edit        Whether this is an edit action.
+ * @param int                  $reply_to       Parent reply ID.
  * @return void
  */
 function bbp_buddypress_add_notification( $reply_id = 0, $topic_id = 0, $forum_id = 0, $anonymous_data = array(), $author_id = 0, $is_edit = false, $reply_to = 0 ) {
@@ -195,6 +195,11 @@ function bbp_buddypress_add_notification( $reply_id = 0, $topic_id = 0, $forum_i
 
 	// Bail if the reply is not published
 	if ( ! bbp_is_reply_published( $reply_id ) ) {
+		return;
+	}
+
+	$reply = bbp_get_post_by_id( $reply_id );
+	if ( ! $reply instanceof WP_Post ) {
 		return;
 	}
 
@@ -213,7 +218,7 @@ function bbp_buddypress_add_notification( $reply_id = 0, $topic_id = 0, $forum_i
 		'item_id'          => $reply_id,
 		'component_name'   => bbp_get_component_name(),
 		'component_action' => 'bbp_new_reply_' . $topic_id,
-		'date_notified'    => get_post( $reply_id )->post_date,
+		'date_notified'    => $reply->post_date,
 	);
 
 	// Notify the topic author if not the current reply author
@@ -254,7 +259,7 @@ function bbp_buddypress_mark_notifications( $action = '' ) {
 
 	// Get required data
 	$user_id  = bp_loggedin_user_id();
-	$topic_id = absint( $_GET['topic_id'] );
+	$topic_id = abs( bbp_parse_int( $_GET['topic_id'] ) );
 
 	// By default, Redirect to this topic ID
 	$redirect_id = $topic_id;
@@ -312,10 +317,10 @@ function bbp_buddypress_mark_notifications( $action = '' ) {
 		 *
 		 * @since 2.5.0 bbPress (r5192)
 		 *
-		 * @param bool $marked Whether marked.
-		 * @param int $user_id The user ID.
-		 * @param int $topic_id The topic ID.
-		 * @param string $action The action.
+		 * @param int|false $marked   Number marked, or false when none were marked.
+		 * @param int       $user_id  The user ID.
+		 * @param int       $topic_id The topic ID.
+		 * @param string    $action   The action.
 		 */
 		do_action( 'bbp_notifications_handler', $marked, $user_id, $topic_id, $action );
 	}

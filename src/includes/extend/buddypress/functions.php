@@ -32,8 +32,8 @@ add_filter( 'bbp_moderation_notification_recipient_type_user_ids',    'bbp_filte
  *
  * @since 2.7.0 bbPress (r8089)
  *
- * @param array $labels Recipient type labels.
- * @return array Recipient type labels.
+ * @param array<string, string> $labels Recipient type labels.
+ * @return array<string, string> Recipient type labels.
  */
 function bbp_filter_group_moderation_notification_recipient_type_labels( $labels ) {
 	if ( bp_is_active( 'groups' ) ) {
@@ -48,11 +48,11 @@ function bbp_filter_group_moderation_notification_recipient_type_labels( $labels
  *
  * @since 2.7.0 bbPress (r8089)
  *
- * @param array  $user_ids      User IDs.
- * @param string $recipient_type Recipient type ID.
- * @param int    $post_id       Pending topic or reply ID.
- * @param int    $forum_id      Forum ID.
- * @return array User IDs.
+ * @param array<int, int|string> $user_ids       User IDs.
+ * @param string                 $recipient_type Recipient type ID.
+ * @param int                    $post_id        Pending topic or reply ID.
+ * @param int                    $forum_id       Forum ID.
+ * @return array<int, int|string> User IDs.
  */
 function bbp_filter_group_moderation_notification_recipient_type_user_ids( $user_ids, $recipient_type, $post_id, $forum_id ) {
 	if ( ( 'group_moderators' !== $recipient_type ) || empty( $forum_id ) || ! bp_is_active( 'groups' ) || ! bbp_is_forum_group_forum( $forum_id ) ) {
@@ -500,7 +500,7 @@ function bbp_maybe_delete_group_forum_root( $forum_id = 0 ) {
 	}
 
 	// Get the group root
-	$group_root = (int) get_option( '_bbp_group_forums_root_id', 0 );
+	$group_root = bbp_parse_int( get_option( '_bbp_group_forums_root_id', 0 ) );
 
 	// Delete the group root if the forum just got deleted
 	if ( $group_root === $forum_id ) {
@@ -528,7 +528,8 @@ function bbp_maybe_create_group_forum_root() {
 	}
 
 	// Bail if nonce check fails
-	if ( ! wp_verify_nonce( $_GET['_wpnonce'], '_bbp_group_forums_root_id' ) ) {
+	$nonce = bbp_parse_string( $_GET['_wpnonce'] );
+	if ( ! wp_verify_nonce( $nonce, '_bbp_group_forums_root_id' ) ) {
 		return;
 	}
 
@@ -573,7 +574,7 @@ function bbp_maybe_create_group_forum_root() {
  *
  * @param int $group_id Group ID.
  *
- * @return array
+ * @return int[] Forum IDs.
  */
 function bbp_get_group_forum_ids( $group_id = 0 ) {
 
@@ -601,7 +602,9 @@ function bbp_get_group_forum_ids( $group_id = 0 ) {
 	 * @param array $forum_ids The forum ids for a group.
 	 * @param int $group_id Group ID.
 	 */
-	return (array) apply_filters( 'bbp_get_group_forum_ids', $forum_ids, $group_id );
+	$filtered_ids = apply_filters( 'bbp_get_group_forum_ids', $forum_ids, $group_id );
+
+	return bbp_parse_filtered_id_list( $forum_ids, $filtered_ids );
 }
 
 /**
@@ -611,7 +614,7 @@ function bbp_get_group_forum_ids( $group_id = 0 ) {
  *
  * @param int $forum_id Forum ID.
  *
- * @return array
+ * @return int[] Group IDs.
  */
 function bbp_get_forum_group_ids( $forum_id = 0 ) {
 
@@ -639,7 +642,9 @@ function bbp_get_forum_group_ids( $forum_id = 0 ) {
 	 * @param array $group_ids The group ids for a forum.
 	 * @param int $forum_id Forum ID.
 	 */
-	return (array) apply_filters( 'bbp_get_forum_group_ids', $group_ids, $forum_id );
+	$filtered_ids = apply_filters( 'bbp_get_forum_group_ids', $group_ids, $forum_id );
+
+	return bbp_parse_filtered_id_list( $group_ids, $filtered_ids );
 }
 
 /**
@@ -751,7 +756,7 @@ function bbp_get_group_forum_route_forum_id( $group_id = 0 ) {
 	}
 
 	$forum_id = isset( $_GET['bbp_group_forum_id'] )
-		? absint( wp_unslash( $_GET['bbp_group_forum_id'] ) )
+		? abs( bbp_parse_int( wp_unslash( $_GET['bbp_group_forum_id'] ) ) )
 		: $root_id;
 
 	return bbp_is_forum_in_group( $forum_id, $group_id )
@@ -765,10 +770,10 @@ function bbp_get_group_forum_route_forum_id( $group_id = 0 ) {
  *
  * @since 2.1.0 bbPress (r3654)
  *
- * @param int   $group_id Group ID.
- * @param array $forum_ids Forum IDs.
+ * @param int                     $group_id  Group ID.
+ * @param array<array-key, mixed> $forum_ids Forum IDs.
  *
- * @return int|bool
+ * @return int|bool Update result.
  */
 function bbp_update_group_forum_ids( $group_id = 0, $forum_ids = array() ) {
 
@@ -789,10 +794,10 @@ function bbp_update_group_forum_ids( $group_id = 0, $forum_ids = array() ) {
  *
  * @since 2.1.0 bbPress (r3654)
  *
- * @param int   $forum_id Forum ID.
- * @param array $group_ids Group IDs.
+ * @param int                     $forum_id  Forum ID.
+ * @param array<array-key, mixed> $group_ids Group IDs.
  *
- * @return int|bool
+ * @return int|bool Update result.
  */
 function bbp_update_forum_group_ids( $forum_id = 0, $group_ids = array() ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
@@ -812,7 +817,7 @@ function bbp_update_forum_group_ids( $forum_id = 0, $group_ids = array() ) {
  * @param int $forum_id Forum ID.
  * @param int $group_id Group ID.
  *
- * @return int|bool
+ * @return int|bool|null Update result, or null when the relationship already exists.
  */
 function bbp_add_group_id_to_forum( $forum_id = 0, $group_id = 0 ) {
 
@@ -832,6 +837,8 @@ function bbp_add_group_id_to_forum( $forum_id = 0, $group_id = 0 ) {
 		$group_ids[] = $group_id;
 		return bbp_update_forum_group_ids( $forum_id, $group_ids );
 	}
+
+	return null;
 }
 
 /**
@@ -842,7 +849,7 @@ function bbp_add_group_id_to_forum( $forum_id = 0, $group_id = 0 ) {
  * @param int $group_id Group ID.
  * @param int $forum_id Forum ID.
  *
- * @return int|bool
+ * @return int|bool|null Update result, or null when the relationship already exists.
  */
 function bbp_add_forum_id_to_group( $group_id = 0, $forum_id = 0 ) {
 
@@ -862,6 +869,8 @@ function bbp_add_forum_id_to_group( $group_id = 0, $forum_id = 0 ) {
 		$forum_ids[] = $forum_id;
 		return bbp_update_group_forum_ids( $group_id, $forum_ids );
 	}
+
+	return null;
 }
 
 /**
@@ -872,7 +881,7 @@ function bbp_add_forum_id_to_group( $group_id = 0, $forum_id = 0 ) {
  * @param int $forum_id Forum ID.
  * @param int $group_id Group ID.
  *
- * @return int|bool
+ * @return int|bool|null Update result, or null when the relationship does not exist.
  */
 function bbp_remove_group_id_from_forum( $forum_id = 0, $group_id = 0 ) {
 
@@ -892,6 +901,8 @@ function bbp_remove_group_id_from_forum( $forum_id = 0, $group_id = 0 ) {
 		$group_ids = array_diff( array_values( $group_ids ), (array) $group_id );
 		return bbp_update_forum_group_ids( $forum_id, $group_ids );
 	}
+
+	return null;
 }
 
 /**
@@ -902,7 +913,7 @@ function bbp_remove_group_id_from_forum( $forum_id = 0, $group_id = 0 ) {
  * @param int $group_id Group ID.
  * @param int $forum_id Forum ID.
  *
- * @return int|bool
+ * @return int|bool|null Update result, or null when the relationship does not exist.
  */
 function bbp_remove_forum_id_from_group( $group_id = 0, $forum_id = 0 ) {
 
@@ -922,6 +933,8 @@ function bbp_remove_forum_id_from_group( $group_id = 0, $forum_id = 0 ) {
 		$forum_ids = array_diff( array_values( $forum_ids ), (array) $forum_id );
 		return bbp_update_group_forum_ids( $group_id, $forum_ids );
 	}
+
+	return null;
 }
 
 /**
@@ -1031,7 +1044,7 @@ function bbp_get_group_pending_topic_id() {
 		return 0;
 	}
 
-	$topic_id  = absint( wp_unslash( $_GET['bbp_topic_id'] ) );
+	$topic_id  = abs( bbp_parse_int( wp_unslash( $_GET['bbp_topic_id'] ) ) );
 	$forum_id  = bbp_get_topic_forum_id( $topic_id );
 	$route_id  = bbp_get_group_forum_route_forum_id();
 
@@ -1070,15 +1083,15 @@ function bbp_group_is_admin() {
 		return false;
 	}
 
-	$bbp = bbpress();
+	$user = wp_get_current_user();
 
 	// Set the global if not set
-	if ( ! isset( $bbp->current_user->is_group_admin ) ) {
-		$bbp->current_user->is_group_admin = groups_is_user_admin( bp_loggedin_user_id(), bp_get_current_group_id() );
+	if ( ! isset( $user->is_group_admin ) ) {
+		$user->is_group_admin = (bool) groups_is_user_admin( bp_loggedin_user_id(), bp_get_current_group_id() );
 	}
 
 	// Return the value
-	return (bool) $bbp->current_user->is_group_admin;
+	return (bool) $user->is_group_admin;
 }
 
 /**
@@ -1095,15 +1108,15 @@ function bbp_group_is_mod() {
 		return false;
 	}
 
-	$bbp = bbpress();
+	$user = wp_get_current_user();
 
 	// Set the global if not set
-	if ( ! isset( $bbp->current_user->is_group_mod ) ) {
-		$bbp->current_user->is_group_mod = groups_is_user_mod( bp_loggedin_user_id(), bp_get_current_group_id() );
+	if ( ! isset( $user->is_group_mod ) ) {
+		$user->is_group_mod = (bool) groups_is_user_mod( bp_loggedin_user_id(), bp_get_current_group_id() );
 	}
 
 	// Return the value
-	return (bool) $bbp->current_user->is_group_mod;
+	return (bool) $user->is_group_mod;
 }
 
 /**
@@ -1120,15 +1133,15 @@ function bbp_group_is_member() {
 		return false;
 	}
 
-	$bbp = bbpress();
+	$user = wp_get_current_user();
 
 	// Set the global if not set
-	if ( ! isset( $bbp->current_user->is_group_member ) ) {
-		$bbp->current_user->is_group_member = groups_is_user_member( bp_loggedin_user_id(), bp_get_current_group_id() );
+	if ( ! isset( $user->is_group_member ) ) {
+		$user->is_group_member = (bool) groups_is_user_member( bp_loggedin_user_id(), bp_get_current_group_id() );
 	}
 
 	// Return the value
-	return (bool) $bbp->current_user->is_group_member;
+	return (bool) $user->is_group_member;
 }
 
 /**
@@ -1145,15 +1158,15 @@ function bbp_group_is_banned() {
 		return false;
 	}
 
-	$bbp = bbpress();
+	$user = wp_get_current_user();
 
 	// Set the global if not set
-	if ( ! isset( $bbp->current_user->is_group_banned ) ) {
-		$bbp->current_user->is_group_banned = groups_is_user_banned( bp_loggedin_user_id(), bp_get_current_group_id() );
+	if ( ! isset( $user->is_group_banned ) ) {
+		$user->is_group_banned = (bool) groups_is_user_banned( bp_loggedin_user_id(), bp_get_current_group_id() );
 	}
 
 	// Return the value
-	return (bool) $bbp->current_user->is_group_banned;
+	return (bool) $user->is_group_banned;
 }
 
 /**
@@ -1170,15 +1183,15 @@ function bbp_group_is_creator() {
 		return false;
 	}
 
-	$bbp = bbpress();
+	$user = wp_get_current_user();
 
 	// Set the global if not set
-	if ( ! isset( $bbp->current_user->is_group_creator ) ) {
-		$bbp->current_user->is_group_creator = groups_is_user_creator( bp_loggedin_user_id(), bp_get_current_group_id() );
+	if ( ! isset( $user->is_group_creator ) ) {
+		$user->is_group_creator = (bool) groups_is_user_creator( bp_loggedin_user_id(), bp_get_current_group_id() );
 	}
 
 	// Return the value
-	return (bool) $bbp->current_user->is_group_creator;
+	return (bool) $user->is_group_creator;
 }
 
 /* BuddyPress Activity Action Callbacks ***************************************/
@@ -1188,7 +1201,7 @@ function bbp_group_is_creator() {
  *
  * @since 2.6.0 bbPress (r6370)
  *
- * @return array
+ * @return array<string, mixed>
  */
 function bbp_get_activity_actions() {
 
@@ -1220,9 +1233,9 @@ function bbp_get_activity_actions() {
  *
  * @since 2.6.0 bbPress (r6370)
  *
- * @param string               $type     The type of post. Expects `topic` or `reply`.
- * @param string               $action   The current action string.
- * @param BP_Activity_Activity $activity The BuddyPress activity object.
+ * @param string                              $type     The type of post. Expects `topic` or `reply`.
+ * @param string                              $action   The current action string.
+ * @param BP_Activity_Activity|stdClass|false $activity The BuddyPress activity object.
  *
  * @return string The formatted activity action.
  */
@@ -1240,7 +1253,10 @@ function bbp_format_activity_action_new_post( $type = '', $action = '', $activit
 	// phpcs:ignore PHPCompatibility.FunctionUse.ArgumentFunctionsReportCurrentValue.NeedsInspection
 	$intercept = bbp_maybe_intercept( __FUNCTION__, func_get_args() );
 	if ( bbp_is_intercepted( $intercept ) ) {
-		return $intercept;
+		return bbp_parse_string( $intercept );
+	}
+	if ( ! is_object( $activity ) ) {
+		return $action;
 	}
 
 	// Groups component
@@ -1279,19 +1295,22 @@ function bbp_format_activity_action_new_post( $type = '', $action = '', $activit
 	$forum_link      = '<a href="' . esc_url( $forum_permalink ) . '">' . esc_html( $forum_title ) . '</a>';
 
 	// Format
-	$activity_action = sprintf( $actions[ $type ], $user_link, $topic_link, $forum_link );
+	$format          = bbp_parse_string( $actions[ $type ] );
+	$activity_action = sprintf( $format, $user_link, $topic_link, $forum_link );
 
 	/**
 	 * Filters the formatted activity action new activity string.
 	 *
 	 * @since 2.6.0 bbPress (r6370)
 	 *
-	 * @param string               $activity_action Activity action string value.
-	 * @param string               $type            The type of post. Expects `topic` or `reply`.
-	 * @param string               $action          The current action string.
-	 * @param BP_Activity_Activity $activity        The BuddyPress activity object.
+	 * @param string $activity_action Activity action string value.
+	 * @param string $type            The type of post. Expects `topic` or `reply`.
+	 * @param string $action          The current action string.
+	 * @param object $activity        The BuddyPress activity object.
 	 */
-	return apply_filters( 'bbp_format_activity_action_new_post', $activity_action, $type, $action, $activity );
+	$activity_action = apply_filters( 'bbp_format_activity_action_new_post', $activity_action, $type, $action, $activity );
+
+	return bbp_parse_string( $activity_action );
 }
 
 /**
@@ -1299,8 +1318,8 @@ function bbp_format_activity_action_new_post( $type = '', $action = '', $activit
  *
  * @since 2.6.0 bbPress (r6370)
  *
- * @param string $action   The current action string.
- * @param object $activity The BuddyPress activity object.
+ * @param string                        $action   The current action string.
+ * @param BP_Activity_Activity|stdClass $activity The BuddyPress activity object.
  *
  * @return string The formatted activity action.
  */
@@ -1312,8 +1331,8 @@ function bbp_format_activity_action_new_topic( $action, $activity ) {
 	 *
 	 * @since 2.6.0 bbPress (r6370)
 	 *
-	 * @param string               $action   Activity action string value
-	 * @param BP_Activity_Activity $activity Activity item object
+	 * @param string $action   Activity action string value
+	 * @param object $activity Activity item object
 	 */
 	return apply_filters( 'bbp_format_activity_action_new_topic', $action, $activity );
 }
@@ -1323,8 +1342,8 @@ function bbp_format_activity_action_new_topic( $action, $activity ) {
  *
  * @since 2.6.0 bbPress (r6370)
  *
- * @param string $action   The current action string.
- * @param object $activity The BuddyPress activity object.
+ * @param string                        $action   The current action string.
+ * @param BP_Activity_Activity|stdClass $activity The BuddyPress activity object.
  *
  * @return string The formatted activity action
  */
@@ -1336,8 +1355,8 @@ function bbp_format_activity_action_new_reply( $action, $activity ) {
 	 *
 	 * @since 2.6.0 bbPress (r6370)
 	 *
-	 * @param string               $action   Activity action string value
-	 * @param BP_Activity_Activity $activity Activity item object
+	 * @param string $action   Activity action string value
+	 * @param object $activity Activity item object
 	 */
 	return apply_filters( 'bbp_format_activity_action_new_reply', $action, $activity );
 }

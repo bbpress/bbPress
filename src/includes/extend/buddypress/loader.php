@@ -45,7 +45,7 @@ class BBP_Forums_Component extends BP_Component {
 	 *
 	 * @since 2.6.14 bbPress (r7305)
 	 *
-	 * @var void|BBP_BuddyPress_Members
+	 * @var void|BBP_BuddyPress_Activity
 	 */
 	public $activity;
 
@@ -69,7 +69,7 @@ class BBP_Forums_Component extends BP_Component {
 	/**
 	 * Include BuddyPress classes and functions.
 	 *
-	 * @param array $includes Additional files to include.
+	 * @param list<string> $includes Additional files to include.
 	 * @return void
 	 */
 	public function includes( $includes = array() ) {
@@ -120,7 +120,7 @@ class BBP_Forums_Component extends BP_Component {
 	 *
 	 * @since 2.1.0 bbPress (r3552)
 	 *
-	 * @param array $args Component arguments replaced with bbPress defaults.
+	 * @param array<string, mixed> $args Component arguments replaced with bbPress defaults.
 	 * @return void
 	 */
 	public function setup_globals( $args = array() ) {
@@ -224,8 +224,8 @@ class BBP_Forums_Component extends BP_Component {
 	 *
 	 * @since 2.1.0 bbPress (r3552)
 	 *
-	 * @param array $main_nav Main navigation items.
-	 * @param array $sub_nav  Secondary navigation items.
+	 * @param array<array-key, mixed> $main_nav Main navigation items.
+	 * @param array<array-key, mixed> $sub_nav  Secondary navigation items.
 	 * @return void
 	 */
 	public function setup_nav( $main_nav = array(), $sub_nav = array() ) {
@@ -341,7 +341,7 @@ class BBP_Forums_Component extends BP_Component {
 	 *
 	 * @since 2.1.0 bbPress (r3552)
 	 *
-	 * @param array $wp_admin_nav Admin bar navigation items.
+	 * @param array<array-key, mixed> $wp_admin_nav Admin bar navigation items.
 	 * @return void
 	 */
 	public function setup_admin_bar( $wp_admin_nav = array() ) {

@@ -25,12 +25,6 @@ parameters:
 			path: src/includes/admin/classes/class-bbp-admin.php
 
 		-
-			message: '#^Function bp_is_root_blog not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: src/includes/admin/classes/class-bbp-admin.php
-
-		-
 			message: '#^Action callback returns int but should not return anything\.$#'
 			identifier: return.void
 			count: 1
@@ -50,18 +44,6 @@ parameters:
 			path: src/includes/core/abstraction.php
 
 		-
-			message: '#^Function buddypress not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: src/includes/admin/settings.php
-
-		-
-			message: '#^Function buddypress not found\.$#'
-			identifier: function.notFound
-			count: 2
-			path: src/includes/admin/slug-translations.php
-
-		-
 			message: '#^Action callback returns int but should not return anything\.$#'
 			identifier: return.void
 			count: 1
@@ -72,6 +54,13 @@ parameters:
 			identifier: return.void
 			count: 1
 			path: src/includes/core/actions.php
+
+		# The deletion methods also return a result to their direct callers.
+		-
+			message: '#^Action callback returns bool but should not return anything\.$#'
+			identifier: return.void
+			count: 2
+			path: src/includes/extend/buddypress/activity.php
 
 		-
 			message: '#^Action callback returns mixed but should not return anything\.$#'
@@ -114,12 +103,6 @@ parameters:
 			identifier: return.void
 			count: 17
 			path: src/includes/core/actions.php
-
-		-
-			message: '#^Function buddypress not found\.$#'
-			identifier: function.notFound
-			count: 2
-			path: src/includes/core/extend.php
 
 		-
 			message: '#^Inner named functions are not supported by PHPStan\. Consider refactoring to an anonymous function, class method, or a top\-level\-defined function\. See issue \#165 \(https\://github\.com/phpstan/phpstan/issues/165\) for more details\.$#'

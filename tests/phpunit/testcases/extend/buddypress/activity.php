@@ -241,7 +241,8 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 		try {
 			wp_set_current_user( 0 );
 			$args = array( 'in' => array_merge( $tree['activities'], $public['activities'] ), 'count_total' => true );
-			bp_activity_get( $args );
+			$failed = bp_activity_get( $args );
+			$this->assertSame( array(), wp_list_pluck( $failed['activities'], 'id' ) );
 			$this->assertSame( 1, $queries );
 			$activity = bp_activity_get( $args );
 			$this->assertSame( 2, $queries );
@@ -251,6 +252,25 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 			remove_filter( 'query', $counter );
 			$wpdb->suppress_errors( $old_errors );
 		}
+	}
+
+	/**
+	 * @covers BBP_BuddyPress_Activity::activity_get
+	 */
+	public function test_activity_get_omits_malformed_single_item_results() {
+		$activity = bbpress()->extend->buddypress->activity;
+		$args     = array(
+			'show_hidden'      => true,
+			'display_comments' => true,
+			'per_page'         => 0,
+			'in'               => array( 123 ),
+		);
+		$result   = array( 'activities' => 'malformed', 'total' => 1 );
+
+		$this->assertSame(
+			array( 'activities' => array(), 'total' => 0 ),
+			$activity->activity_get( $result, $args )
+		);
 	}
 
 	/**

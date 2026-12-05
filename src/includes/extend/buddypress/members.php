@@ -327,7 +327,7 @@ class BBP_BuddyPress_Members {
 	 */
 	public function mention_email_settings_url( $url, $user_id ) {
 		$profile = $this->get_profile_url( $user_id );
-		if ( bp_is_root_blog() && $profile && bp_is_active( 'settings' ) ) {
+		if ( bp_is_root_blog() && is_string( $profile ) && ! empty( $profile ) && bp_is_active( 'settings' ) ) {
 			$url = trailingslashit( $profile ) . bp_get_settings_slug() . '/notifications/';
 		}
 
@@ -353,6 +353,9 @@ class BBP_BuddyPress_Members {
 
 		// Get the main query object
 		$wp_query = bbp_get_wp_query();
+		if ( ! $wp_query instanceof WP_Query ) {
+			return;
+		}
 
 		// 'topics' action
 		if ( bp_is_current_action( bbp_get_topic_archive_slug() ) ) {

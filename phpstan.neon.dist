@@ -13,13 +13,15 @@ parameters:
         - bbPress
     paths:
         - src
-    # External symbols used by bbPress are supplied by WordPress, Akismet, and Gutenberg.
+    # External symbols used by bbPress are supplied by WordPress, BuddyPress, Akismet, and Gutenberg.
     scanFiles:
         - tests/phpstan/akismet-functions.php
         - tests/phpstan/gutenberg-attachments.php
+        - vendor/gin0115/buddypress-stubs/buddypress-stubs.php
         - tests/phpstan/runtime-constants.php
         - tests/phpstan/wp-cli.php
     stubFiles:
+        - tests/phpstan/buddypress.stub
         - tests/phpstan/wp-admin.stub
         - tests/phpstan/wp-metadata.stub
         - tests/phpstan/wp-escaping.stub
@@ -39,8 +41,4 @@ parameters:
         - DB_USER
         - COOKIEHASH
         - COOKIEPATH
-    # BuddyPress is optional and needs separate analysis symbols.
-    excludePaths:
-        analyse:
-            - src/includes/extend/buddypress
     tmpDir: build/phpstan/cache

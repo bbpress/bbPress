@@ -408,6 +408,32 @@ class BBP_Tests_Extend_BuddyPress_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_group_forum_ids
+	 * @covers ::bbp_get_forum_group_ids
+	 */
+	public function test_relationship_filters_parse_changed_id_lists() {
+		$group_id = $this->bp_factory->group->create();
+		$forum_id = $this->factory->forum->create();
+		$forum_filter = static function () use ( $forum_id ) {
+			return array( (string) $forum_id, -$forum_id, array( $forum_id ) );
+		};
+		$group_filter = static function () use ( $group_id ) {
+			return array( (string) $group_id, -$group_id, array( $group_id ) );
+		};
+
+		add_filter( 'bbp_get_group_forum_ids', $forum_filter );
+		add_filter( 'bbp_get_forum_group_ids', $group_filter );
+
+		try {
+			$this->assertSame( array( $forum_id ), bbp_get_group_forum_ids( $group_id ) );
+			$this->assertSame( array( $group_id ), bbp_get_forum_group_ids( $forum_id ) );
+		} finally {
+			remove_filter( 'bbp_get_group_forum_ids', $forum_filter );
+			remove_filter( 'bbp_get_forum_group_ids', $group_filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_group_is_admin
 	 * @covers ::bbp_group_is_mod
 	 * @covers ::bbp_group_is_member

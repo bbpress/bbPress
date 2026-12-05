@@ -1,5 +1,22 @@
 <?php
 
+/**
+ * User data fields and group status accessed through WP_User::__get().
+ *
+ * @property string $user_login
+ * @property string $user_pass
+ * @property string $user_nicename
+ * @property string $user_email
+ * @property string $user_url
+ * @property string $user_registered
+ * @property string $display_name
+ * @property string $locale
+ * @property bool   $is_group_admin
+ * @property bool   $is_group_mod
+ * @property bool   $is_group_member
+ * @property bool   $is_group_banned
+ * @property bool   $is_group_creator
+ */
 class WP_User {}
 
 /**

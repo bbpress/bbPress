@@ -10,7 +10,8 @@
 		"phpunit/phpunit": "^9",
 		"yoast/phpunit-polyfills": "^4.0",
 		"phpstan/phpstan": "^2.0",
-		"szepeviktor/phpstan-wordpress": "^2.0"
+		"szepeviktor/phpstan-wordpress": "^2.0",
+		"gin0115/buddypress-stubs": "^14.4"
 	},
 	"minimum-stability": "dev",
 	"prefer-stable": true,
