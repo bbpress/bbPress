@@ -1085,6 +1085,23 @@ class BBP_Tests_Admin_Tools_Helpers extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_admin_repair_tool_registered_components
+	 * @covers ::bbp_get_admin_repair_tool_registered_versions
+	 * @ticket 3794
+	 */
+	public function test_registered_metadata_skips_malformed_values() {
+		$_GET['page'] = 'bbp-repair';
+		bbp_admin()->tools = array(
+			'first'  => $this->tool( array( 'components' => 'forum', 'version' => array( '2.6', array( 'invalid' ) ) ) ),
+			'second' => $this->tool( array( 'components' => array( 'topic', array( 'invalid' ) ), 'version' => '2.7' ) ),
+			'third'  => $this->tool( array( 'components' => new stdClass(), 'version' => new stdClass() ) )
+		);
+
+		$this->assertSame( array( 'forum', 'topic' ), bbp_get_admin_repair_tool_registered_components() );
+		$this->assertSame( array( '2.6', '2.7' ), bbp_get_admin_repair_tool_registered_versions() );
+	}
+
+	/**
 	 * @covers ::bbp_admin_repair_tool_translate_component
 	 * @covers ::bbp_admin_repair_tool_translate_overhead
 	 * @covers ::bbp_admin_repair_tool_translate_version

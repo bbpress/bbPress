@@ -1309,8 +1309,8 @@ function bbp_admin_repair_topic_tag_count_batch( $taxonomy, $callback, $dry_run 
 		}
 		$complete = count( $rows ) <= $size;
 		$rows     = array_slice( $rows, 0, $size );
-		$ids      = array_map( 'intval', wp_list_pluck( $rows, 'term_taxonomy_id' ) );
-		$term_ids = array_map( 'intval', wp_list_pluck( $rows, 'term_id' ) );
+		$ids      = array_map( 'bbp_parse_int', wp_list_pluck( $rows, 'term_taxonomy_id' ) );
+		$term_ids = array_map( 'bbp_parse_int', wp_list_pluck( $rows, 'term_id' ) );
 
 		if ( $standard ) {
 			$status = bbp_admin_repair_topic_tag_count_get_status( $taxonomy, $ids );
@@ -1952,9 +1952,10 @@ function bbp_admin_repair_user_meta_batch( $type = 'favorites', $dry_run = false
 				}
 				break;
 			}
-			$id     = bbp_parse_int( $row->umeta_id );
-			$hash   = bbp_admin_repair_user_meta_row_hash( $row, true );
-			$length = strlen( (string) $row->meta_value );
+			$id         = bbp_parse_int( $row->umeta_id );
+			$hash       = bbp_admin_repair_user_meta_row_hash( $row, true );
+			$meta_value = bbp_parse_string( $row->meta_value );
+			$length     = strlen( $meta_value );
 			$same   = $id === $state['cursor'] && $hash === $state['row_hash']
 				&& $state['offset'] <= $length && ( ! $state['ready'] || $state['offset'] === $length );
 			if ( ! $same ) {
@@ -1969,7 +1970,7 @@ function bbp_admin_repair_user_meta_batch( $type = 'favorites', $dry_run = false
 			}
 			if ( ! $state['ready'] ) {
 				$chunk_start = $state['offset'];
-				$parsed      = bbp_admin_repair_user_meta_canonical_id_batch( $row->meta_value, $chunk_start, $size - $work );
+					$parsed      = bbp_admin_repair_user_meta_canonical_id_batch( $meta_value, $chunk_start, $size - $work );
 				$next        = $parsed['ids'];
 				$valid = array();
 				if ( ! empty( $next ) ) {
@@ -4188,7 +4189,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 					}
 					if ( $row->self_reference ) {
 						if ( ! $dry_run ) {
-							wp_cache_delete( $row->post_id, 'post_meta' );
+						wp_cache_delete( bbp_parse_int( $row->post_id ), 'post_meta' );
 						}
 						if ( ! $dry_run && bbp_admin_repair_metadata_row( 'post', $row, '_bbp_reply_to', null ) ) {
 							bbp_admin_repair_tool_batch_fail( $batch, 'metadata-write' );

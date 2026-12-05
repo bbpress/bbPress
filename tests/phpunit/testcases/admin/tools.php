@@ -310,6 +310,17 @@ class BBP_Tests_Admin_Tools extends BBP_UnitTestCase {
 
 		$result = bbp_admin_reset_query_result( array( 'message' => array( 'invalid' ) ) );
 		$this->assertSame( array( 'message' => 'Resetting&hellip;', 'success' => true ), $result );
+
+		$invalid_args = static function() {
+			return 'invalid';
+		};
+		add_filter( 'bbp_after_admin_reset_query_feedback_parse_args', $invalid_args );
+		try {
+			$result = bbp_admin_reset_query_result( array( 'message' => 'Reset: %s' ) );
+		} finally {
+			remove_filter( 'bbp_after_admin_reset_query_feedback_parse_args', $invalid_args );
+		}
+		$this->assertSame( array( 'message' => 'Resetting&hellip;', 'success' => true ), $result );
 	}
 
 	/**

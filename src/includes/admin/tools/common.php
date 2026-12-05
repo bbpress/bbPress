@@ -405,16 +405,17 @@ function bbp_admin_repair_tool_normalize_result( $result = array() ) {
 		return false;
 	}
 
-	$success = ! array_key_exists( 'success', $result ) || ( false !== $result['success'] );
+	$success  = ! array_key_exists( 'success', $result ) || ( false !== $result['success'] );
 	$complete = array_key_exists( 'complete', $result )
 		? (bool) $result['complete']
 		: true;
+	$batches  = isset( $result['batches'] ) ? bbp_parse_int( $result['batches'] ) : 0;
 
 	return array(
 		'success'  => $success,
 		'complete' => $complete,
 		'message'  => $result[1],
-		'batches'  => isset( $result['batches'] ) ? absint( $result['batches'] ) : 0
+		'batches'  => abs( $batches )
 	);
 }
 
@@ -2189,10 +2190,10 @@ function bbp_admin_repair_user_meta_canonical_id_batch( $value, $offset, $limit 
 function bbp_admin_repair_user_meta_row_hash( $row, $include_key = false ) {
 	$value = bbp_parse_int( $row->user_id ) . ':';
 	if ( $include_key ) {
-		$value .= $row->meta_key . ':';
+		$value .= bbp_parse_string( $row->meta_key ) . ':';
 	}
 
-	return md5( $value . $row->meta_value );
+	return md5( $value . bbp_parse_string( $row->meta_value ) );
 }
 
 /**
@@ -2515,7 +2516,18 @@ function bbp_get_admin_repair_tool_registered_components() {
 		// Loop through components
 		if ( count( $plucked ) ) {
 			foreach ( $plucked as $components ) {
+				if ( is_string( $components ) ) {
+					$components = array( $components );
+				}
+				if ( ! is_array( $components ) ) {
+					continue;
+				}
+
 				foreach ( $components as $component ) {
+					$component = bbp_parse_string( $component );
+					if ( '' === $component ) {
+						continue;
+					}
 
 					// Skip if already in array
 					if ( in_array( $component, $retval, true ) ) {
@@ -2624,9 +2636,16 @@ function bbp_get_admin_repair_tool_registered_versions() {
 				} elseif ( is_string( $versions ) ) {
 					$versions = (array) $versions;
 				}
+				if ( ! is_array( $versions ) ) {
+					continue;
+				}
 
 				// Loop through versions
 				foreach ( $versions as $version ) {
+				$version = bbp_parse_string( $version );
+				if ( '' === $version ) {
+					continue;
+				}
 
 					// Skip if already in array
 					if ( in_array( $version, $retval, true ) ) {
@@ -3102,7 +3121,7 @@ function bbp_get_admin_repair_tool_overhead( $item = array() ) {
  *
  * @param array<string, mixed> $args    Display options for filter links.
  * @param string               $context Parse context for the existing filter.
- * @return array{array<string, mixed>, array<string, string>} Parsed arguments and display strings.
+ * @return array{array<array-key, mixed>, array<string, string>} Parsed arguments and display strings.
  */
 function bbp_admin_repair_tool_filter_args( $args, $context ) {
 	$r = bbp_parse_args(

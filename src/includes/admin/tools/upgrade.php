@@ -919,8 +919,9 @@ function bbp_admin_upgrade_user_meta_batch( $tool_id, $old_key, $new_key, $dry_r
 		if ( false === $meta ) {
 			return $batch;
 		}
+		$meta_value = ! empty( $meta ) ? bbp_parse_string( $meta->meta_value ) : '';
 		if ( ! empty( $meta ) && bbp_admin_repair_user_meta_row_hash( $meta ) === $state['row_hash']
-			&& $state['offset'] >= strlen( (string) $meta->meta_value ) ) {
+			&& $state['offset'] >= strlen( $meta_value ) ) {
 			$state              = false;
 			$batch['restarted'] = true;
 		}
@@ -1000,7 +1001,8 @@ function bbp_admin_upgrade_user_meta_batch( $tool_id, $old_key, $new_key, $dry_r
 			$offset    = ( $row_id === $cursor_id ) && ( $row_hash === $state['row_hash'] )
 				? bbp_parse_int( $state['offset'] )
 				: 0;
-			$parsed = bbp_admin_repair_user_meta_id_batch( $meta->meta_value, $offset, $size - $work );
+			$meta_value = bbp_parse_string( $meta->meta_value );
+			$parsed     = bbp_admin_repair_user_meta_id_batch( $meta_value, $offset, $size - $work );
 
 			// Empty lists still consume work, keeping every source scan bounded.
 			if ( empty( $parsed['work'] ) ) {

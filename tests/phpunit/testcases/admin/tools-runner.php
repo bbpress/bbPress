@@ -186,6 +186,10 @@ class BBP_Tests_Admin_Tools_Runner extends BBP_UnitTestCase {
 			bbp_admin_repair_tool_normalize_result( array( 0, 'Stopped.', 'success' => false, 'complete' => false ) )
 		);
 		$this->assertFalse( bbp_admin_repair_tool_normalize_result( array( 0 ) ) );
+		$this->assertSame(
+			array( 'success' => true, 'complete' => true, 'message' => 'Complete.', 'batches' => 0 ),
+			bbp_admin_repair_tool_normalize_result( array( 0, 'Complete.', 'batches' => array( 'invalid' ) ) )
+		);
 		$this->assertSame( 'Error.', bbp_admin_repair_tool_result_message( new WP_Error( 'test', 'Error.' ) ) );
 		$this->assertSame(
 			'<strong>Upgrade user topic favorites</strong>',

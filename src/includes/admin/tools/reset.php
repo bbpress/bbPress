@@ -143,8 +143,11 @@ function bbp_admin_reset_query_result( $args = array() ) {
 
 	// Parse arguments
 	$r = bbp_parse_args( $args, $defaults, 'admin_reset_query_feedback' );
+	if ( ! is_array( $r ) ) {
+		$r = $defaults;
+	}
 	$query         = isset( $r['query'] ) && is_string( $r['query'] ) ? $r['query'] : '';
-	$message_value = $r['message'];
+	$message_value = isset( $r['message'] ) ? $r['message'] : null;
 	$message       = is_scalar( $message_value ) ? (string) $message_value : $defaults['message'];
 	$responses     = isset( $r['responses'] ) && is_array( $r['responses'] ) ? $r['responses'] : array();
 
@@ -320,7 +323,10 @@ function bbp_admin_reset_database( $delete_imported_users = false, $display_feed
 
 	// Output
 
-	$messages = wp_list_pluck( $results, 'message' );
+	$messages = array();
+	foreach ( $results as $result ) {
+		$messages[] = $result['message'];
+	}
 	if ( $display_feedback ) {
 		foreach ( $messages as $message ) {
 			bbp_admin_tools_feedback( $message );
