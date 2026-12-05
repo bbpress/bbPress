@@ -35,7 +35,7 @@ function bbp_get_template_part( $slug, $name = null ) {
 	}
 	$templates[] = $slug . '.php';
 
-	// Allow template parst to be filtered
+	// Allow template parts to be filtered
 
 	/**
 	 * Filters the candidate files for a template part.
@@ -47,6 +47,7 @@ function bbp_get_template_part( $slug, $name = null ) {
 	 * @param string|null $name Name.
 	 */
 	$templates = apply_filters( 'bbp_get_template_part', $templates, $slug, $name );
+	$templates = bbp_get_string_array_values( $templates );
 
 	// Return the part that is found
 	return bbp_locate_template( $templates, true, false );

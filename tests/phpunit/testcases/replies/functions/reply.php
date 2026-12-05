@@ -1126,6 +1126,25 @@ class BBP_Tests_Replies_Functions_Reply extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_reply_position_raw
+	 */
+	public function test_bbp_get_reply_position_raw_skips_invalid_filtered_ids() {
+		$topic_id = $this->factory->topic->create();
+		$first_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$next_id  = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$filter   = static function () use ( $first_id, $next_id ) {
+			return array( $next_id, array( 'invalid' ), (string) $first_id );
+		};
+
+		add_filter( 'bbp_get_all_child_ids', $filter );
+		try {
+			$this->assertSame( 2, bbp_get_reply_position_raw( $next_id, $topic_id ) );
+		} finally {
+			remove_filter( 'bbp_get_all_child_ids', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_list_replies
 	 */
 	public function test_bbp_list_replies() {

@@ -1,0 +1,10 @@
+<?php
+
+class IXR_Date {
+	/**
+	 * WordPress builds an ISO date by concatenating its date fields.
+	 *
+	 * @return string
+	 */
+	public function getIso() {}
+}

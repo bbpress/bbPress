@@ -228,7 +228,7 @@ function bbp_validate_xmlrpc_post( $method = '', $args = array() ) {
  *
  * @since 2.6.19 bbPress (r7683)
  *
- * @param array<string, mixed> $post_data Submitted post fields.
+ * @param array<array-key, mixed> $post_data Submitted post fields.
  * @param WP_Post $post      Existing post.
  * @return bool Whether the publication date would change.
  */

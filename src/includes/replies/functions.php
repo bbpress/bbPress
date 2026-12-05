@@ -595,6 +595,8 @@ function bbp_new_reply_handler( $action = '' ) {
 		// Validate the parent now that the new reply has a topic
 		$reply_to = bbp_validate_reply_to( $reply_to, $reply_id );
 
+		$saved_author_id = bbp_parse_int( get_post_field( 'post_author', $reply_id, 'raw' ) );
+
 		/**
 		 * Fires after a new reply is created.
 		 *
@@ -608,7 +610,7 @@ function bbp_new_reply_handler( $action = '' ) {
 		 * @param bool $is_edit Whether this is an edit.
 		 * @param int $reply_to The parent reply ID.
 		 */
-		do_action( 'bbp_new_reply', $reply_id, $topic_id, $forum_id, $anonymous_data, $reply_data['post_author'], false, $reply_to );
+		do_action( 'bbp_new_reply', $reply_id, $topic_id, $forum_id, $anonymous_data, $saved_author_id, false, $reply_to );
 
 		/** Additional Actions (After Save) ***********************************/
 
@@ -995,6 +997,8 @@ function bbp_edit_reply_handler( $action = '' ) {
 		}
 
 		// Update counts, etc...
+		$saved_author_id = bbp_parse_int( get_post_field( 'post_author', $reply_id, 'raw' ) );
+
 		/**
 		 * Fires after a reply is edited.
 		 *
@@ -1008,7 +1012,7 @@ function bbp_edit_reply_handler( $action = '' ) {
 		 * @param bool $is_edit Whether this is an edit.
 		 * @param int $reply_to The parent reply ID.
 		 */
-		do_action( 'bbp_edit_reply', $reply_id, $topic_id, $forum_id, $anonymous_data, $reply_data['post_author'], true, $reply_to );
+		do_action( 'bbp_edit_reply', $reply_id, $topic_id, $forum_id, $anonymous_data, $saved_author_id, true, $reply_to );
 
 		/** Revisions *********************************************************/
 
@@ -3248,7 +3252,12 @@ function bbp_get_reply_position_raw( $reply_id = 0, $topic_id = 0, $view_all = f
 	// Keep the child-list filter's ordering contract when it is in use.
 	if ( has_filter( 'bbp_get_all_child_ids' ) ) {
 		$is_visible = static function ( $id ) use ( $statuses ) {
-			return in_array( get_post_status( $id ), $statuses, true );
+			if ( ! is_int( $id ) && ! is_string( $id ) ) {
+				return false;
+			}
+
+			$post_id = bbp_parse_int( $id );
+			return ( 0 < $post_id ) && in_array( get_post_status( $post_id ), $statuses, true );
 		};
 		$topic_replies = bbp_get_all_child_ids( $topic_id, bbp_get_reply_post_type() );
 		$topic_replies = array_values( array_filter( array_reverse( $topic_replies ), $is_visible ) );

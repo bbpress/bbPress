@@ -126,29 +126,37 @@ class BBP_Tests_Topics_Functions_Topic extends BBP_UnitTestCase {
 	 * @covers ::bbp_new_topic_handler
 	 */
 	public function test_bbp_new_topic_handler() {
-		$forum_id         = $this->factory->forum->create();
-		$old_post         = $_POST;
-		$old_request      = $_REQUEST;
-		$old_server       = $_SERVER;
-		$old_user         = get_current_user_id();
-		$old_errors       = bbpress()->errors;
-		$created_topic_id = 0;
-		$redirect         = null;
-		$record_topic     = function ( $topic_id ) use ( &$created_topic_id ) {
-			$created_topic_id = $topic_id;
+		$forum_id           = $this->factory->forum->create();
+		$old_post           = $_POST;
+		$old_request        = $_REQUEST;
+		$old_server         = $_SERVER;
+		$old_user           = get_current_user_id();
+		$old_errors         = bbpress()->errors;
+		$created_topic_id   = 0;
+		$created_author_id  = 0;
+		$filtered_author_id = $this->factory->user->create();
+		$redirect           = null;
+		$record_topic       = function ( $topic_id, $forum_id, $anonymous_data, $author_id ) use ( &$created_topic_id, &$created_author_id ) {
+			$created_topic_id  = $topic_id;
+			$created_author_id = $author_id;
 		};
-		$prevent_redirect = function ( $location ) use ( &$redirect ) {
+		$filter_author      = function ( $post_data ) use ( $filtered_author_id ) {
+			$post_data['post_author'] = (string) $filtered_author_id;
+			return $post_data;
+		};
+		$prevent_redirect   = function ( $location ) use ( &$redirect ) {
 			$redirect = $location;
 			throw new RuntimeException( 'New topic redirect.' );
 		};
-		$home_url = wp_parse_url( home_url( '/' ) );
+		$home_url           = wp_parse_url( home_url( '/' ) );
 
 		$_POST                   = array();
 		$_REQUEST                = array();
 		$_SERVER['HTTP_HOST']    = $home_url['host'] . ( isset( $home_url['port'] ) ? ':' . $home_url['port'] : '' );
 		$_SERVER['REQUEST_URI']  = $home_url['path'];
 		bbpress()->errors       = new WP_Error();
-		add_action( 'bbp_new_topic', $record_topic );
+		add_action( 'bbp_new_topic', $record_topic, 10, 4 );
+		add_filter( 'bbp_new_topic_pre_insert', $filter_author );
 		add_filter( 'wp_redirect', $prevent_redirect );
 
 		try {
@@ -179,12 +187,14 @@ class BBP_Tests_Topics_Functions_Topic extends BBP_UnitTestCase {
 			$this->assertSame( array(), bbpress()->errors->get_error_codes() );
 			$this->assertGreaterThan( 0, $created_topic_id );
 			$this->assertSame( $forum_id, wp_get_post_parent_id( $created_topic_id ) );
-			$this->assertSame( $admin_id, (int) get_post_field( 'post_author', $created_topic_id ) );
+			$this->assertSame( $filtered_author_id, $created_author_id );
+			$this->assertSame( $filtered_author_id, (int) get_post_field( 'post_author', $created_topic_id ) );
 			$this->assertSame( 'New topic', get_post_field( 'post_title', $created_topic_id ) );
 			$this->assertSame( 'Topic content', get_post_field( 'post_content', $created_topic_id ) );
 			$this->assertSame( bbp_get_topic_permalink( $created_topic_id ), $redirect );
 		} finally {
 			remove_filter( 'wp_redirect', $prevent_redirect );
+			remove_filter( 'bbp_new_topic_pre_insert', $filter_author );
 			remove_action( 'bbp_new_topic', $record_topic );
 			$_POST            = $old_post;
 			$_REQUEST         = $old_request;

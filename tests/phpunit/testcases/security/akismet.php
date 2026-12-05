@@ -31,6 +31,41 @@ class BBP_Tests_Security_Akismet extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_Akismet::delete_orphaned_spam_meta
+	 */
+	public function test_orphaned_spam_meta_cleanup_advances_through_rows() {
+		global $wpdb;
+
+		require_once BBP_PLUGIN_DIR . 'includes/extend/akismet.php';
+
+		$post_id = $this->nonexistent_post_id();
+		$wpdb->insert(
+			$wpdb->postmeta,
+			array(
+				'post_id'    => $post_id,
+				'meta_key'   => 'akismet_test_orphan',
+				'meta_value' => 'spam'
+			)
+		);
+		$meta_id       = $wpdb->insert_id;
+		$skip_optimize = static function () {
+			return 0;
+		};
+
+		add_filter( '_bbp_akismet_optimize_table', $skip_optimize );
+		try {
+			$akismet = ( new ReflectionClass( 'BBP_Akismet' ) )->newInstanceWithoutConstructor();
+			$akismet->delete_orphaned_spam_meta();
+
+			$sql = $wpdb->prepare( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_id = %d", $meta_id );
+			$this->assertNull( $wpdb->get_var( $sql ) );
+		} finally {
+			remove_filter( '_bbp_akismet_optimize_table', $skip_optimize );
+			$wpdb->delete( $wpdb->postmeta, array( 'meta_id' => $meta_id ) );
+		}
+	}
+
+	/**
 	 * @ticket BBP3794
 	 * @covers BBP_Akismet::http_post
 	 */

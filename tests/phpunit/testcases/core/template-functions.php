@@ -118,6 +118,29 @@ class BBP_Tests_Core_Template_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_template_part
+	 */
+	public function test_get_template_part_skips_malformed_filtered_candidates() {
+		$candidates = array();
+		$filter     = static function () {
+			return array( 'valid.php', array( 'invalid' ), '' );
+		};
+		$capture    = static function ( $located, $template_name, $templates ) use ( &$candidates ) {
+			$candidates = $templates;
+		};
+
+		add_filter( 'bbp_get_template_part', $filter );
+		add_action( 'bbp_locate_template', $capture, 10, 3 );
+		try {
+			$this->assertFalse( bbp_get_template_part( 'probe' ) );
+			$this->assertSame( array( 'valid.php' ), $candidates );
+		} finally {
+			remove_action( 'bbp_locate_template', $capture, 10 );
+			remove_filter( 'bbp_get_template_part', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_locate_template
 	 */
 	public function test_locate_template_uses_stack_and_candidate_priority() {

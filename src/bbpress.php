@@ -1733,7 +1733,8 @@ function bbpress() {
  * actions, filters, and overrides setup without bbPress being in the way.
  */
 if ( defined( 'BBPRESS_LATE_LOAD' ) ) {
-	add_action( 'plugins_loaded', 'bbpress', (int) BBPRESS_LATE_LOAD );
+	$late_load_priority = is_scalar( BBPRESS_LATE_LOAD ) ? (int) BBPRESS_LATE_LOAD : 10;
+	add_action( 'plugins_loaded', 'bbpress', $late_load_priority );
 
 // "And now here's something we hope you'll really like!"
 } else {

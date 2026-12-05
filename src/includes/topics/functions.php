@@ -462,6 +462,8 @@ function bbp_new_topic_handler( $action = '' ) {
 
 		/** Update counts, etc... *********************************************/
 
+		$saved_author_id = bbp_parse_int( get_post_field( 'post_author', $topic_id, 'raw' ) );
+
 		/**
 		 * Fires after a new topic is created.
 		 *
@@ -472,7 +474,7 @@ function bbp_new_topic_handler( $action = '' ) {
 		 * @param array $anonymous_data The anonymous data.
 		 * @param int $author_id The post author ID.
 		 */
-		do_action( 'bbp_new_topic', $topic_id, $forum_id, $anonymous_data, $topic_data['post_author'] );
+		do_action( 'bbp_new_topic', $topic_id, $forum_id, $anonymous_data, $saved_author_id );
 
 		/** Additional Actions (After Save) ***********************************/
 
@@ -865,6 +867,8 @@ function bbp_edit_topic_handler( $action = '' ) {
 	if ( ! is_wp_error( $topic_id ) ) {
 
 		// Update counts, etc...
+		$saved_author_id = bbp_parse_int( get_post_field( 'post_author', $topic_id, 'raw' ) );
+
 		/**
 		 * Fires after a topic is edited.
 		 *
@@ -876,7 +880,7 @@ function bbp_edit_topic_handler( $action = '' ) {
 		 * @param int $author_id The post author ID.
 		 * @param bool $is_edit Whether this is an edit.
 		 */
-		do_action( 'bbp_edit_topic', $topic_id, $forum_id, $anonymous_data, $topic_data['post_author'], true /* Is edit */ );
+		do_action( 'bbp_edit_topic', $topic_id, $forum_id, $anonymous_data, $saved_author_id, true /* Is edit */ );
 
 		/** Revisions *********************************************************/
 

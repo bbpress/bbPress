@@ -131,7 +131,7 @@ class BBP_REST_Posts_Controller extends WP_REST_Posts_Controller {
 	 *
 	 * @param array<string, mixed> $prepared_args Optional. Prepared WP_Query arguments.
 	 * @param WP_REST_Request|null $request       Optional. Full details about the request.
-	 * @return array<string, mixed> Query arguments.
+	 * @return array<array-key, mixed> Query arguments.
 	 */
 	protected function prepare_items_query( $prepared_args = array(), $request = null ) {
 		$query_args = parent::prepare_items_query( $prepared_args, $request );

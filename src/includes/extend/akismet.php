@@ -572,7 +572,7 @@ class BBP_Akismet {
 		 * @since 2.6.0 bbPress (r6874)
 		 *
 		 * @param bool $value Whether to skip the Akismet spam check.
-		 * @param array<string, mixed> $post_data Post data.
+		 * @param array<array-key, mixed> $post_data Post data.
 		 */
 		if ( ! apply_filters( 'bbp_bypass_check_for_spam', false, $post_data ) ) {
 			$response = $this->http_post( $query_string, $akismet_api_host, $path, $akismet_api_port );
@@ -901,7 +901,7 @@ class BBP_Akismet {
 
 		// Preload required variables
 		$bbp_version  = bbp_get_version();
-		$ak_version   = constant( 'AKISMET_VERSION' );
+		$ak_version   = bbp_parse_string( constant( 'AKISMET_VERSION' ) );
 		$http_host    = $host;
 		$blog_charset = get_option( 'blog_charset' );
 		if ( is_scalar( $blog_charset ) || ( is_object( $blog_charset ) && method_exists( $blog_charset, '__toString' ) ) ) {
@@ -1356,14 +1356,17 @@ class BBP_Akismet {
 
 			// Loop through each of the metas
 			foreach ( $spam_meta_results as $spam_meta ) {
+				$last_meta_id = $spam_meta->meta_id;
+				$meta_key     = bbp_parse_string( $spam_meta->meta_key );
+				$post_id      = bbp_parse_int( $spam_meta->post_id );
 
 				// Skip if not an Akismet key
-				if ( 'akismet_' !== substr( $spam_meta->meta_key, 0, 8 ) ) {
+				if ( 'akismet_' !== substr( $meta_key, 0, 8 ) || ( 0 >= $post_id ) ) {
 					continue;
 				}
 
 				// Delete the meta
-				delete_post_meta( $spam_meta->post_id, $spam_meta->meta_key );
+				delete_post_meta( $post_id, $meta_key );
 
 				/**
 				 * Perform a single action for the current spam meta row.
@@ -1376,7 +1379,7 @@ class BBP_Akismet {
 				do_action( '_bbp_akismet_batch_delete', __FUNCTION__, $spam_meta );
 
 				// Stash the meta ID being deleted
-				$spam_meta_deleted[] = $last_meta_id = $spam_meta->meta_id;
+				$spam_meta_deleted[] = $last_meta_id;
 			}
 
 			/**
