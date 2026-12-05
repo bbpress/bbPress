@@ -526,7 +526,7 @@ function bbp_reply_permalink( $reply_id = 0 ) {
  *
  * @param mixed $reply_id Optional. Reply ID, validated before use.
  *
- * @return string Permanent link to reply.
+ * @return string|false Permanent link to reply, or false when unavailable.
  */
 function bbp_get_reply_permalink( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
@@ -539,7 +539,9 @@ function bbp_get_reply_permalink( $reply_id = 0 ) {
 	 * @param mixed $value Reply permalink, or false when unavailable.
 	 * @param int $reply_id Reply id.
 	 */
-	return apply_filters( 'bbp_get_reply_permalink', get_permalink( $reply_id ), $reply_id );
+	$reply_permalink = apply_filters( 'bbp_get_reply_permalink', get_permalink( $reply_id ), $reply_id );
+
+	return bbp_validate_url( $reply_permalink );
 }
 
 /**
@@ -562,7 +564,7 @@ function bbp_reply_url( $reply_id = 0 ) {
  * @param int    $reply_id Optional. Reply id.
  * @param string $redirect_to Optional. Pass a redirect value for use with
  *                              shortcodes and other fun things.
- * @return string Link to reply relative to paginated topic.
+ * @return string|false Link to reply, or false when its topic URL is unavailable.
  */
 function bbp_get_reply_url( $reply_id = 0, $redirect_to = '' ) {
 
@@ -593,7 +595,9 @@ function bbp_get_reply_url( $reply_id = 0, $redirect_to = '' ) {
 	// Get links & URLS
 	$reply_hash = '#post-' . $reply_id;
 	$topic_link = bbp_get_topic_permalink( $topic_id, $redirect_to );
-	$topic_url  = remove_query_arg( 'view', $topic_link );
+	$topic_url  = ( false !== $topic_link )
+		? remove_query_arg( 'view', $topic_link )
+		: false;
 
 	// Get vars needed to support pending topics with unpretty links
 	$has_slug   = ! empty( $topic ) ? $topic->post_name : '';
@@ -601,7 +605,10 @@ function bbp_get_reply_url( $reply_id = 0, $redirect_to = '' ) {
 	$published  = bbp_is_topic_public( $topic_id );
 
 	// Don't include pagination if on first page
-	if ( 1 >= $reply_page ) {
+	if ( false === $topic_url ) {
+		$url = false;
+
+	} elseif ( 1 >= $reply_page ) {
 
 		// Pretty permalinks
 		if ( ! empty( $has_slug ) && ! empty( $pretty ) && ! empty( $published ) ) {
@@ -637,11 +644,13 @@ function bbp_get_reply_url( $reply_id = 0, $redirect_to = '' ) {
 	 *
 	 * @since 2.0.0 bbPress (r2680)
 	 *
-	 * @param string $url Link to reply relative to paginated topic.
+	 * @param string|false $url Link to reply, or false when unavailable.
 	 * @param int $reply_id Reply id.
 	 * @param string $redirect_to Pass a redirect value for use with shortcodes and other fun things.
 	 */
-	return apply_filters( 'bbp_get_reply_url', $url, $reply_id, $redirect_to );
+	$url = apply_filters( 'bbp_get_reply_url', $url, $reply_id, $redirect_to );
+
+	return bbp_validate_url( $url );
 }
 
 /**
@@ -2135,10 +2144,12 @@ function bbp_get_reply_to_link( $args = array() ) {
 
 	// Build the URI and return value
 	$uri = bbp_get_reply_url( $reply->ID );
-	$uri = strtok( $uri, '#' );
-	$uri = add_query_arg( array( 'bbp_reply_to' => $reply->ID ), $uri );
-	$uri = wp_nonce_url( $uri, 'respond_id_' . $reply->ID );
-	$uri = $uri . '#new-post';
+	if ( false !== $uri ) {
+		$uri = strtok( $uri, '#' );
+		$uri = add_query_arg( array( 'bbp_reply_to' => $reply->ID ), $uri );
+		$uri = wp_nonce_url( $uri, 'respond_id_' . $reply->ID );
+		$uri = $uri . '#new-post';
+	}
 
 	// Only add onclick if replies are threaded
 	if ( bbp_thread_replies() ) {
@@ -2161,7 +2172,9 @@ function bbp_get_reply_to_link( $args = array() ) {
 
 	// Add $uri to the array, to be passed through the filter
 	$r['uri'] = $uri;
-	$retval   = $link_before . '<a role="button" href="' . esc_url( $r['uri'] ) . '" class="bbp-reply-to-link"' . $onclick . '>' . $reply_html . '</a>' . $link_after;
+	$retval   = ( false !== $uri )
+		? $link_before . '<a role="button" href="' . esc_url( $r['uri'] ) . '" class="bbp-reply-to-link"' . $onclick . '>' . $reply_html . '</a>' . $link_after
+		: null;
 
 	/**
 	 * Filters the link for a reply to a reply.
@@ -2555,7 +2568,9 @@ function bbp_get_reply_edit_url( $reply_id = 0 ) {
 
 	// Pretty permalinks, previously used `bbp_use_pretty_urls()`
 	// https://bbpress.trac.wordpress.org/ticket/3054
-	if ( false === strpos( $reply_link, '?' ) ) {
+	if ( false === $reply_link ) {
+		$url = null;
+	} elseif ( false === strpos( $reply_link, '?' ) ) {
 		$url = trailingslashit( $reply_link ) . bbp_get_edit_slug();
 		$url = user_trailingslashit( $url );
 
@@ -2571,7 +2586,12 @@ function bbp_get_reply_edit_url( $reply_id = 0 ) {
 	}
 
 	// Maybe add view all
-	$url = bbp_add_view_all( $url );
+	if ( null !== $url ) {
+		$url = bbp_add_view_all( $url );
+	}
+	if ( false === $url ) {
+		$url = null;
+	}
 
 	/**
 	 * Filters the URL to edit a reply.

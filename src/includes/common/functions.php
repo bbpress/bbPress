@@ -449,14 +449,14 @@ function bbp_get_redirect_to() {
  *
  * @since 2.0.0 bbPress (r2957)
  *
- * @param string $original_link Original Link to be modified.
+ * @param string|false $original_link Original link, or false when unavailable.
  * @param bool   $force Override bbp_get_view_all() check.
- * @return string The link with 'view=all' appended if necessary.
+ * @return string|false The link with 'view=all' appended, or false when unavailable.
  */
 function bbp_add_view_all( $original_link = '', $force = false ) {
 
 	// Are we appending the view=all vars?
-	$link = ( bbp_get_view_all() || ! empty( $force ) )
+	$link = ( false !== $original_link && ( bbp_get_view_all() || ! empty( $force ) ) )
 		? add_query_arg( array( 'view' => 'all' ), $original_link )
 		: $original_link;
 
@@ -465,10 +465,12 @@ function bbp_add_view_all( $original_link = '', $force = false ) {
 	 *
 	 * @since 2.0.0 bbPress (r2957)
 	 *
-	 * @param string $link The link with 'view=all' appended if necessary.
-	 * @param string $original_link Original Link to be modified.
+	 * @param string|false $link The link with 'view=all' appended, or false when unavailable.
+	 * @param string|false $original_link Original link, or false when unavailable.
 	 */
-	return apply_filters( 'bbp_add_view_all', $link, $original_link );
+	$link = apply_filters( 'bbp_add_view_all', $link, $original_link );
+
+	return is_string( $link ) ? $link : false;
 }
 
 /**
@@ -476,23 +478,27 @@ function bbp_add_view_all( $original_link = '', $force = false ) {
  *
  * @since 2.0.0 bbPress (r3325)
  *
- * @param string $original_link Original Link to be modified.
- * @return string The link with 'view=all' appended if necessary.
+ * @param string|false $original_link Original link, or false when unavailable.
+ * @return string|false The link without 'view=all', or false when unavailable.
  */
 function bbp_remove_view_all( $original_link = '' ) {
 
 	// Remove `view' argument
-	$link = remove_query_arg( 'view', $original_link );
+	$link = ( false !== $original_link )
+		? remove_query_arg( 'view', $original_link )
+		: false;
 
 	/**
 	 * Filters a URL after removing the view-all parameter.
 	 *
 	 * @since 2.6.0 bbPress (r5691)
 	 *
-	 * @param string $link The link with 'view=all' appended if necessary.
-	 * @param string $original_link Original Link to be modified.
+	 * @param string|false $link The link without 'view=all', or false when unavailable.
+	 * @param string|false $original_link Original link, or false when unavailable.
 	 */
-	return apply_filters( 'bbp_remove_view_all', $link, $original_link );
+	$link = apply_filters( 'bbp_remove_view_all', $link, $original_link );
+
+	return is_string( $link ) ? $link : false;
 }
 
 /**

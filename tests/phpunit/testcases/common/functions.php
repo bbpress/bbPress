@@ -947,6 +947,31 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_add_view_all
+	 * @covers ::bbp_remove_view_all
+	 * @ticket 3794
+	 */
+	public function test_bbp_view_all_helpers_keep_false_available_to_filters() {
+		$repair = function( $link ) {
+			$this->assertFalse( $link );
+			return 'https://mapped.example.org/forums/';
+		};
+
+		$this->assertFalse( bbp_add_view_all( false, true ) );
+		$this->assertFalse( bbp_remove_view_all( false ) );
+
+		add_filter( 'bbp_add_view_all', $repair );
+		add_filter( 'bbp_remove_view_all', $repair );
+		try {
+			$this->assertSame( 'https://mapped.example.org/forums/', bbp_add_view_all( false, true ) );
+			$this->assertSame( 'https://mapped.example.org/forums/', bbp_remove_view_all( false ) );
+		} finally {
+			remove_filter( 'bbp_add_view_all', $repair );
+			remove_filter( 'bbp_remove_view_all', $repair );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_view_all
 	 */
 	public function test_bbp_get_view_all() {

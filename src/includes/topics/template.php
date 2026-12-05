@@ -809,7 +809,7 @@ function bbp_topic_permalink( $topic_id = 0, $redirect_to = '' ) {
  * @param int    $topic_id Optional. Topic id.
  * @param string $redirect_to Optional. Pass a redirect value for use with
  *                              shortcodes and other fun things.
- * @return string Permanent link to topic.
+ * @return string|false Permanent link to topic, or false when unavailable.
  */
 function bbp_get_topic_permalink( $topic_id = 0, $redirect_to = '' ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
@@ -831,7 +831,9 @@ function bbp_get_topic_permalink( $topic_id = 0, $redirect_to = '' ) {
 	 * @param mixed $topic_permalink Topic permalink, or false when unavailable.
 	 * @param int $topic_id Topic id.
 	 */
-	return apply_filters( 'bbp_get_topic_permalink', $topic_permalink, $topic_id );
+	$topic_permalink = apply_filters( 'bbp_get_topic_permalink', $topic_permalink, $topic_id );
+
+	return bbp_validate_url( $topic_permalink );
 }
 
 /**
@@ -1147,7 +1149,9 @@ function bbp_get_topic_pagination( $args = array() ) {
 
 	// If pretty permalinks are enabled, make our pagination pretty
 	$pretty = ! empty( $has_slug ) && bbp_use_pretty_urls() && bbp_is_topic_public( $topic_id );
-	if ( $pretty ) {
+	if ( false === $topic_permalink ) {
+		$base = '';
+	} elseif ( $pretty ) {
 		$base = trailingslashit( $topic_permalink ) . user_trailingslashit( bbp_get_paged_slug() . '/%#%/' );
 	} else {
 		$base = add_query_arg( 'paged', '%#%', $topic_permalink );
@@ -2651,7 +2655,7 @@ function bbp_topic_last_reply_permalink( $topic_id = 0 ) {
  * @since 2.0.0 bbPress (r2627)
  *
  * @param int $topic_id Optional. Topic id.
- * @return string Permanent link to the reply.
+ * @return string|false Permanent link to the reply, or false when unavailable.
  */
 function bbp_get_topic_last_reply_permalink( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
@@ -2663,11 +2667,13 @@ function bbp_get_topic_last_reply_permalink( $topic_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2627)
 	 *
-	 * @param string $retval Permanent link to the reply.
+	 * @param string|false $retval Permanent link to the reply, or false when unavailable.
 	 * @param int $topic_id Topic id.
 	 * @param int $reply_id Reply id.
 	 */
-	return apply_filters( 'bbp_get_topic_last_reply_permalink', $retval, $topic_id, $reply_id );
+	$retval = apply_filters( 'bbp_get_topic_last_reply_permalink', $retval, $topic_id, $reply_id );
+
+	return is_string( $retval ) ? $retval : false;
 }
 
 /**
@@ -2688,7 +2694,7 @@ function bbp_topic_last_reply_url( $topic_id = 0 ) {
  * @since 2.0.0 bbPress (r2684)
  *
  * @param int $topic_id Optional. Topic id.
- * @return string Topic last reply url.
+ * @return string|false Topic last reply URL, or false when unavailable.
  */
 function bbp_get_topic_last_reply_url( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
@@ -2705,11 +2711,13 @@ function bbp_get_topic_last_reply_url( $topic_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2684)
 	 *
-	 * @param string $reply_url Topic last reply url.
+	 * @param string|false $reply_url Topic last reply URL, or false when unavailable.
 	 * @param int $topic_id Topic id.
 	 * @param int $reply_id Reply id.
 	 */
-	return apply_filters( 'bbp_get_topic_last_reply_url', $reply_url, $topic_id, $reply_id );
+	$reply_url = apply_filters( 'bbp_get_topic_last_reply_url', $reply_url, $topic_id, $reply_id );
+
+	return is_string( $reply_url ) ? $reply_url : false;
 }
 
 /**
@@ -2751,7 +2759,9 @@ function bbp_get_topic_freshness_link( $topic_id = 0 ) {
 	$time_since = bbp_get_topic_last_active_time( $topic_id );
 
 	if ( ! empty( $time_since ) ) {
-		$anchor = '<a href="' . esc_url( $link_url ) . '" title="' . esc_attr( $title ) . '">' . esc_html( $time_since ) . '</a>';
+		$anchor = ( false !== $link_url )
+			? '<a href="' . esc_url( $link_url ) . '" title="' . esc_attr( $title ) . '">' . esc_html( $time_since ) . '</a>'
+			: esc_html( $time_since );
 	} else {
 		$anchor = esc_html__( 'No Replies', 'bbpress' );
 	}
@@ -2764,7 +2774,7 @@ function bbp_get_topic_freshness_link( $topic_id = 0 ) {
 	 * @param string $anchor Topic freshness link.
 	 * @param int $topic_id Topic id.
 	 * @param string $time_since Human-readable time since activity.
-	 * @param string $link_url Link URL.
+	 * @param string|false $link_url Link URL, or false when unavailable.
 	 * @param string $title Title.
 	 */
 	return apply_filters( 'bbp_get_topic_freshness_link', $anchor, $topic_id, $time_since, $link_url, $title );
@@ -2797,9 +2807,14 @@ function bbp_get_topic_replies_link( $topic_id = 0 ) {
 	$replies  = sprintf( _n( '%s reply', '%s replies', bbp_get_topic_reply_count( $topic_id, true ), 'bbpress' ), bbp_get_topic_reply_count( $topic_id, false ) );
 
 	// First link never has view=all
-	$retval = bbp_get_view_all_for_object( 'edit_others_replies', $topic_id )
-		? "<a href='" . esc_url( bbp_remove_view_all( $link ) ) . "'>" . esc_html( $replies ) . '</a>'
-		: $replies;
+	$view_all = bbp_get_view_all_for_object( 'edit_others_replies', $topic_id );
+	$retval  = $replies;
+	if ( $view_all ) {
+		$public_link = bbp_remove_view_all( $link );
+		if ( false !== $public_link ) {
+			$retval = "<a href='" . esc_url( $public_link ) . "'>" . esc_html( $replies ) . '</a>';
+		}
+	}
 
 	// Any deleted replies?
 	$deleted_int = bbp_get_topic_reply_count_hidden( $topic_id, true  );
@@ -2813,9 +2828,12 @@ function bbp_get_topic_replies_link( $topic_id = 0 ) {
 		$extra       = ' ' . sprintf( _n( '(+%s hidden)', '(+%s hidden)', $deleted_int, 'bbpress' ), $deleted_num );
 
 		// Hidden link
-		$retval .= ! bbp_get_view_all_for_object( 'edit_others_replies', $topic_id )
-			? " <a href='" . esc_url( bbp_add_view_all( $link, true ) ) . "'>" . esc_html( $extra ) . '</a>'
-			: " {$extra}";
+		$hidden_link = ! $view_all ? bbp_add_view_all( $link, true ) : false;
+		if ( false !== $hidden_link ) {
+			$retval .= " <a href='" . esc_url( $hidden_link ) . "'>" . esc_html( $extra ) . '</a>';
+		} else {
+			$retval .= " {$extra}";
+		}
 	}
 
 	/**
@@ -3411,7 +3429,9 @@ function bbp_get_topic_edit_url( $topic_id = 0 ) {
 
 	// Pretty permalinks, previously used `bbp_use_pretty_urls()`
 	// https://bbpress.trac.wordpress.org/ticket/3054
-	if ( false === strpos( $topic_link, '?' ) ) {
+	if ( false === $topic_link ) {
+		$url = null;
+	} elseif ( false === strpos( $topic_link, '?' ) ) {
 		$url = trailingslashit( $topic_link ) . bbp_get_edit_slug();
 		$url = user_trailingslashit( $url );
 
@@ -3427,7 +3447,12 @@ function bbp_get_topic_edit_url( $topic_id = 0 ) {
 	}
 
 	// Maybe add view=all
-	$url = bbp_add_view_all( $url );
+	if ( null !== $url ) {
+		$url = bbp_add_view_all( $url );
+	}
+	if ( false === $url ) {
+		$url = null;
+	}
 
 	/**
 	 * Filters the URL to edit a topic.

@@ -643,7 +643,7 @@ function bbp_new_reply_handler( $action = '' ) {
 			 *
 			 * @since 2.0.0 bbPress (r3240)
 			 *
-			 * @param string $reply_url The redirect URL after saving the reply.
+			 * @param string|false $reply_url The redirect URL after saving the reply, or false when unavailable.
 			 * @param string $redirect_to Redirect to.
 			 * @param int $reply_id Reply id.
 			 */
@@ -1058,7 +1058,7 @@ function bbp_edit_reply_handler( $action = '' ) {
 		 *
 		 * @since 2.0.0 bbPress (r3265)
 		 *
-		 * @param string $reply_url The redirect URL after saving the reply.
+		 * @param string|false $reply_url The redirect URL after saving the reply, or false when unavailable.
 		 * @param string $redirect_to Redirect to.
 		 */
 		$reply_url = apply_filters( 'bbp_edit_reply_redirect_to', $reply_url, $redirect_to );

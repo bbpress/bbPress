@@ -455,7 +455,7 @@ function bbp_new_forum_handler( $action = '' ) {
 		 *
 		 * @since 2.1.0 bbPress (r3654)
 		 *
-		 * @param string $redirect_url The redirect URL after saving the forum.
+		 * @param string|false $redirect_url The redirect URL after saving the forum, or false when unavailable.
 		 * @param string $redirect_to Redirect to.
 		 */
 		$redirect_url = apply_filters( 'bbp_new_forum_redirect_to', $redirect_url, $redirect_to );
@@ -776,7 +776,7 @@ function bbp_edit_forum_handler( $action = '' ) {
 		 *
 		 * @since 2.1.0 bbPress (r3654)
 		 *
-		 * @param string $forum_url The redirect URL after saving the forum.
+		 * @param string|false $forum_url The redirect URL after saving the forum, or false when unavailable.
 		 * @param bool $view_all View all.
 		 * @param string $redirect_to Redirect to.
 		 */

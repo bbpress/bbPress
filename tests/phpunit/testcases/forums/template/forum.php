@@ -128,6 +128,29 @@ class BBP_Tests_Forums_Template_Forum extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_forum_permalink
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_forum_permalink_keeps_unavailable_filter_values() {
+		$forum_id = $this->factory->forum->create();
+		$result   = array( 'invalid' );
+		$filter   = function() use ( &$result ) {
+			return $result;
+		};
+
+		add_filter( 'bbp_get_forum_permalink', $filter );
+		try {
+			$this->assertFalse( bbp_get_forum_permalink( $forum_id ) );
+			$result = '/relative/forum/';
+			$this->assertFalse( bbp_get_forum_permalink( $forum_id ) );
+			$result = 'https://mapped.example.org/forum/';
+			$this->assertSame( $result, bbp_get_forum_permalink( $forum_id ) );
+		} finally {
+			remove_filter( 'bbp_get_forum_permalink', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forum_title
 	 * @covers ::bbp_get_forum_title
 	 */

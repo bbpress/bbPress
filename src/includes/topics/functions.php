@@ -520,7 +520,7 @@ function bbp_new_topic_handler( $action = '' ) {
 			 *
 			 * @since 2.0.0 bbPress (r3240)
 			 *
-			 * @param string $redirect_url The redirect URL after saving the topic.
+			 * @param string|false $redirect_url The redirect URL after saving the topic, or false when unavailable.
 			 * @param string $redirect_to Redirect to.
 			 * @param int $topic_id Topic id.
 			 */
@@ -943,7 +943,7 @@ function bbp_edit_topic_handler( $action = '' ) {
 		 *
 		 * @since 2.0.0 bbPress (r3265)
 		 *
-		 * @param string $topic_url The redirect URL after saving the topic.
+		 * @param string|false $topic_url The redirect URL after saving the topic, or false when unavailable.
 		 * @param bool $view_all View all.
 		 * @param string $redirect_to Redirect to.
 		 */

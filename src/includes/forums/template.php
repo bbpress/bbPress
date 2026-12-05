@@ -429,7 +429,7 @@ function bbp_forum_permalink( $forum_id = 0, $redirect_to = '' ) {
  * @param string $redirect_to Optional. Pass a redirect value for use with
  *                              shortcodes and other fun things.
  *
- * @return string Permanent link to forum.
+ * @return string|false Permanent link to forum, or false when unavailable.
  */
 function bbp_get_forum_permalink( $forum_id = 0, $redirect_to = '' ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
@@ -484,7 +484,9 @@ function bbp_get_forum_permalink( $forum_id = 0, $redirect_to = '' ) {
 	 * @param mixed $forum_permalink Forum permalink, or false when unavailable.
 	 * @param int $forum_id Forum id.
 	 */
-	return apply_filters( 'bbp_get_forum_permalink', $forum_permalink, $forum_id );
+	$forum_permalink = apply_filters( 'bbp_get_forum_permalink', $forum_permalink, $forum_id );
+
+	return bbp_validate_url( $forum_permalink );
 }
 
 /**
@@ -843,7 +845,7 @@ function bbp_get_forum_freshness_link( $forum_id = 0 ) {
 	 * @param string $anchor Link to the forum's latest activity, or fallback text.
 	 * @param int $forum_id Forum id.
 	 * @param string $time_since Human-readable time since activity.
-	 * @param string $link_url Link URL.
+	 * @param string|false $link_url Link URL, or false when unavailable.
 	 * @param string $title Title.
 	 * @param int $active_id Last active post ID.
 	 */
@@ -1312,7 +1314,7 @@ function bbp_forum_last_topic_permalink( $forum_id = 0 ) {
  * @since 2.0.0 bbPress (r2627)
  *
  * @param int $forum_id Optional. Forum id.
- * @return string Permanent link to topic.
+ * @return string|false Permanent link to topic, or false when unavailable.
  */
 function bbp_get_forum_last_topic_permalink( $forum_id = 0 ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
@@ -1324,11 +1326,13 @@ function bbp_get_forum_last_topic_permalink( $forum_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2627)
 	 *
-	 * @param string $link Permanent link to topic.
+	 * @param string|false $link Permanent link to topic, or false when unavailable.
 	 * @param int $forum_id Forum id.
 	 * @param int $topic_id Topic id.
 	 */
-	return apply_filters( 'bbp_get_forum_last_topic_permalink', $link, $forum_id, $topic_id );
+	$link = apply_filters( 'bbp_get_forum_last_topic_permalink', $link, $forum_id, $topic_id );
+
+	return is_string( $link ) ? $link : false;
 }
 
 /**
@@ -1483,7 +1487,7 @@ function bbp_forum_last_reply_permalink( $forum_id = 0 ) {
  *
  * @param int $forum_id Optional. Forum id.
  *
- * @return string Permanent link to the forum's last reply.
+ * @return string|false Permanent link to the forum's last reply, or false when unavailable.
  */
 function bbp_get_forum_last_reply_permalink( $forum_id = 0 ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
@@ -1495,11 +1499,13 @@ function bbp_get_forum_last_reply_permalink( $forum_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2627)
 	 *
-	 * @param string $link Permanent link to the forum's last reply.
+	 * @param string|false $link Permanent link to the forum's last reply, or false when unavailable.
 	 * @param int $forum_id Forum id.
 	 * @param int $reply_id Reply id.
 	 */
-	return apply_filters( 'bbp_get_forum_last_reply_permalink', $link, $forum_id, $reply_id );
+	$link = apply_filters( 'bbp_get_forum_last_reply_permalink', $link, $forum_id, $reply_id );
+
+	return is_string( $link ) ? $link : false;
 }
 
 /**
@@ -1520,7 +1526,7 @@ function bbp_forum_last_reply_url( $forum_id = 0 ) {
  * @since 2.0.0 bbPress (r2684)
  *
  * @param int $forum_id Optional. Forum id.
- * @return string Paginated URL to latest reply.
+ * @return string|false Paginated URL to latest reply, or false when unavailable.
  */
 function bbp_get_forum_last_reply_url( $forum_id = 0 ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
@@ -1545,11 +1551,13 @@ function bbp_get_forum_last_reply_url( $forum_id = 0 ) {
 	 *
 	 * @since 2.0.0 bbPress (r2684)
 	 *
-	 * @param string $reply_url Paginated URL to latest reply.
+	 * @param string|false $reply_url Paginated URL to latest reply, or false when unavailable.
 	 * @param int $forum_id Forum id.
 	 * @param int $reply_id Reply id.
 	 */
-	return apply_filters( 'bbp_get_forum_last_reply_url', $reply_url, $forum_id, $reply_id );
+	$reply_url = apply_filters( 'bbp_get_forum_last_reply_url', $reply_url, $forum_id, $reply_id );
+
+	return is_string( $reply_url ) ? $reply_url : false;
 }
 
 /**
@@ -1657,9 +1665,14 @@ function bbp_get_forum_topics_link( $forum_id = 0 ) {
 	$topics   = sprintf( _n( '%s topic', '%s topics', bbp_get_forum_topic_count( $forum_id, true, true ), 'bbpress' ), bbp_get_forum_topic_count( $forum_id, true, false ) );
 
 	// First link never has view=all
-	$retval = bbp_get_view_all_for_object( 'edit_others_topics', $forum_id )
-		? "<a href='" . esc_url( bbp_remove_view_all( $link ) ) . "'>" . esc_html( $topics ) . '</a>'
-		: esc_html( $topics );
+	$view_all = bbp_get_view_all_for_object( 'edit_others_topics', $forum_id );
+	$retval  = esc_html( $topics );
+	if ( $view_all ) {
+		$public_link = bbp_remove_view_all( $link );
+		if ( false !== $public_link ) {
+			$retval = "<a href='" . esc_url( $public_link ) . "'>" . esc_html( $topics ) . '</a>';
+		}
+	}
 
 	// Get deleted topics
 	$deleted_int = bbp_get_forum_topic_count_hidden( $forum_id, false, true );
@@ -1673,9 +1686,12 @@ function bbp_get_forum_topics_link( $forum_id = 0 ) {
 		$extra       = ' ' . sprintf( _n( '(+%s hidden)', '(+%s hidden)', $deleted_int, 'bbpress' ), $deleted_num );
 
 		// Hidden link
-		$retval .= ! bbp_get_view_all_for_object( 'edit_others_topics', $forum_id )
-			? " <a href='" . esc_url( bbp_add_view_all( $link, true ) ) . "'>" . esc_html( $extra ) . '</a>'
-			: " {$extra}";
+		$hidden_link = ! $view_all ? bbp_add_view_all( $link, true ) : false;
+		if ( false !== $hidden_link ) {
+			$retval .= " <a href='" . esc_url( $hidden_link ) . "'>" . esc_html( $extra ) . '</a>';
+		} else {
+			$retval .= " {$extra}";
+		}
 	}
 
 	/**
@@ -3727,8 +3743,11 @@ function bbp_get_forum_topics_feed_link( $forum_id = 0 ) {
 		if ( get_option( 'permalink_structure' ) ) {
 
 			// Forum link
-			$url = trailingslashit( bbp_get_forum_permalink( $forum_id ) ) . 'feed';
-			$url = user_trailingslashit( $url, 'single_feed' );
+			$forum_url = bbp_get_forum_permalink( $forum_id );
+			if ( false !== $forum_url ) {
+				$url = trailingslashit( $forum_url ) . 'feed';
+				$url = user_trailingslashit( $url, 'single_feed' );
+			}
 
 			// Unpretty permalinks
 		} else {
@@ -3742,7 +3761,9 @@ function bbp_get_forum_topics_feed_link( $forum_id = 0 ) {
 			);
 		}
 
-		$link = '<a href="' . esc_url( $url ) . '" class="bbp-forum-rss-link topics"><span>' . esc_attr__( 'Topics', 'bbpress' ) . '</span></a>';
+		if ( '' !== $url ) {
+			$link = '<a href="' . esc_url( $url ) . '" class="bbp-forum-rss-link topics"><span>' . esc_attr__( 'Topics', 'bbpress' ) . '</span></a>';
+		}
 	}
 
 	/**
@@ -3794,9 +3815,12 @@ function bbp_get_forum_replies_feed_link( $forum_id = 0 ) {
 		if ( get_option( 'permalink_structure' ) ) {
 
 			// Forum link
-			$url = trailingslashit( bbp_get_forum_permalink( $forum_id ) ) . 'feed';
-			$url = user_trailingslashit( $url, 'single_feed' );
-			$url = add_query_arg( array( 'type' => 'reply' ), $url );
+			$forum_url = bbp_get_forum_permalink( $forum_id );
+			if ( false !== $forum_url ) {
+				$url = trailingslashit( $forum_url ) . 'feed';
+				$url = user_trailingslashit( $url, 'single_feed' );
+				$url = add_query_arg( array( 'type' => 'reply' ), $url );
+			}
 
 		// Unpretty permalinks
 		} else {
@@ -3811,7 +3835,9 @@ function bbp_get_forum_replies_feed_link( $forum_id = 0 ) {
 			);
 		}
 
-		$link = '<a href="' . esc_url( $url ) . '" class="bbp-forum-rss-link replies"><span>' . esc_html__( 'Replies', 'bbpress' ) . '</span></a>';
+		if ( '' !== $url ) {
+			$link = '<a href="' . esc_url( $url ) . '" class="bbp-forum-rss-link replies"><span>' . esc_html__( 'Replies', 'bbpress' ) . '</span></a>';
+		}
 	}
 
 	/**

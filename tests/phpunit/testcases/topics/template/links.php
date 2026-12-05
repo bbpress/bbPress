@@ -131,6 +131,13 @@ class BBP_Tests_Topics_Template_Links extends BBP_UnitTestCase {
 
 		$link = bbp_get_topic_freshness_link( $t );
 		$this->assertSame( '<a href="http://' . WP_TESTS_DOMAIN . '/?topic=topic-1#post-' . bbp_get_reply_id( $r2 ) . '" title="Reply To: ' . bbp_get_topic_title( $t ) . '">2 days, 12 hours ago</a>', $link );
+
+		add_filter( 'bbp_get_topic_last_reply_url', '__return_false' );
+		try {
+			$this->assertSame( esc_html( bbp_get_topic_last_active_time( $t ) ), bbp_get_topic_freshness_link( $t ) );
+		} finally {
+			remove_filter( 'bbp_get_topic_last_reply_url', '__return_false' );
+		}
 	}
 
 	/**

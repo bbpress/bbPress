@@ -105,6 +105,39 @@ class BBP_Tests_Replies_Template_Reply extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_reply_permalink
+	 * @covers ::bbp_get_reply_url
+	 * @ticket 3794
+	 */
+	public function test_bbp_get_reply_url_keeps_missing_topic_base_available_to_filter() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$repair   = function( $url ) {
+			$this->assertFalse( $url );
+			return 'https://mapped.example.org/topic/#post-1';
+		};
+
+		add_filter( 'bbp_get_topic_permalink', '__return_false' );
+		try {
+			$this->assertFalse( bbp_get_reply_url( $reply_id ) );
+			add_filter( 'bbp_get_reply_url', $repair );
+			$this->assertSame( 'https://mapped.example.org/topic/#post-1', bbp_get_reply_url( $reply_id ) );
+			remove_filter( 'bbp_get_reply_url', $repair );
+		} finally {
+			remove_filter( 'bbp_get_topic_permalink', '__return_false' );
+			remove_filter( 'bbp_get_reply_url', $repair );
+		}
+
+		add_filter( 'bbp_get_reply_permalink', '__return_false' );
+		try {
+			$this->assertFalse( bbp_get_reply_permalink( $reply_id ) );
+		} finally {
+			remove_filter( 'bbp_get_reply_permalink', '__return_false' );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_reply_url
 	 * @covers ::bbp_get_reply_url
 	 *
