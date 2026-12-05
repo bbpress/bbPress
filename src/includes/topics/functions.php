@@ -1810,6 +1810,7 @@ function bbp_split_topic_handler( $action = '' ) {
 					// Filter the new topic title
 					/** This filter is documented in src/includes/topics/functions.php. */
 					$destination_topic_title = apply_filters( 'bbp_new_topic_pre_title', $destination_topic_title );
+					$destination_topic_title = bbp_parse_string( $destination_topic_title );
 
 					// Validate the topic title
 					bbp_validate_topic_title( $destination_topic_title );
@@ -1945,9 +1946,11 @@ function bbp_split_topic_handler( $action = '' ) {
 
 	// get_posts() is not used because it doesn't allow us to use '>='
 	// comparision without a filter.
-	$bbp_db  = bbp_db();
-	$query   = $bbp_db->prepare( "SELECT * FROM {$bbp_db->posts} WHERE {$bbp_db->posts}.post_date >= %s AND {$bbp_db->posts}.post_parent = %d AND {$bbp_db->posts}.post_type = %s ORDER BY {$bbp_db->posts}.post_date ASC", $from_reply->post_date, $source_topic->ID, bbp_get_reply_post_type() );
-	$replies = (array) $bbp_db->get_results( $query );
+	$bbp_db        = bbp_db();
+	$query         = $bbp_db->prepare( "SELECT * FROM {$bbp_db->posts} WHERE {$bbp_db->posts}.post_date >= %s AND {$bbp_db->posts}.post_parent = %d AND {$bbp_db->posts}.post_type = %s ORDER BY {$bbp_db->posts}.post_date ASC", $from_reply->post_date, $source_topic->ID, bbp_get_reply_post_type() );
+	$replies       = (array) $bbp_db->get_results( $query );
+	$last_reply_id = $from_reply->ID;
+	$freshness     = $from_reply->post_date;
 
 	// Make sure there are replies to loop through
 	if ( ! empty( $replies ) ) {
@@ -1957,11 +1960,20 @@ function bbp_split_topic_handler( $action = '' ) {
 
 		// Change the post_parent of each reply to the destination topic id
 		foreach ( $replies as $reply ) {
+			if ( ! is_object( $reply ) || ! isset( $reply->ID, $reply->post_date ) ) {
+				continue;
+			}
+
+			$reply_id   = bbp_parse_int( $reply->ID );
+			$reply_date = bbp_parse_string( $reply->post_date );
+			if ( ( $reply_id <= 0 ) || ( '' === $reply_date ) ) {
+				continue;
+			}
 
 			// Update the reply
 			wp_update_post(
 				array(
-					'ID'          => $reply->ID,
+					'ID'          => $reply_id,
 					'post_title'  => '',
 					'post_name'   => false, // will be automatically generated
 					'post_parent' => $destination_topic->ID,
@@ -1970,26 +1982,26 @@ function bbp_split_topic_handler( $action = '' ) {
 			);
 
 			// Gather reply ids
-			$reply_ids[] = $reply->ID;
+			$reply_ids[] = $reply_id;
 
 			// Adjust reply meta values
-			bbp_update_reply_topic_id( $reply->ID, $destination_topic->ID                           );
-			bbp_update_reply_forum_id( $reply->ID, bbp_get_topic_forum_id( $destination_topic->ID ) );
+			bbp_update_reply_topic_id( $reply_id, $destination_topic->ID                           );
+			bbp_update_reply_forum_id( $reply_id, bbp_get_topic_forum_id( $destination_topic->ID ) );
 
 			// Adjust reply position
-			bbp_update_reply_position( $reply->ID );
+			bbp_update_reply_position( $reply_id );
 
 			// Adjust reply to values
-			$reply_to = bbp_get_reply_to( $reply->ID );
+			$reply_to = bbp_get_reply_to( $reply_id );
 
 			// Not a reply to a reply that moved over
 			if ( ! in_array( $reply_to, $reply_ids, true ) ) {
-				bbp_update_reply_to( $reply->ID, 0 );
+				bbp_update_reply_to( $reply_id, 0 );
 			}
 
 			// New topic from reply can't be a reply to
 			if ( ( $from_reply->ID === $destination_topic->ID ) && ( $from_reply->ID === $reply_to ) ) {
-				bbp_update_reply_to( $reply->ID, 0 );
+				bbp_update_reply_to( $reply_id, 0 );
 			}
 
 			// Do additional actions per split reply
@@ -2001,22 +2013,16 @@ function bbp_split_topic_handler( $action = '' ) {
 			 * @param int $reply_id The reply ID.
 			 * @param int $destination_topic_id The destination topic ID.
 			 */
-			do_action( 'bbp_split_topic_reply', $reply->ID, $destination_topic->ID );
+			do_action( 'bbp_split_topic_reply', $reply_id, $destination_topic->ID );
+
+			$last_reply_id = $reply_id;
+			$freshness     = $reply_date;
 		}
 
 		// Remove reply to from new topic
 		if ( $from_reply->ID === $destination_topic->ID ) {
 			delete_post_meta( $from_reply->ID, '_bbp_reply_to' );
 		}
-
-		// Set the last reply ID and freshness
-		$last_reply_id = $reply->ID;
-		$freshness     = $reply->post_date;
-
-	// Set the last reply ID and freshness to the from_reply
-	} else {
-		$last_reply_id = $from_reply->ID;
-		$freshness     = $from_reply->post_date;
 	}
 
 	// It is a new topic and we need to set some default metas to make

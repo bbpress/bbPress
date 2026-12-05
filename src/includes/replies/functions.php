@@ -1730,6 +1730,7 @@ function bbp_move_reply_handler( $action = '' ) {
 					// Filter the new topic title
 					/** This filter is documented in src/includes/topics/functions.php. */
 					$destination_topic_title = apply_filters( 'bbp_new_topic_pre_title', $destination_topic_title );
+					$destination_topic_title = bbp_parse_string( $destination_topic_title );
 
 					// Validate the topic title
 					bbp_validate_topic_title( $destination_topic_title );
@@ -3116,7 +3117,23 @@ function bbp_update_topic_reply_positions( $topic_id = 0 ) {
 		return;
 	}
 
-	$positions = array_fill_keys( wp_list_pluck( $replies, 'ID' ), 0 );
+	$positions         = array();
+	$current_positions = array();
+	foreach ( $replies as $reply ) {
+		if ( ! is_object( $reply ) || ! isset( $reply->ID ) ) {
+			continue;
+		}
+
+		$reply_id = bbp_parse_int( $reply->ID );
+		if ( $reply_id <= 0 ) {
+			continue;
+		}
+
+		$positions[ $reply_id ]         = 0;
+		$current_positions[ $reply_id ] = isset( $reply->menu_order )
+			? bbp_parse_int( $reply->menu_order )
+			: 0;
+	}
 	$reply_ids = has_filter( 'bbp_get_all_child_ids' )
 		? array_values( array_filter( array_reverse( bbp_get_all_child_ids( $topic_id, bbp_get_reply_post_type() ) ), 'bbp_is_reply_public' ) )
 		: array_keys( $positions );
@@ -3126,9 +3143,9 @@ function bbp_update_topic_reply_positions( $topic_id = 0 ) {
 		}
 	}
 
-	foreach ( $replies as $reply ) {
-		if ( (int) $reply->menu_order !== $positions[ $reply->ID ] ) {
-			bbp_update_reply_position( (int) $reply->ID, $positions[ $reply->ID ] );
+	foreach ( $current_positions as $reply_id => $current_position ) {
+		if ( $current_position !== $positions[ $reply_id ] ) {
+			bbp_update_reply_position( $reply_id, $positions[ $reply_id ] );
 		}
 	}
 }

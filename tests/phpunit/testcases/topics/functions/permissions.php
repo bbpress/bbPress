@@ -1017,6 +1017,36 @@ class BBP_Tests_Topics_Functions_Permissions extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_split_topic_handler
+	 * @ticket 3794
+	 */
+	public function test_split_rejects_a_non_string_filtered_title() {
+		$user_id         = $this->factory->user->create();
+		$forum_id        = $this->factory->forum->create();
+		$source_topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id        = $this->factory->reply->create( array( 'post_parent' => $source_topic_id ) );
+		$invalid_title   = static function() {
+			return array( 'invalid' );
+		};
+
+		bbp_set_user_role( $user_id, bbp_get_moderator_role() );
+		$this->set_current_user( $user_id );
+		bbpress()->errors = new WP_Error();
+		add_filter( 'bbp_new_topic_pre_title', $invalid_title );
+
+		try {
+			$did_redirect = $this->submit_topic_split( $reply_id, $source_topic_id, 'reply', 'Split topic' );
+		} finally {
+			remove_filter( 'bbp_new_topic_pre_title', $invalid_title );
+		}
+
+		$this->assertFalse( $did_redirect );
+		$this->assertContains( 'bbp_topic_title', bbpress()->errors->get_error_codes() );
+		$this->assertSame( bbp_get_reply_post_type(), get_post_type( $reply_id ) );
+		$this->assertSame( $source_topic_id, wp_get_post_parent_id( $reply_id ) );
+	}
+
+	/**
+	 * @covers ::bbp_split_topic_handler
 	 */
 	public function test_split_unpublished_reply_uses_current_forum_when_published() {
 		$user_id         = $this->factory->user->create();
