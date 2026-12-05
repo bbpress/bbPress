@@ -87,7 +87,11 @@ class BBP_Admin_Forum_Counts extends BBP_Admin_Forum_Repair {
 		$query = $this->db->prepare( $sql, $id, $this->context['forum'], $this->context['topic'], $id, $this->context['topic'], $this->context['reply'] );
 		/** This filter is documented in src/includes/common/functions.php. */
 		$query = apply_filters( 'bbp_get_child_counts_query', $query, $id, $this->context['forum'] );
-		$rows  = $this->db->get_results( $query, ARRAY_A );
+		if ( ! is_string( $query ) || ( '' === $query ) ) {
+			$this->fail( $read_error );
+			return 0;
+		}
+		$rows = $this->db->get_results( $query, ARRAY_A );
 		if ( ! is_array( $rows ) || ! empty( $this->db->last_error ) ) {
 			$this->fail( $read_error );
 			return 0;
@@ -121,19 +125,21 @@ class BBP_Admin_Forum_Counts extends BBP_Admin_Forum_Repair {
 		}
 		/** This filter is documented in src/includes/common/functions.php. */
 		$filtered = (array) apply_filters( 'bbp_filter_child_counts_list', $filtered, $id, $types, $lookup );
+		$selected = array();
 		if ( isset( $filtered[ $type ] ) ) {
-			if ( ! is_array( $filtered[ $type ] ) ) {
+			$selected = $filtered[ $type ];
+			if ( ! is_array( $selected ) ) {
 				$this->fail( $read_error );
 				return 0;
 			}
-			foreach ( $filtered[ $type ] as $value ) {
+			foreach ( $selected as $value ) {
 				if ( null !== $value && ! is_scalar( $value ) ) {
 					$this->fail( $read_error );
 					return 0;
 				}
 			}
 		}
-		$count = isset( $filtered[ $type ] ) ? bbp_number_not_negative( array_sum( array_values( $filtered[ $type ] ) ) ) : 0;
+		$count = bbp_number_not_negative( array_sum( $selected ) );
 		/** These filters are documented in src/includes/common/functions.php. */
 		if ( $hidden ) {
 			$filtered_count = apply_filters( 'bbp_get_non_public_child_count', $count, $id, $type );

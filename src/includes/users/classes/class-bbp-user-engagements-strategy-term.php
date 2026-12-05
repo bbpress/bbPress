@@ -244,7 +244,7 @@ class BBP_User_Engagements_Term extends BBP_User_Engagements_Base {
 	 * @param string $meta_key  The key used to index this relationship.
 	 * @param string $meta_type The type of meta to look in.
 	 *
-	 * @return array<int, int> Returns ids of users.
+	 * @return array<int> User IDs, preserving source keys.
 	 */
 	public function get_users_for_object( $object_id = 0, $meta_key = '', $meta_type = 'post' ) {
 		$user_key = $this->get_user_key( $meta_key, $meta_type );
@@ -288,7 +288,7 @@ class BBP_User_Engagements_Term extends BBP_User_Engagements_Base {
 	 * @param string    $meta_key    Relationship key.
 	 * @param string    $meta_type   Relationship metadata type.
 	 *
-	 * @return array<string, mixed> Query arguments. An empty array means callers must not run a query.
+	 * @return array<mixed> Query arguments after the bbPress argument filter. An empty array means callers must not run a query.
 	 */
 	public function get_query( $args = array(), $context_key = '', $meta_key = '', $meta_type = 'post' ) {
 		$tax_key  = $this->get_tax_key( $meta_key, $meta_type );
@@ -342,7 +342,7 @@ class BBP_User_Engagements_Term extends BBP_User_Engagements_Base {
 	 * @param string                          $tax_key     Relationship taxonomy.
 	 * @param string                          $user_key    User term slug prefix.
 	 *
-	 * @return array<string, mixed>
+	 * @return array<mixed> Query arguments after the bbPress argument filter.
 	 */
 	private function get_object_ids_query( $type, $args = array(), $context_key = '', $tax_key = '', $user_key = '' ) {
 

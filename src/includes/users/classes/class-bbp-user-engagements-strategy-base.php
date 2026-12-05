@@ -141,7 +141,7 @@ class BBP_User_Engagements_Base {
 	 * @param string $meta_key  The key used to index this relationship.
 	 * @param string $meta_type The type of meta to look in.
 	 *
-	 * @return array<int, int>|null User IDs, or null for the base implementation.
+	 * @return array<int>|null User IDs, or null for the base implementation. Keys are preserved.
 	 */
 	public function get_users_for_object( $object_id = 0, $meta_key = '', $meta_type = 'post' ) {
 		return null;
@@ -157,7 +157,7 @@ class BBP_User_Engagements_Base {
 	 * @param string    $meta_key    Relationship key.
 	 * @param string    $meta_type   Relationship metadata type.
 	 *
-	 * @return array<string, mixed>|null Query arguments, or null for the base implementation. An empty array means callers must not run a query.
+	 * @return array<mixed>|null Query arguments, or null for the base implementation. An empty array means callers must not run a query.
 	 */
 	public function get_query( $args = array(), $context_key = '', $meta_key = '', $meta_type = 'post' ) {
 		return null;

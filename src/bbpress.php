@@ -929,6 +929,10 @@ final class bbPress {
 			// Get locale & file-name
 			$type   = is_admin() ? get_user_locale() : get_locale();
 			$locale = apply_filters( 'plugin_locale', $type, $this->domain );
+			$locale = bbp_parse_string( $locale );
+			if ( '' === $locale ) {
+				$locale = $type;
+			}
 			$mofile = sprintf( '%1$s-%2$s.mo', $this->domain, $locale );
 
 			// Look in global /wp-content/languages/bbpress/ folder

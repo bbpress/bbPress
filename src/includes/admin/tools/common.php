@@ -1090,11 +1090,11 @@ function bbp_admin_repair_single_metadata( $meta_type, $object_id, $key, $value,
  *
  * @since 2.7.0 bbPress (r8281)
  *
- * @param array<int, stdClass> $rows Selected metadata rows, including is_source flags.
- * @param string        $source Prepared source relationship query.
- * @param bool          $dry_run Whether to preview without writes or cache invalidation.
- * @param array<array<bool>> $planned Relationships already counted by a synchronous preview.
- * @param callable|null $claim   Optional bounded cross-request relationship claim.
+ * @param array<int, stdClass>                   $rows    Selected metadata rows, including is_source flags.
+ * @param string                                 $source  Prepared source relationship query.
+ * @param bool                                   $dry_run Whether to preview without writes or cache invalidation.
+ * @param array<array<bool>>                     $planned Relationships already counted by a synchronous preview.
+ * @param callable(int, int):array{bool, bool}|null $claim Optional bounded cross-request relationship claim.
  * @return array{code:int, error:string, added:int, removed:int, topics:array<int, bool>, cursor:int} Status, failure reason, additions, removals, changed topic IDs, and cursor.
  */
 function bbp_admin_repair_engagement_rows( $rows, $source, $dry_run = false, &$planned = array(), $claim = null ) {

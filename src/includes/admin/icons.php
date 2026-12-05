@@ -20,6 +20,10 @@ defined( 'ABSPATH' ) || exit;
 function bbp_use_svg_admin_icons() {
 	global $wp_version;
 
+	if ( ! is_string( $wp_version ) ) {
+		return false;
+	}
+
 	return version_compare( $wp_version, '7.2-alpha', '>=' )
 		&& function_exists( 'wp_is_valid_icon_name' )
 		&& function_exists( 'wp_register_icon_collection' )

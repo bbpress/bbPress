@@ -234,7 +234,7 @@ class BBP_User_Engagements_User extends BBP_User_Engagements_Base {
 	 * @since 2.6.0 bbPress (r6876)
 	 *
 	 * @param mixed $results IDs from user options or a comma-separated string.
-	 * @return array<int, int>
+	 * @return array<int> Nonzero IDs, preserving source keys.
 	 */
 	private function parse_comma_list( $results = '' ) {
 		return array_filter( bbp_parse_id_list( $results ) );
@@ -434,7 +434,7 @@ class BBP_User_Engagements_User extends BBP_User_Engagements_Base {
 	 * @param string $meta_key  The key used to index this relationship.
 	 * @param string $meta_type The type of meta to look in.
 	 *
-	 * @return array<int, int> Returns ids of users.
+	 * @return array<int> User IDs, preserving source keys.
 	 */
 	public function get_users_for_object( $object_id = 0, $meta_key = '', $meta_type = 'post' ) {
 
@@ -476,7 +476,7 @@ class BBP_User_Engagements_User extends BBP_User_Engagements_Base {
 	 * @param string    $meta_key    Relationship key.
 	 * @param string    $meta_type   Relationship metadata type.
 	 *
-	 * @return array<string, mixed> Query arguments. An empty array means callers must not run a query.
+	 * @return array<mixed> Query arguments after the bbPress argument filter. An empty array means callers must not run a query.
 	 */
 	public function get_query( $args = array(), $context_key = '', $meta_key = '', $meta_type = 'post' ) {
 		$user_arg   = is_array( $args ) ? 0 : $args;

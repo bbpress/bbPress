@@ -152,7 +152,7 @@ class BBP_User_Engagements_Type_Post extends BBP_User_Engagements_Type {
 	 *
 	 * @since 2.7.0 bbPress (r8318)
 	 *
-	 * @param array<int, int> $object_ids Post IDs.
+	 * @param array<int> $object_ids Post IDs, preserving source keys.
 	 * @return array<string, mixed> Query arguments.
 	 */
 	public function get_query_args( $object_ids = array() ) {

@@ -442,7 +442,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 		if ( $this->context['topic'] === $post->post_type ) {
 			$values['_bbp_last_reply_id']    = 0;
 			$values['_bbp_last_active_id']   = $id;
-			$values['_bbp_last_active_time'] = $post->post_date;
+			$values['_bbp_last_active_time'] = bbp_parse_string( $post->post_date );
 			return $values;
 		}
 		if ( 'auto-draft' === $post->post_status ) {
@@ -683,13 +683,14 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 		foreach ( $rows as $reply ) {
 			$first_reply          = empty( $node['values']['_bbp_last_reply_id'] );
 			$reply_id             = bbp_parse_int( $reply->ID );
+			$reply_date           = bbp_parse_string( $reply->post_date );
 			$node['reply_cursor'] = $reply_id;
-			if ( $first_reply || strcmp( $reply->post_date, $active_time ) >= 0 ) {
+			if ( $first_reply || strcmp( $reply_date, $active_time ) >= 0 ) {
 				$node['values']['_bbp_last_reply_id']    = $reply_id;
 				$node['values']['_bbp_last_active_id']   = $reply_id;
-				$node['values']['_bbp_last_active_time'] = $reply->post_date;
+				$node['values']['_bbp_last_active_time'] = $reply_date;
 
-				$active_time = $reply->post_date;
+				$active_time = $reply_date;
 			}
 		}
 		$node['direct']     = $node['values'];
@@ -861,7 +862,8 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 					$this->fail( 'source-read' );
 					return '';
 				}
-				$this->topic_times[ $id ] = $time ? (string) $time : $post->post_date;
+				$post_date                = bbp_parse_string( $post->post_date );
+				$this->topic_times[ $id ] = $time ? (string) $time : $post_date;
 				return $this->topic_times[ $id ];
 			}
 		}
@@ -1096,7 +1098,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 	 */
 	protected function source_identity( $post ) {
 		$source         = parent::source_identity( $post );
-		$source['date'] = $post->post_date;
+		$source['date'] = bbp_parse_string( $post->post_date );
 		return $source;
 	}
 
@@ -1130,6 +1132,10 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 		foreach ( array_slice( $rows, 0, $limit ) as $row ) {
 			if ( $row->is_orphan ) {
 				if ( ! $this->dry_run ) {
+					if ( ! is_string( $row->meta_key ) ) {
+						$this->fail( 'metadata-read' );
+						return max( 1, $work );
+					}
 					$code = bbp_admin_repair_metadata_row( 'post', $row, $row->meta_key, null );
 					if ( $code ) {
 						$this->fail(

@@ -122,7 +122,7 @@ class BBP_User_Engagements_Meta extends BBP_User_Engagements_Base {
 	 * @param string $meta_key  The key used to index this relationship.
 	 * @param string $meta_type The type of meta to look in.
 	 *
-	 * @return array<int, int> Returns ids of users.
+	 * @return array<int> User IDs, preserving source keys.
 	 */
 	public function get_users_for_object( $object_id = 0, $meta_key = '', $meta_type = 'post' ) {
 		$storage_key = $this->get_storage_key( $meta_key, $meta_type );
@@ -140,7 +140,7 @@ class BBP_User_Engagements_Meta extends BBP_User_Engagements_Base {
 	 * @param string    $meta_key    Relationship key.
 	 * @param string    $meta_type   Relationship metadata type.
 	 *
-	 * @return array<string, mixed>
+	 * @return array<mixed> Query arguments after the bbPress argument filter.
 	 */
 	public function get_query( $args = array(), $context_key = '', $meta_key = '', $meta_type = 'post' ) {
 		$storage_key = $this->get_storage_key( $meta_key, $meta_type );

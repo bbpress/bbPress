@@ -376,19 +376,20 @@ function bbp_admin_upgrade_user_mentions_batch( $dry_run = false ) {
 	$started   = microtime( true );
 	$exhausted = true;
 	foreach ( $posts as $post ) {
-		$next = $state;
+		$next    = $state;
+		$post_id = bbp_parse_int( $post->ID );
 		/** @var array{cursor:int, upper_id:int, processed:int} $next Validated checkpoint. */
 		if ( in_array( $post->post_type, array( bbp_get_topic_post_type(), bbp_get_reply_post_type() ), true ) ) {
-			if ( ! bbp_backfill_post_mentions( bbp_parse_int( $post->ID ) ) ) {
+			if ( ! bbp_backfill_post_mentions( $post_id ) ) {
 				/* translators: %d: Post ID */
-				$batch['message'] = new WP_Error( 'bbp_mention_backfill_post', sprintf( __( 'Could not finish indexing mentions in post %d. Run the tool again to retry this post.', 'bbpress' ), $post->ID ) );
+				$batch['message'] = new WP_Error( 'bbp_mention_backfill_post', sprintf( __( 'Could not finish indexing mentions in post %d. Run the tool again to retry this post.', 'bbpress' ), $post_id ) );
 				bbp_admin_repair_tool_batch_fail( $batch, 'verify' );
 				return $batch;
 			}
 			++$next['processed'];
 		}
 
-		$next['cursor'] = bbp_parse_int( $post->ID );
+		$next['cursor'] = $post_id;
 		if ( ! bbp_admin_repair_tool_batch_save( $tool_id, $next, $batch, false ) ) {
 			return $batch;
 		}

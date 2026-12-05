@@ -357,7 +357,10 @@ class BBP_Converter {
 		// Maybe set memory & time limits, and flush style (if function is not disabled)
 		if ( ! in_array( 'ini_set', $disabled, true ) ) {
 			foreach ( $r as $key => $value ) {
-				@ini_set( $key, $value ); // phpcs:ignore
+				if ( is_scalar( $value ) ) {
+					$setting = (string) $value;
+					@ini_set( $key, $setting ); // phpcs:ignore
+				}
 			}
 		}
 	}

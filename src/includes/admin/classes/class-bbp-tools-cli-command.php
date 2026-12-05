@@ -66,7 +66,11 @@ class BBP_Tools_CLI_Command {
 		}
 
 		if ( 'ids' === $format ) {
-			WP_CLI::line( implode( ' ', wp_list_pluck( $rows, 'id' ) ) );
+			$ids = array();
+			foreach ( $rows as $row ) {
+				$ids[] = bbp_parse_string( $row['id'] );
+			}
+			WP_CLI::line( implode( ' ', $ids ) );
 			return;
 		}
 

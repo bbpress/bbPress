@@ -142,6 +142,11 @@ function bbp_admin_repair_post_reference_batch( $reference = 'topic', $dry_run =
 			$row    = isset( $expected[ $id ] ) ? $expected[ $id ] : null;
 			$value  = isset( $row->reference_id ) ? bbp_parse_int( $row->reference_id ) : null;
 			$kind   = ( null === $value ) ? 'stale' : $row->kind;
+			$valid_kind = is_string( $kind ) && in_array( $kind, array( 'stale', 'forums', 'topics', 'replies' ), true );
+			if ( ! $valid_kind ) {
+				bbp_admin_repair_tool_batch_fail( $batch, 'source-read' );
+				return $batch;
+			}
 			$repair = bbp_admin_repair_single_metadata( 'post', $id, $key, $value, $size - $work, $dry_run, $metadata );
 			if ( ! empty( $repair['code'] ) ) {
 				bbp_admin_repair_tool_batch_fail( $batch, ( 2 === $repair['code'] ) ? 'metadata-read' : 'metadata-write' );
@@ -1165,7 +1170,7 @@ function bbp_admin_repair_topic_tag_count_dry_run() {
  * @since 2.7.0 bbPress (r8267) Accepts a bounded list of term taxonomy IDs.
  *
  * @param WP_Taxonomy $taxonomy         Topic-tag taxonomy object.
- * @param array<int, int>|null $term_taxonomy_ids Optional IDs to inspect, or null for all.
+ * @param array<int>|null $term_taxonomy_ids Optional IDs to inspect, or null for all.
  * @return array{code:3}|array{code:0, term_taxonomy_ids:list<int>, repair_count:int} Status code, term taxonomy IDs, and number of tags to repair.
  */
 function bbp_admin_repair_topic_tag_count_get_status( $taxonomy, $term_taxonomy_ids = null ) {
@@ -3966,7 +3971,10 @@ function bbp_admin_repair_reply_menu_order_position( $reply, &$ranks = array(), 
 			return false;
 		}
 		/** This filter is documented in src/includes/common/functions.php. */
-		$children = array_values( array_filter( (array) apply_filters( 'bbp_get_all_child_ids', bbp_parse_id_list( $children ), $topic_id, bbp_get_reply_post_type() ), 'bbp_is_reply_public' ) );
+		$child_ids = bbp_parse_id_list( $children );
+		$filtered  = apply_filters( 'bbp_get_all_child_ids', $child_ids, $topic_id, bbp_get_reply_post_type() );
+		$children  = bbp_parse_filtered_id_list( $child_ids, $filtered );
+		$children  = array_values( array_filter( $children, 'bbp_is_reply_public' ) );
 		if ( count( $children ) > $limit ) {
 			$error = 'source-limit';
 			return false;
@@ -3979,7 +3987,8 @@ function bbp_admin_repair_reply_menu_order_position( $reply, &$ranks = array(), 
 		return 0;
 	}
 	$last_changed = wp_cache_get_last_changed( 'bbpress_posts' );
-	$query        = bbp_admin_repair_reply_menu_order_query( $topic_id, 0, $reply_id, $reply_id, $reply->post_date );
+	$post_date    = bbp_parse_string( $reply->post_date );
+	$query        = bbp_admin_repair_reply_menu_order_query( $topic_id, 0, $reply_id, $reply_id, $post_date );
 	if ( null === $query ) {
 		unset( $ranks[ $topic_id ] );
 		return false;

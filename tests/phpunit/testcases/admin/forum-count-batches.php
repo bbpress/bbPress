@@ -231,6 +231,17 @@ class BBP_Tests_Admin_Forum_Count_Batches extends BBP_UnitTestCase {
 		$rows_db->rows = array( array( 'type' => array(), 'status' => 'publish', 'count' => '1' ) );
 		$read();
 
+		$rows_db->rows = array( array( 'type' => $topic_type, 'status' => 'publish', 'count' => '1' ) );
+		$query_filter = static function () {
+			return array( 'invalid' );
+		};
+		add_filter( 'bbp_get_child_counts_query', $query_filter );
+		try {
+			$read();
+		} finally {
+			remove_filter( 'bbp_get_child_counts_query', $query_filter );
+		}
+
 		$rows_db->rows = array( array( 'type' => $topic_type, 'status' => 'publish', 'count' => array() ) );
 		$read();
 

@@ -130,7 +130,7 @@ class BBP_User_Engagements_Type {
 	 *
 	 * @since 2.7.0 bbPress (r8318)
 	 *
-	 * @param array<int, int> $object_ids Object IDs.
+	 * @param array<int> $object_ids Object IDs, preserving source keys.
 	 * @return array<string, mixed>|null Query arguments, or null for the base implementation.
 	 */
 	public function get_query_args( $object_ids = array() ) {

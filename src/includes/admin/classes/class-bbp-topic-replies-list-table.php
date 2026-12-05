@@ -197,9 +197,10 @@ class BBP_Topic_Replies_List_Table extends WP_List_Table {
 		// Filter the reply content
 		/** This filter is documented in src/includes/replies/template.php. */
 		$reply_content = apply_filters( 'bbp_get_reply_content', $item->post_content, $item->ID );
+		$reply_content = bbp_parse_string( $reply_content );
 		$reply_actions = $this->row_actions( $actions );
 
-		// Return content & actions
+		// Reply content is formatted HTML; row actions escape their own markup.
 		return $reply_content . $reply_actions;
 	}
 
