@@ -331,7 +331,7 @@ function bbp_has_replies( $args = array() ) {
  *
  * @since 2.7.0 bbPress (r8610)
  *
- * @param array<string, mixed> $args Parsed reply query arguments.
+ * @param array<array-key, mixed> $args Parsed reply query arguments.
  * @return WP_Query Reply loop query.
  */
 function bbp_get_reply_loop_query( $args ) {
@@ -2104,7 +2104,7 @@ function bbp_reply_to_link( $args = array() ) {
  *
  * @since 2.4.0 bbPress (r4944)
  *
- * @param array<string, mixed> $args Arguments.
+ * @param array<array-key, mixed> $args Arguments.
  * @return string|null Link for a reply to a reply, or null when unavailable.
  */
 function bbp_get_reply_to_link( $args = array() ) {
@@ -2183,7 +2183,7 @@ function bbp_get_reply_to_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Link for a reply to a reply, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments.
+	 * @param array<array-key, mixed> $args Arguments.
 	 */
 	return apply_filters( 'bbp_get_reply_to_link', $retval, $r, $args );
 }
@@ -2472,7 +2472,7 @@ function bbp_reply_edit_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2740)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Reply id
  *  - link_before: HTML before the link
  *  - link_after: HTML after the link
@@ -2530,7 +2530,7 @@ function bbp_get_reply_edit_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Reply edit link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_reply_edit_link', $retval, $r, $args );
 }
@@ -2621,7 +2621,7 @@ function bbp_reply_trash_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2740)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Reply id
  *  - link_before: HTML before the link
  *  - link_after: HTML after the link
@@ -2706,7 +2706,7 @@ function bbp_get_reply_trash_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Reply trash link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_reply_trash_link', $retval, $r, $args );
 }
@@ -2728,7 +2728,7 @@ function bbp_reply_spam_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2740)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Reply id
  *  - link_before: HTML before the link
  *  - link_after: HTML after the link
@@ -2785,7 +2785,7 @@ function bbp_get_reply_spam_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Reply spam link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_reply_spam_link', $retval, $r, $args );
 }
@@ -2811,7 +2811,7 @@ function bbp_reply_move_link( $args = array() ) {
  *
  * @since 2.3.0 bbPress (r4522)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Reply id
  *  - link_before: HTML before the link
  *  - link_after: HTML after the link
@@ -2867,7 +2867,7 @@ function bbp_get_reply_move_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Reply move link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_reply_move_link', $retval, $r, $args );
 }
@@ -2893,7 +2893,7 @@ function bbp_topic_split_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2756)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Reply id
  *  - link_before: HTML before the link
  *  - link_after: HTML after the link
@@ -2949,7 +2949,7 @@ function bbp_get_topic_split_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic split link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_split_link', $retval, $r, $args );
 }
@@ -2971,7 +2971,7 @@ function bbp_reply_approve_link( $args = array() ) {
  *
  * @since 2.6.0 bbPress (r5507)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Reply id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3030,7 +3030,7 @@ function bbp_get_reply_approve_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Reply approve link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_reply_approve_link', $retval, $r, $args );
 }

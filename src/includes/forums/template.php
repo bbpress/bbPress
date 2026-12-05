@@ -222,7 +222,7 @@ function bbp_has_forums( $args = array() ) {
  *
  * @since 2.7.0 bbPress (r8610)
  *
- * @param array<string, mixed> $args Parsed forum query arguments.
+ * @param array<array-key, mixed> $args Parsed forum query arguments.
  * @return WP_Query Forum loop query.
  */
 function bbp_get_forum_loop_query( $args ) {

@@ -2855,7 +2855,7 @@ function bbp_update_forum_reply_count_hidden( $forum_id = 0, $update_ancestors =
  * @since 2.0.0 bbPress (r2907)
  * @since 2.6.22 bbPress (r8369) Added the explicit recount argument.
  *
- * @param array<string, mixed> $args Forum ID, latest topic/reply/activity values, and recount flag.
+ * @param array<array-key, mixed> $args Forum ID, latest topic/reply/activity values, and recount flag.
  *
  * @return void
  */
@@ -2928,7 +2928,7 @@ function bbp_update_forum( $args = array() ) {
  *
  * @since 2.6.17 bbPress (r7455)
  *
- * @param array<string, mixed> $args Parsed arguments from bbp_update_forum().
+ * @param array<array-key, mixed> $args Parsed arguments from bbp_update_forum().
  * @return false|null False if there is no parent forum, otherwise null.
  */
 function bbp_update_forum_walker( $args = array() ) {

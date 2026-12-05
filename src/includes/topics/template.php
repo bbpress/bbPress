@@ -182,7 +182,7 @@ function bbp_show_lead_topic( $show_lead = false ) {
  *
  * @since 2.0.0 bbPress (r2485)
  *
- * @param array<string, mixed> $args All the arguments supported by {@link WP_Query}.
+ * @param array<array-key, mixed> $args All the arguments supported by {@link WP_Query}.
  * @return bool Whether topics are available.
  */
 function bbp_has_topics( $args = array() ) {
@@ -355,7 +355,7 @@ function bbp_has_topics( $args = array() ) {
  *
  * @since 2.7.0 bbPress (r8610)
  *
- * @param array<string, mixed> $args Parsed topic query arguments.
+ * @param array<array-key, mixed> $args Parsed topic query arguments.
  * @return WP_Query Topic loop query.
  */
 function bbp_get_topic_loop_query( $args ) {
@@ -378,7 +378,7 @@ function bbp_get_topic_loop_query( $args ) {
  *
  * @since 2.7.0 bbPress (r8610)
  *
- * @param array<string, mixed> $args Parsed topic query arguments.
+ * @param array<array-key, mixed> $args Parsed topic query arguments.
  * @return WP_Query Topic loop query.
  */
 function bbp_get_sticky_topic_loop_query( $args ) {
@@ -485,8 +485,8 @@ function bbp_the_topic() {
  *
  * @since 2.6.0 bbPress (r6402)
  *
- * @param WP_Query             $query Topic query to update.
- * @param array<string, mixed> $args  Sticky topic query arguments.
+ * @param WP_Query                 $query Topic query to update.
+ * @param array<array-key, mixed>  $args  Sticky topic query arguments.
  * @return mixed Intercepted value, or null after updating the query.
  */
 function bbp_add_sticky_topics( &$query, $args = array() ) {
@@ -3334,7 +3334,7 @@ function bbp_topic_edit_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2727)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Topic id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3392,7 +3392,7 @@ function bbp_get_topic_edit_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic edit link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_edit_link', $retval, $r, $args );
 }
@@ -3483,7 +3483,7 @@ function bbp_topic_trash_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2727)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Topic id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3579,7 +3579,7 @@ function bbp_get_topic_trash_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic trash link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_trash_link', $retval, $r, $args );
 }
@@ -3601,7 +3601,7 @@ function bbp_topic_close_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2727)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Topic id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3656,7 +3656,7 @@ function bbp_get_topic_close_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic close link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_close_link', $retval, $r, $args );
 }
@@ -3678,7 +3678,7 @@ function bbp_topic_approve_link( $args = array() ) {
  *
  * @since 2.6.0 bbPress (r5504)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Topic id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3734,7 +3734,7 @@ function bbp_get_topic_approve_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic approve link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_approve_link', $retval, $r, $args );
 }
@@ -3756,7 +3756,7 @@ function bbp_topic_stick_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2754)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Topic id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3842,7 +3842,7 @@ function bbp_get_topic_stick_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic stick link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_stick_link', $retval, $r, $args );
 }
@@ -3852,7 +3852,7 @@ function bbp_get_topic_stick_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2756)
  *
- * @param array<string, mixed> $args Topic merge link arguments.
+ * @param array<array-key, mixed> $args Topic merge link arguments.
  * @return void
  */
 function bbp_topic_merge_link( $args = array() ) {
@@ -3864,7 +3864,7 @@ function bbp_topic_merge_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2756)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Topic id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3910,7 +3910,7 @@ function bbp_get_topic_merge_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic merge link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_merge_link', $retval, $r, $args );
 }
@@ -3932,7 +3932,7 @@ function bbp_topic_spam_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2727)
  *
- * @param array<string, mixed> $args Supported arguments.
+ * @param array<array-key, mixed> $args Supported arguments.
  *  - id: Optional. Topic id
  *  - link_before: Before the link
  *  - link_after: After the link
@@ -3990,7 +3990,7 @@ function bbp_get_topic_spam_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Topic spam link, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments passed to the function.
+	 * @param array<array-key, mixed> $args Arguments passed to the function.
 	 */
 	return apply_filters( 'bbp_get_topic_spam_link', $retval, $r, $args );
 }
@@ -4000,7 +4000,7 @@ function bbp_get_topic_spam_link( $args = array() ) {
  *
  * @since 2.4.0 bbPress (r4966)
  *
- * @param array<string, mixed> $args Topic reply link arguments.
+ * @param array<array-key, mixed> $args Topic reply link arguments.
  * @return void
  */
 function bbp_topic_reply_link( $args = array() ) {
@@ -4012,7 +4012,7 @@ function bbp_topic_reply_link( $args = array() ) {
  *
  * @since 2.4.0 bbPress (r4966)
  *
- * @param array<string, mixed> $args Arguments.
+ * @param array<array-key, mixed> $args Arguments.
  *
  * @return string|null Link for a reply to a topic, or null when unavailable.
  */
@@ -4061,7 +4061,7 @@ function bbp_get_topic_reply_link( $args = array() ) {
 	 *
 	 * @param string|null $retval Link for a reply to a topic, or null when unavailable.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed> $args Arguments.
+	 * @param array<array-key, mixed> $args Arguments.
 	 */
 	return apply_filters( 'bbp_get_topic_reply_link', $retval, $r, $args );
 }

@@ -1672,9 +1672,9 @@ function bbp_user_favorites_link( $args = array(), $user_id = 0, $wrap = true ) 
  * @since 2.0.0 bbPress (r2652)
  * @since 2.6.0 bbPress (r6307) Add 'redirect_to' support
  *
- * @param array<string, mixed> $args    Favorite labels, object ID/type, user ID, wrapper, and redirect settings.
- * @param int   $user_id Legacy user ID parameter; use $args['user_id'] instead.
- * @param bool  $wrap    Whether to wrap the link in a span.
+ * @param array<array-key, mixed> $args    Favorite labels, object ID/type, user ID, wrapper, and redirect settings.
+ * @param int                     $user_id Legacy user ID parameter; use $args['user_id'] instead.
+ * @param bool                    $wrap    Whether to wrap the link in a span.
  * @return string|false Favorites link, or false when unavailable.
  */
 function bbp_get_user_favorites_link( $args = array(), $user_id = 0, $wrap = true ) {
@@ -2350,9 +2350,9 @@ function bbp_user_subscribe_link( $args = array(), $user_id = 0, $wrap = true ) 
  * @since 2.7.0 bbPress (r8323) Scope the nonce to the object type for non-posts.
  * @since 2.7.0 bbPress (r8335) Scope element IDs to the object type for non-posts.
  *
- * @param array<string, mixed> $args    Subscription labels, object ID/type, user ID, wrapper, and redirect settings.
- * @param int   $user_id Legacy user ID parameter; use $args['user_id'] instead.
- * @param bool  $wrap    Whether to wrap the link in a span.
+ * @param array<array-key, mixed> $args    Subscription labels, object ID/type, user ID, wrapper, and redirect settings.
+ * @param int                     $user_id Legacy user ID parameter; use $args['user_id'] instead.
+ * @param bool                    $wrap    Whether to wrap the link in a span.
  * @return string|false|null Subscription link, false when unavailable, or null when subscriptions are inactive.
  */
 function bbp_get_user_subscribe_link( $args = array(), $user_id = 0, $wrap = true ) {

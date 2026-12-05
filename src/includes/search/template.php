@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 2.3.0 bbPress (r4579)
  *
- * @param array<string, mixed> $args All the arguments supported by {@link WP_Query}.
+ * @param array<array-key, mixed> $args All the arguments supported by {@link WP_Query}.
  * @return bool Whether search results are available.
  */
 function bbp_has_search_results( $args = array() ) {
