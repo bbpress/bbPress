@@ -379,7 +379,7 @@ function bbp_admin_upgrade_user_mentions_batch( $dry_run = false ) {
 		$next = $state;
 		/** @var array{cursor:int, upper_id:int, processed:int} $next Validated checkpoint. */
 		if ( in_array( $post->post_type, array( bbp_get_topic_post_type(), bbp_get_reply_post_type() ), true ) ) {
-			if ( ! bbp_backfill_post_mentions( (int) $post->ID ) ) {
+			if ( ! bbp_backfill_post_mentions( bbp_parse_int( $post->ID ) ) ) {
 				/* translators: %d: Post ID */
 				$batch['message'] = new WP_Error( 'bbp_mention_backfill_post', sprintf( __( 'Could not finish indexing mentions in post %d. Run the tool again to retry this post.', 'bbpress' ), $post->ID ) );
 				bbp_admin_repair_tool_batch_fail( $batch, 'verify' );
@@ -388,7 +388,7 @@ function bbp_admin_upgrade_user_mentions_batch( $dry_run = false ) {
 			++$next['processed'];
 		}
 
-		$next['cursor'] = (int) $post->ID;
+		$next['cursor'] = bbp_parse_int( $post->ID );
 		if ( ! bbp_admin_repair_tool_batch_save( $tool_id, $next, $batch, false ) ) {
 			return $batch;
 		}
@@ -474,7 +474,7 @@ function bbp_preview_mention_backfill( $state, $batch_size ) {
 	$ids   = array();
 	foreach ( $posts as $row ) {
 		if ( in_array( $row->post_type, $types, true ) ) {
-			$ids[] = (int) $row->ID;
+			$ids[] = bbp_parse_int( $row->ID );
 		}
 	}
 	wp_cache_delete_multiple( $ids, 'posts' );
@@ -486,7 +486,7 @@ function bbp_preview_mention_backfill( $state, $batch_size ) {
 		}
 		$started = microtime( true );
 		foreach ( $posts as $row ) {
-			$post_id = (int) $row->ID;
+			$post_id = bbp_parse_int( $row->ID );
 			++$preview['scanned'];
 			$preview['cursor'] = $post_id;
 
@@ -993,8 +993,8 @@ function bbp_admin_upgrade_user_meta_batch( $tool_id, $old_key, $new_key, $dry_r
 			}
 			$batch['found'] = true;
 
-			$row_id    = (int) $meta->umeta_id;
-			$user_id   = (int) $meta->user_id;
+			$row_id    = bbp_parse_int( $meta->umeta_id );
+			$user_id   = bbp_parse_int( $meta->user_id );
 			$row_hash  = bbp_admin_repair_user_meta_row_hash( $meta );
 			$cursor_id = bbp_parse_int( $state['cursor'] );
 			$offset    = ( $row_id === $cursor_id ) && ( $row_hash === $state['row_hash'] )
@@ -1467,7 +1467,7 @@ function bbp_admin_upgrade_remove_user_meta_batch( $type = 'favorites', $dry_run
 					}
 				}
 				bbp_admin_repair_tool_batch_add( $batch, 'removed' );
-				$state['cursor'] = (int) $row->umeta_id;
+				$state['cursor'] = bbp_parse_int( $row->umeta_id );
 			}
 			bbp_admin_repair_tool_batch_add( $batch, 'batches' );
 			if ( ! bbp_admin_repair_tool_batch_save( $tool_id, $state, $batch, $complete, $dry_run, $fields ) ) {

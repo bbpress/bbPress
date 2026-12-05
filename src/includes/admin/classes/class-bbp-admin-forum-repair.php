@@ -1120,7 +1120,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	 */
 	protected function source_identity( $post ) {
 		return array(
-			'parent' => (int) $post->post_parent,
+			'parent' => bbp_parse_int( $post->post_parent ),
 			'status' => $post->post_status,
 			'type'   => $post->post_type,
 		);

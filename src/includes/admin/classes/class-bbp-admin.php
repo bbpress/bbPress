@@ -673,9 +673,9 @@ class BBP_Admin {
 
 			foreach ( (array) $results as $result ) {
 				if ( 0 === strcasecmp( $topic_type, $result->post_type ) ) {
-					$counts[ $topic_type ] += (int) $result->pending_count;
+					$counts[ $topic_type ] += bbp_parse_int( $result->pending_count );
 				} elseif ( 0 === strcasecmp( $reply_type, $result->post_type ) ) {
-					$counts[ $reply_type ] += (int) $result->pending_count;
+					$counts[ $reply_type ] += bbp_parse_int( $result->pending_count );
 				}
 			}
 

@@ -713,8 +713,8 @@ function bbp_admin_repair_metadata_row( $meta_type, $row, $key, $value ) {
 	$table      = $db->{$meta_type . 'meta'};
 	$id_column  = 'user' === $meta_type ? 'umeta_id' : 'meta_id';
 	$object_key = $meta_type . '_id';
-	$object_id  = (int) $row->$object_key;
-	$meta_id    = (int) $row->$id_column;
+	$object_id  = bbp_parse_int( $row->$object_key );
+	$meta_id    = bbp_parse_int( $row->$id_column );
 	$expected   = is_array( $value ) ? maybe_serialize( $value ) : (string) $value;
 	wp_cache_delete( $object_id, $meta_type . '_meta' );
 	if ( null === $value ) {
@@ -731,7 +731,12 @@ function bbp_admin_repair_metadata_row( $meta_type, $row, $key, $value ) {
 	if ( null === $value ) {
 		return empty( $stored ) ? 0 : 4;
 	}
-	return ! empty( $stored ) && $object_id === (int) $stored->$object_key && $key === $stored->meta_key && $expected === $stored->meta_value ? 0 : 5;
+	if ( empty( $stored ) ) {
+		return 5;
+	}
+	$stored_object_id = bbp_parse_int( $stored->$object_key );
+	$matches          = ( $object_id === $stored_object_id ) && ( $key === $stored->meta_key ) && ( $expected === $stored->meta_value );
+	return $matches ? 0 : 5;
 }
 
 /**
@@ -809,7 +814,7 @@ function bbp_admin_repair_metadata_status( $meta_type, $key, $expected ) {
 	$status = array();
 	foreach ( $expected as $id => $value ) {
 		$row     = isset( $rows[ $id ] ) ? $rows[ $id ] : null;
-		$count   = $row ? (int) $row->row_count : 0;
+		$count   = $row ? bbp_parse_int( $row->row_count ) : 0;
 		$correct = $row && $row->correct_values > 0;
 		$status[ $id ] = array(
 			'changed' => null === $value ? $count > 0 : ( ! $correct || 1 !== $count )
@@ -880,8 +885,8 @@ function bbp_admin_repair_metadata_add( $meta_type, $object_id, $key, $value ) {
 	}
 	$created = array();
 	$capture = static function ( $id, $object, $meta_key ) use ( $object_id, $key, &$created ) {
-		if ( (int) $object === (int) $object_id && $meta_key === $key ) {
-			$created[ (int) $id ] = true;
+		if ( ( bbp_parse_int( $object ) === $object_id ) && ( $meta_key === $key ) ) {
+			$created[ bbp_parse_int( $id ) ] = true;
 		}
 	};
 	$action = 'added_' . $meta_type . '_meta';
@@ -901,8 +906,12 @@ function bbp_admin_repair_metadata_add( $meta_type, $object_id, $key, $value ) {
 		$result['code'] = 2;
 		return $result;
 	}
-	$identity = ! empty( $stored ) && (int) $stored->$id_column === $id
-		&& (int) $stored->$object_key === (int) $object_id && $stored->meta_key === $key;
+	$identity = false;
+	if ( ! empty( $stored ) ) {
+		$stored_id        = bbp_parse_int( $stored->$id_column );
+		$stored_object_id = bbp_parse_int( $stored->$object_key );
+		$identity         = ( $stored_id === $id ) && ( $stored_object_id === $object_id ) && ( $stored->meta_key === $key );
+	}
 	$expected = is_array( $value ) ? maybe_serialize( $value ) : (string) $value;
 	if ( $identity && $stored->meta_value === $expected ) {
 		$result['code']    = 0;
@@ -1092,19 +1101,26 @@ function bbp_admin_repair_engagement_rows( $rows, $source, $dry_run = false, &$p
 		'cursor'  => 0
 	);
 	foreach ( $rows as $row ) {
-		$is_source = (bool) $row->is_source;
-		$where     = $is_source
-			? $bbp_db->prepare( ' AND postmeta.meta_id = %d', $row->meta_id )
-			: $bbp_db->prepare( ' AND topics.ID = %d AND posts.post_author = %d', $row->post_id, $row->meta_value );
+		$is_source   = (bool) $row->is_source;
+		$row_post_id = bbp_parse_int( $row->post_id );
+		$row_meta_id = bbp_parse_int( $row->meta_id );
+		$where       = $is_source
+			? $bbp_db->prepare( ' AND postmeta.meta_id = %d', $row_meta_id )
+			: $bbp_db->prepare( ' AND topics.ID = %d AND posts.post_author = %d', $row_post_id, $row->meta_value );
 		$relation = $bbp_db->get_row( $source . $where . ' LIMIT 1' );
 		if ( ! empty( $bbp_db->last_error ) ) {
 			$result['code'] = 3;
 			$result['error'] = 'source-read';
 			return $result;
 		}
-		$exists = null;
+		$exists           = null;
+		$relation_post_id = 0;
+		$relation_user_id = 0;
 		if ( ! empty( $relation ) ) {
-			$exists = $bbp_db->get_var( $bbp_db->prepare( "SELECT meta_id FROM {$bbp_db->postmeta} WHERE post_id = %d AND BINARY meta_key = '_bbp_engagement' AND BINARY meta_value = %s ORDER BY meta_id LIMIT 1", $relation->post_id, $relation->user_id ) );
+			$relation_post_id = bbp_parse_int( $relation->post_id );
+			$relation_user_id = bbp_parse_int( $relation->user_id );
+			$exists_query     = $bbp_db->prepare( "SELECT meta_id FROM {$bbp_db->postmeta} WHERE post_id = %d AND BINARY meta_key = '_bbp_engagement' AND BINARY meta_value = %s ORDER BY meta_id LIMIT 1", $relation_post_id, $relation_user_id );
+			$exists           = $bbp_db->get_var( $exists_query );
 			if ( ! empty( $bbp_db->last_error ) ) {
 				$result['code'] = 3;
 				$result['error'] = 'metadata-read';
@@ -1112,13 +1128,13 @@ function bbp_admin_repair_engagement_rows( $rows, $source, $dry_run = false, &$p
 			}
 		}
 		if ( ! $dry_run ) {
-			$cache_id = $is_source && ! empty( $relation ) ? $relation->post_id : $row->post_id;
+			$cache_id = $is_source && ! empty( $relation ) ? $relation_post_id : $row_post_id;
 			wp_cache_delete( $cache_id, 'post_meta' );
 		}
 		if ( $is_source && ! empty( $relation ) ) {
-			$first = empty( $exists ) && ! isset( $planned[ $relation->post_id ][ $relation->user_id ] );
+			$first = empty( $exists ) && ! isset( $planned[ $relation_post_id ][ $relation_user_id ] );
 			if ( $first && is_callable( $claim ) ) {
-				list( $saved, $first ) = call_user_func( $claim, (int) $relation->post_id, (int) $relation->user_id );
+				list( $saved, $first ) = call_user_func( $claim, $relation_post_id, $relation_user_id );
 				if ( ! $saved ) {
 					$result['code']  = 6;
 					$result['error'] = 'progress';
@@ -1127,7 +1143,7 @@ function bbp_admin_repair_engagement_rows( $rows, $source, $dry_run = false, &$p
 			}
 			if ( $first ) {
 				if ( ! $dry_run ) {
-					$added = bbp_admin_repair_metadata_add( 'post', $relation->post_id, '_bbp_engagement', $relation->user_id );
+					$added = bbp_admin_repair_metadata_add( 'post', $relation_post_id, '_bbp_engagement', $relation_user_id );
 					if ( $added['code'] ) {
 						$result['code'] = 5;
 						$result['error'] = 'metadata-write';
@@ -1135,12 +1151,12 @@ function bbp_admin_repair_engagement_rows( $rows, $source, $dry_run = false, &$p
 					}
 				}
 				if ( ! is_callable( $claim ) ) {
-					$planned[ $relation->post_id ][ $relation->user_id ] = true;
+					$planned[ $relation_post_id ][ $relation_user_id ] = true;
 				}
-				$result['topics'][ (int) $relation->post_id ]        = true;
+				$result['topics'][ $relation_post_id ] = true;
 				++$result['added'];
 			}
-		} elseif ( ! $is_source && (int) $exists !== (int) $row->meta_id ) {
+		} elseif ( ! $is_source && ( bbp_parse_int( $exists ) !== $row_meta_id ) ) {
 			if ( ! $dry_run ) {
 				if ( bbp_admin_repair_metadata_row( 'post', $row, '_bbp_engagement', null ) ) {
 					$result['code'] = 4;
@@ -1148,10 +1164,10 @@ function bbp_admin_repair_engagement_rows( $rows, $source, $dry_run = false, &$p
 					return $result;
 				}
 			}
-			$result['topics'][ (int) $row->post_id ] = true;
+			$result['topics'][ $row_post_id ] = true;
 			++$result['removed'];
 		}
-		$result['cursor'] = (int) $row->meta_id;
+		$result['cursor'] = $row_meta_id;
 	}
 	return $result;
 }
@@ -2171,7 +2187,7 @@ function bbp_admin_repair_user_meta_canonical_id_batch( $value, $offset, $limit 
  * @return string MD5 row fingerprint.
  */
 function bbp_admin_repair_user_meta_row_hash( $row, $include_key = false ) {
-	$value = (int) $row->user_id . ':';
+	$value = bbp_parse_int( $row->user_id ) . ':';
 	if ( $include_key ) {
 		$value .= $row->meta_key . ':';
 	}

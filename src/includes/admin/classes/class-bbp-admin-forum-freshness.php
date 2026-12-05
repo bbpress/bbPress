@@ -681,11 +681,12 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 		$rows        = array_slice( $rows, 0, $limit );
 		$active_time = (string) $node['values']['_bbp_last_active_time'];
 		foreach ( $rows as $reply ) {
-			$first_reply           = empty( $node['values']['_bbp_last_reply_id'] );
-			$node['reply_cursor'] = (int) $reply->ID;
+			$first_reply          = empty( $node['values']['_bbp_last_reply_id'] );
+			$reply_id             = bbp_parse_int( $reply->ID );
+			$node['reply_cursor'] = $reply_id;
 			if ( $first_reply || strcmp( $reply->post_date, $active_time ) >= 0 ) {
-				$node['values']['_bbp_last_reply_id']    = (int) $reply->ID;
-				$node['values']['_bbp_last_active_id']   = (int) $reply->ID;
+				$node['values']['_bbp_last_reply_id']    = $reply_id;
+				$node['values']['_bbp_last_active_id']   = $reply_id;
 				$node['values']['_bbp_last_active_time'] = $reply->post_date;
 
 				$active_time = $reply->post_date;
@@ -1139,7 +1140,7 @@ class BBP_Admin_Forum_Freshness extends BBP_Admin_Forum_Repair {
 				}
 				++$this->totals['stale'];
 			}
-			$this->state['orphan_cursor'] = (int) $row->meta_id;
+			$this->state['orphan_cursor'] = bbp_parse_int( $row->meta_id );
 			++$work;
 		}
 		if ( count( $rows ) <= $limit ) {

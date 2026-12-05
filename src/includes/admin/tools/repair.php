@@ -125,7 +125,7 @@ function bbp_admin_repair_post_reference_batch( $reference = 'topic', $dry_run =
 				return $batch;
 			}
 			foreach ( $rows as $row ) {
-				$expected[ (int) $row->ID ] = $row;
+				$expected[ bbp_parse_int( $row->ID ) ] = $row;
 			}
 		}
 		if ( $batch['initial'] && ! bbp_admin_repair_tool_batch_save( $tool_id, $state, $batch, false, $dry_run ) ) {
@@ -140,7 +140,7 @@ function bbp_admin_repair_post_reference_batch( $reference = 'topic', $dry_run =
 			}
 			$id     = (int) $id;
 			$row    = isset( $expected[ $id ] ) ? $expected[ $id ] : null;
-			$value  = isset( $row->reference_id ) ? (int) $row->reference_id : null;
+			$value  = isset( $row->reference_id ) ? bbp_parse_int( $row->reference_id ) : null;
 			$kind   = ( null === $value ) ? 'stale' : $row->kind;
 			$repair = bbp_admin_repair_single_metadata( 'post', $id, $key, $value, $size - $work, $dry_run, $metadata );
 			if ( ! empty( $repair['code'] ) ) {
@@ -633,7 +633,7 @@ function bbp_admin_repair_topic_voice_count_batch( $dry_run = false ) {
 					break;
 				}
 				$id    = (int) $id;
-				$count = isset( $counts[ $id ] ) ? (int) $counts[ $id ] : 0;
+				$count = isset( $counts[ $id ] ) ? bbp_parse_int( $counts[ $id ] ) : 0;
 				$value  = $count ? $count : null;
 				$repair = bbp_admin_repair_single_metadata( 'post', $id, '_bbp_voice_count', $value, $size - $work, $dry_run, $metadata );
 				if ( ! empty( $repair['code'] ) ) {
@@ -1952,7 +1952,7 @@ function bbp_admin_repair_user_meta_batch( $type = 'favorites', $dry_run = false
 				}
 				break;
 			}
-			$id     = (int) $row->umeta_id;
+			$id     = bbp_parse_int( $row->umeta_id );
 			$hash   = bbp_admin_repair_user_meta_row_hash( $row, true );
 			$length = strlen( (string) $row->meta_value );
 			$same   = $id === $state['cursor'] && $hash === $state['row_hash']
@@ -3930,13 +3930,15 @@ function bbp_admin_repair_reply_menu_order_dry_run() {
  * @return int|false Position, or false after a read failure.
  */
 function bbp_admin_repair_reply_menu_order_position( $reply, &$ranks = array(), &$preview = null, &$error = '' ) {
-	$db      = bbp_db();
-	$dry_run = is_array( $preview );
+	$db              = bbp_db();
+	$dry_run         = is_array( $preview );
+	$reply_id        = bbp_parse_int( $reply->ID );
+	$reply_parent_id = bbp_parse_int( $reply->post_parent );
 	if ( ! $dry_run ) {
-		wp_cache_delete( $reply->ID, 'posts' );
-		wp_cache_delete( $reply->ID, 'post_meta' );
+		wp_cache_delete( $reply_id, 'posts' );
+		wp_cache_delete( $reply_id, 'post_meta' );
 	}
-	$topic_id = bbp_get_reply_topic_id( $reply->ID );
+	$topic_id = bbp_get_reply_topic_id( $reply_id );
 	if ( $dry_run ) {
 		if ( ! isset( $preview['cached'][ $topic_id ] ) ) {
 			wp_cache_delete( $topic_id, 'posts' );
@@ -3946,11 +3948,11 @@ function bbp_admin_repair_reply_menu_order_position( $reply, &$ranks = array(), 
 	} else {
 		wp_cache_delete( $topic_id, 'post_meta' );
 	}
-	if ( ! bbp_is_reply_public( $reply->ID ) ) {
+	if ( ! bbp_is_reply_public( $reply_id ) ) {
 		return 0;
 	}
 	if ( has_filter( 'bbp_get_all_child_ids' ) ) {
-		if ( empty( $topic_id ) || (int) $reply->ID === $topic_id || (int) $reply->post_parent !== $topic_id ) {
+		if ( empty( $topic_id ) || ( $reply_id === $topic_id ) || ( $reply_parent_id !== $topic_id ) ) {
 			return 0;
 		}
 		$limit    = bbp_admin_repair_tool_filter_limit( 'bbp_get_all_child_ids', $topic_id, 'bbp-sync-all-reply-positions' );
@@ -3968,15 +3970,15 @@ function bbp_admin_repair_reply_menu_order_position( $reply, &$ranks = array(), 
 			$error = 'source-limit';
 			return false;
 		}
-		$position = array_search( (int) $reply->ID, array_reverse( $children ), true );
+		$position = array_search( $reply_id, array_reverse( $children ), true );
 		return false === $position ? 0 : $position + 1;
 	}
-	$topic_id = ! empty( $topic_id ) ? bbp_get_topic_id( $topic_id ) : bbp_get_reply_topic_id( $reply->ID );
-	if ( empty( $topic_id ) || (int) $reply->ID === $topic_id || (int) $reply->post_parent !== $topic_id ) {
+	$topic_id = ! empty( $topic_id ) ? bbp_get_topic_id( $topic_id ) : bbp_get_reply_topic_id( $reply_id );
+	if ( empty( $topic_id ) || ( $reply_id === $topic_id ) || ( $reply_parent_id !== $topic_id ) ) {
 		return 0;
 	}
 	$last_changed = wp_cache_get_last_changed( 'bbpress_posts' );
-	$query        = bbp_admin_repair_reply_menu_order_query( $topic_id, 0, $reply->ID, $reply->ID, $reply->post_date );
+	$query        = bbp_admin_repair_reply_menu_order_query( $topic_id, 0, $reply_id, $reply_id, $reply->post_date );
 	if ( null === $query ) {
 		unset( $ranks[ $topic_id ] );
 		return false;
@@ -3986,7 +3988,7 @@ function bbp_admin_repair_reply_menu_order_position( $reply, &$ranks = array(), 
 		unset( $ranks[ $topic_id ] );
 		return false;
 	}
-	return $position->included ? (int) $position->reply_position : 0;
+	return $position->included ? bbp_parse_int( $position->reply_position ) : 0;
 }
 
 /**
@@ -4136,9 +4138,9 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 		}
 		$state = array(
 			'cursor'      => 0,
-			'upper_id'    => (int) $bounds->upper_id,
+			'upper_id'    => bbp_parse_int( $bounds->upper_id ),
 			'meta_cursor' => 0,
-			'meta_upper'  => (int) $bounds->meta_upper,
+			'meta_upper'  => bbp_parse_int( $bounds->meta_upper ),
 			'phase'       => 0,
 			'context'     => bbp_get_reply_post_type(),
 			'changed'     => false,
@@ -4195,7 +4197,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 						bbp_admin_repair_tool_batch_add( $batch, 'relationships' );
 						$state['changed'] = true;
 					}
-					$state['meta_cursor'] = (int) $row->meta_id;
+					$state['meta_cursor'] = bbp_parse_int( $row->meta_id );
 					continue;
 				}
 				if ( $dry_run ) {
@@ -4211,6 +4213,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 					$state['phase'] = 2;
 					continue;
 				}
+				$reply_id       = bbp_parse_int( $reply->ID );
 				$position_error = '';
 				$position       = bbp_admin_repair_reply_menu_order_position( $reply, $ranks, $preview, $position_error );
 				if ( false === $position ) {
@@ -4218,7 +4221,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 					break;
 				}
 				// A getter callback may have moved, converted or deleted the selected reply
-				$source = $db->get_row( $db->prepare( "SELECT post_parent, post_status FROM {$db->posts} WHERE ID = %d AND post_type = %s", $reply->ID, $state['context'] ) );
+				$source = $db->get_row( $db->prepare( "SELECT post_parent, post_status FROM {$db->posts} WHERE ID = %d AND post_type = %s", $reply_id, $state['context'] ) );
 				if ( ! empty( $db->last_error ) ) {
 					bbp_admin_repair_tool_batch_fail( $batch, 'source-read' );
 					break;
@@ -4226,16 +4229,17 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 				if ( ! $source || $source->post_parent !== $reply->post_parent
 					|| $source->post_status !== $reply->post_status ) {
 					$ranks           = array();
-					$state['cursor'] = (int) $reply->ID;
+					$state['cursor'] = $reply_id;
 					continue;
 				}
-				if ( $position !== (int) $reply->menu_order ) {
+				$reply_position = bbp_parse_int( $reply->menu_order );
+				if ( $position !== $reply_position ) {
 					if ( ! $dry_run ) {
-						bbp_update_reply_position( $reply->ID, $position );
-						$stored = $db->get_var( $db->prepare( "SELECT menu_order FROM {$db->posts} WHERE ID = %d", $reply->ID ) );
+						bbp_update_reply_position( $reply_id, $position );
+						$stored = $db->get_var( $db->prepare( "SELECT menu_order FROM {$db->posts} WHERE ID = %d", $reply_id ) );
 						if ( empty( $db->last_error ) && null === $stored ) {
 							$ranks           = array();
-							$state['cursor'] = (int) $reply->ID;
+							$state['cursor'] = $reply_id;
 							continue;
 						}
 						if ( ! empty( $db->last_error ) || (int) $stored !== $position ) {
@@ -4246,7 +4250,7 @@ function bbp_admin_repair_reply_menu_order_batch( $dry_run = false ) {
 					bbp_admin_repair_tool_batch_add( $batch, 'positions' );
 					$state['changed'] = true;
 				}
-				$state['cursor'] = (int) $reply->ID;
+				$state['cursor'] = $reply_id;
 			}
 		} finally {
 			if ( $dry_run && ! empty( $preview['cached'] ) ) {
