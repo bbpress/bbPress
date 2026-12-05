@@ -93,6 +93,50 @@ class BBP_Tests_Common_Classes extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_Walker_Reply::display_element
+	 */
+	public function test_reply_walker_skips_a_malformed_reply_id() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$reply    = clone get_post( $reply_id );
+
+		$reply->ID = array( $reply_id );
+
+		$children = array();
+		$output   = '';
+		$walker   = new BBP_Walker_Reply();
+
+		$walker->display_element( $reply, $children, 0, 0, array( 'style' => 'ul' ), $output );
+
+		$this->assertSame( '', $output );
+	}
+
+	/**
+	 * @covers BBP_Walker_Reply_Dropdown::start_el
+	 */
+	public function test_reply_dropdown_walker_ignores_a_malformed_title() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$invalid  = static function () {
+			return array( 'invalid' );
+		};
+		$output  = '';
+		$walker  = new BBP_Walker_Reply_Dropdown();
+
+		add_filter( 'bbp_walker_dropdown_post_title', $invalid );
+		try {
+			$walker->start_el( $output, get_post( $reply_id ), 0, array( 'selected' => 0 ) );
+		} finally {
+			remove_filter( 'bbp_walker_dropdown_post_title', $invalid );
+		}
+
+		$this->assertStringContainsString( '<option ', $output );
+		$this->assertStringNotContainsString( 'Array', $output );
+	}
+
+	/**
 	 * @covers BBP_Walker_Reply::end_el
 	 */
 	public function test_reply_walker_uses_default_output_for_an_invalid_end_callback() {

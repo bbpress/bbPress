@@ -452,12 +452,12 @@ class BBP_Walker_Reply extends Walker {
 	 *
 	 * @since 2.4.0 bbPress (r4944)
 	 *
-	 * @param WP_Post|false $element           Reply to display.
+	 * @param WP_Post|false           $element           Reply to display.
 	 * @param array<array-key, mixed> $children_elements Child replies, passed by reference.
-	 * @param int           $max_depth         Maximum walker depth.
-	 * @param int           $depth             Current walker depth.
-	 * @param array<array-key, mixed> $args Walker arguments.
-	 * @param string        $output            Output markup, passed by reference.
+	 * @param int                     $max_depth         Maximum walker depth.
+	 * @param int                     $depth             Current walker depth.
+	 * @param array<array-key, mixed> $args              Walker arguments.
+	 * @param string                  $output            Output markup, passed by reference.
 	 */
 	public function display_element( $element = false, &$children_elements = array(), $max_depth = 0, $depth = 0, $args = array(), &$output = '' ) {
 
@@ -468,15 +468,22 @@ class BBP_Walker_Reply extends Walker {
 		// Get element's id
 		$id_field = $this->db_fields['id'];
 		$id       = $element->$id_field;
+		if ( ! is_int( $id ) && ! is_string( $id ) ) {
+			return;
+		}
 
 		// Display element
 		parent::display_element( $element, $children_elements, $max_depth, $depth, $args, $output );
 
 		// If we're at the max depth and the current element still has children, loop over those
 		// and display them at this level to prevent them being orphaned to the end of the list.
-		if ( ( $max_depth <= (int) $depth + 1 ) && isset( $children_elements[ $id ] ) ) {
-			foreach ( $children_elements[ $id ] as $child ) {
-				$this->display_element( $child, $children_elements, $max_depth, $depth, $args, $output );
+		$at_max_depth = ( $max_depth <= (int) $depth + 1 );
+		$children     = $children_elements[ $id ] ?? null;
+		if ( $at_max_depth && is_array( $children ) ) {
+			foreach ( $children as $child ) {
+				if ( $child instanceof WP_Post ) {
+					$this->display_element( $child, $children_elements, $max_depth, $depth, $args, $output );
+				}
 			}
 			unset( $children_elements[ $id ] );
 		}
@@ -648,6 +655,7 @@ class BBP_Walker_Reply_Dropdown extends Walker {
 		$title   = sprintf( esc_html__( '%1$s - %2$s', 'bbpress' ), (int) $object->ID, $title );
 		/** This filter is documented in src/includes/common/classes.php. */
 		$title   = apply_filters( 'bbp_walker_dropdown_post_title', $title, $output, $object, $depth, $args );
+		$title   = bbp_parse_string( $title );
 
 		// Attributes
 		$class = 'level-' . (int) $depth;

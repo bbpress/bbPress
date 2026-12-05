@@ -389,6 +389,30 @@ class BBP_Tests_Forums_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_form_forum_visibility_dropdown
+	 */
+	public function test_bbp_get_form_forum_visibility_dropdown_handles_malformed_type_filter() {
+		$invalid  = static function () {
+			return array( 'invalid' );
+		};
+		$observed = null;
+		$observe  = static function ( $html ) use ( &$observed ) {
+			$observed = $html;
+			return $html;
+		};
+
+		add_filter( 'bbp_get_form_forum_type_dropdown', $invalid );
+		add_filter( 'bbp_get_form_forum_visibility_dropdown', $observe );
+		try {
+			$this->assertSame( '', bbp_get_form_forum_visibility_dropdown() );
+			$this->assertSame( '', $observed );
+		} finally {
+			remove_filter( 'bbp_get_form_forum_type_dropdown', $invalid );
+			remove_filter( 'bbp_get_form_forum_visibility_dropdown', $observe );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_is_forum_form_post_request
 	 */
 	public function test_bbp_is_forum_form_post_request() {

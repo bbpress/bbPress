@@ -2187,6 +2187,7 @@ function bbp_get_term_subscription_taxonomy_label() {
 	$retval   = ( $taxonomy instanceof WP_Taxonomy )
 		? $taxonomy->labels->name
 		: '';
+	$retval   = bbp_parse_string( $retval );
 
 	/**
 	 * Filters the current term subscription taxonomy label.
@@ -2861,7 +2862,7 @@ function bbp_filter_user_edit_password_fields( $show, $profile_user ) {
  *
  * @since 2.0.0 bbPress (r2688)
  *
- * @return array<string, string> User contact methods.
+ * @return array<string> User contact methods.
  */
 function bbp_edit_user_contact_methods() {
 
@@ -2875,7 +2876,7 @@ function bbp_edit_user_contact_methods() {
 	 *
 	 * @since 2.0.0 bbPress (r2970)
 	 *
-	 * @param array<string, string> $contact_methods User contact methods.
+	 * @param array<string> $contact_methods User contact methods.
 	 */
 	return (array) apply_filters( 'bbp_edit_user_contact_methods', $contact_methods );
 }
@@ -3620,7 +3621,8 @@ function bbp_get_author_link( $args = array() ) {
 	// An explicitly empty post ID must not fall back to the current loop post
 	if ( ( is_numeric( $args ) || ( is_array( $args ) && array_key_exists( 'post_id', $args ) ) ) && empty( $post_id ) ) {
 		/** This filter is documented in src/includes/users/template.php. */
-		return apply_filters( 'bbp_get_author_link', '-', $r, $args );
+		$link = apply_filters( 'bbp_get_author_link', '-', $r, $args );
+		return bbp_parse_string( $link );
 	}
 
 	// Confirmed topic
@@ -3702,7 +3704,8 @@ function bbp_get_author_link( $args = array() ) {
 		 * @param array $r Parsed arguments.
 		 * @param array<string, mixed>|int $args Original arguments.
 		 */
-		$sections    = apply_filters( 'bbp_get_author_links', $author_links, $r, $args );
+		$sections = apply_filters( 'bbp_get_author_links', $author_links, $r, $args );
+		$sections = array_map( 'bbp_parse_string', (array) $sections );
 
 		// Assemble sections into author link
 		$author_link = implode( $sep, $sections );

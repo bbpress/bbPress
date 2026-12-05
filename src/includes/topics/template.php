@@ -866,6 +866,7 @@ function bbp_get_topic_title( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
 	$title    = get_post_field( 'post_title', $topic_id );
 	$title    = apply_filters( 'the_title', $title, $topic_id );
+	$title    = bbp_parse_string( $title );
 
 	/**
 	 * Filters the title of the topic.
@@ -917,6 +918,7 @@ function bbp_get_topic_archive_title( $title = '' ) {
 			}
 		}
 	}
+	$title = bbp_parse_string( $title );
 
 	/**
 	 * Filters the topic archive title.
@@ -4919,6 +4921,7 @@ function bbp_get_topic_tag_name( $tag = '' ) {
 	$retval = ! empty( $term->name )
 		? $term->name
 		: '';
+	$retval = bbp_parse_string( $retval );
 
 	/**
 	 * Filters the name of the current tag.
@@ -4966,6 +4969,7 @@ function bbp_get_topic_tag_slug( $tag = '' ) {
 	$retval = ! empty( $term->slug )
 		? $term->slug
 		: '';
+	$retval = bbp_parse_string( $retval );
 
 	/**
 	 * Filters the slug of the current tag.

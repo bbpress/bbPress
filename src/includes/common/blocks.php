@@ -250,7 +250,9 @@ if ( ! class_exists( 'BBP_Blocks' ) ) :
 			$callback = $shortcodes->codes[ $shortcode ];
 
 			// Invoke the shortcode callback directly for server-side rendering.
-			return call_user_func( $callback, $attributes, $content );
+			$output = call_user_func( $callback, $attributes, $content );
+
+			return bbp_parse_string( $output );
 		}
 
 		/**

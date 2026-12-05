@@ -102,6 +102,24 @@ class BBP_Tests_Common_Blocks extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers BBP_Blocks::render_block
+	 */
+	public function test_render_block_ignores_malformed_shortcode_output() {
+		$blocks                          = bbpress()->blocks;
+		$shortcodes                      = bbpress()->shortcodes;
+		$blocks->blocks['bbpress/probe'] = 'bbp-probe';
+		$shortcodes->codes['bbp-probe']  = static function () {
+			return array( 'invalid' );
+		};
+
+		try {
+			$this->assertSame( '', $blocks->render_block( array(), '', (object) array( 'name' => 'bbpress/probe' ) ) );
+		} finally {
+			unset( $blocks->blocks['bbpress/probe'], $shortcodes->codes['bbp-probe'] );
+		}
+	}
+
+	/**
 	 * @covers BBP_Blocks::register_block_category
 	 */
 	public function test_register_block_category_appends_forums_category() {

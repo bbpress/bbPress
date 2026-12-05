@@ -1239,6 +1239,24 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_author_link
+	 */
+	public function test_bbp_get_author_link_handles_malformed_sections() {
+		$filter = static function () {
+			return array( 'custom section', array( 'invalid' ) );
+		};
+
+		add_filter( 'bbp_get_author_links', $filter );
+		try {
+			$link = bbp_get_author_link( array( 'user_id' => $this->keymaster_id, 'type' => 'name' ) );
+			$this->assertStringContainsString( 'custom section', $link );
+			$this->assertStringNotContainsString( 'Array', $link );
+		} finally {
+			remove_filter( 'bbp_get_author_links', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_user_can_view_forum
 	 */
 	public function test_bbp_user_can_view_forum() {

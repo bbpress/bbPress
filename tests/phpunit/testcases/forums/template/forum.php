@@ -164,6 +164,23 @@ class BBP_Tests_Forums_Template_Forum extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_forum_title
+	 */
+	public function test_bbp_get_forum_title_handles_malformed_wordpress_filter() {
+		$forum_id = $this->factory->forum->create( array( 'post_title' => 'Forum 1' ) );
+		$invalid  = static function () {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'the_title', $invalid );
+		try {
+			$this->assertSame( '', bbp_get_forum_title( $forum_id ) );
+		} finally {
+			remove_filter( 'the_title', $invalid );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_forum_archive_title
 	 * @covers ::bbp_get_forum_archive_title
 	 */

@@ -513,6 +513,7 @@ function bbp_get_forum_title( $forum_id = 0 ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
 	$title    = get_post_field( 'post_title', $forum_id );
 	$title    = apply_filters( 'the_title', $title, $forum_id );
+	$title    = bbp_parse_string( $title );
 
 	/**
 	 * Filters the title of the forum.
@@ -564,6 +565,7 @@ function bbp_get_forum_archive_title( $title = '' ) {
 			}
 		}
 	}
+	$title = bbp_parse_string( $title );
 
 	/**
 	 * Filters the forum archive title.
@@ -3657,6 +3659,7 @@ function bbp_get_form_forum_visibility_dropdown( $args = array() ) {
 	/** This filter is documented in src/includes/forums/template.php. */
 	$dropdown = (string) ob_get_clean();
 	$html     = apply_filters( 'bbp_get_form_forum_type_dropdown', $dropdown, $r, $args );
+	$html     = bbp_parse_string( $html );
 
 	/**
 	 * Filters the forum visibility dropdown.

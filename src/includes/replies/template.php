@@ -677,6 +677,7 @@ function bbp_get_reply_title( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
 	$title    = get_post_field( 'post_title', $reply_id );
 	$title    = apply_filters( 'the_title', $title, $reply_id );
+	$title    = bbp_parse_string( $title );
 
 	/**
 	 * Filters the title of the reply.
@@ -1567,7 +1568,7 @@ function bbp_get_reply_author_avatar( $reply_id = 0, $size = 40 ) {
  *
  * @since 2.0.0 bbPress (r2720)
  *
- * @param array<string, mixed>|int $args Optional. Arguments or a reply ID.
+ * @param array<array-key, mixed>|int $args Optional. Arguments or a reply ID.
  * @return void
  */
 function bbp_reply_author_link( $args = array() ) {
@@ -1579,7 +1580,7 @@ function bbp_reply_author_link( $args = array() ) {
  *
  * @since 2.0.0 bbPress (r2720)
  *
- * @param array<string, mixed>|int $args Optional. Arguments or a reply ID.
+ * @param array<array-key, mixed>|int $args Optional. Arguments or a reply ID.
  * @return string Author link of reply.
  */
 function bbp_get_reply_author_link( $args = array() ) {
@@ -1673,7 +1674,7 @@ function bbp_get_reply_author_link( $args = array() ) {
 		 *
 		 * @param array $author_links The links in a reply author's information.
 		 * @param array $r Parsed arguments.
-		 * @param array<string, mixed>|int $args Original arguments.
+		 * @param array<array-key, mixed>|int $args Original arguments.
 		 */
 		$sections    = apply_filters( 'bbp_get_reply_author_links', $author_links, $r, $args );
 		$sections    = array_map( 'bbp_parse_string', (array) $sections );
@@ -1699,7 +1700,7 @@ function bbp_get_reply_author_link( $args = array() ) {
 	 *
 	 * @param string $author_link Author link of reply.
 	 * @param array $r Arguments.
-	 * @param array<string, mixed>|int $args Arguments or a reply ID.
+	 * @param array<array-key, mixed>|int $args Arguments or a reply ID.
 	 */
 	return apply_filters( 'bbp_get_reply_author_link', $author_link, $r, $args );
 }

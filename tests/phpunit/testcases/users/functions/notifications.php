@@ -133,6 +133,23 @@ class BBP_Tests_Users_Functions_Notifications extends BBP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * @covers ::bbp_filter_notification_user_ids
+	 */
+	public function test_invalid_chunk_limit_keeps_notification_recipients() {
+		$type    = 'subscriptions:post:' . bbp_get_forum_post_type();
+		$invalid = static function () {
+			return array( 'invalid' );
+		};
+
+		add_filter( 'bbp_get_users_chunk_limit', $invalid );
+		try {
+			$this->assertSame( array( $this->user_id ), bbp_filter_notification_user_ids( array( $this->user_id ), $type ) );
+		} finally {
+			remove_filter( 'bbp_get_users_chunk_limit', $invalid );
+		}
+	}
+
 	public function test_profile_selects_save_yes_no_and_default() {
 		$forum_type = 'subscriptions:post:' . bbp_get_forum_post_type();
 		$tag_type   = 'subscriptions:term:' . bbp_get_topic_tag_tax_id();
