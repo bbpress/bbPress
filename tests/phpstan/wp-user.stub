@@ -34,14 +34,14 @@ function user_can( $user, $capability, ...$args ) {}
  */
 class WP_User_Query {
 	/**
-	 * @phpstan-param array<string, mixed>|string|null $query
+	 * @phpstan-param array<array-key, mixed>|string|null $query
 	 */
 	public function __construct( $query = null ) {}
 
 	/**
 	 * WordPress accepts custom query variables alongside its built-in fields.
 	 *
-	 * @phpstan-param array<string, mixed>|string|null $query
+	 * @phpstan-param array<array-key, mixed>|string|null $query
 	 * @return void
 	 */
 	public function prepare_query( $query = array() ) {}

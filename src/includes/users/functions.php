@@ -215,9 +215,9 @@ function bbp_current_author_ua() {
  * @since 2.6.17 bbPress (r7513)
  * @since 2.6.20 bbPress (r7891) Preserve the nickname when profile fields cannot be edited.
  *
- * @param array<string, mixed> $data    Submitted user profile data.
- * @param int   $user_id User being edited.
- * @return array<string, mixed> Filtered user profile data.
+ * @param array<array-key, mixed> $data    Submitted user profile data.
+ * @param int                     $user_id User being edited.
+ * @return array<array-key, mixed> Filtered user profile data.
  */
 function bbp_filter_user_edit_post_data( $data = array(), $user_id = 0 ) {
 	$user_id = bbp_get_user_id( $user_id, false, false );
@@ -272,7 +272,7 @@ function bbp_filter_user_edit_post_data( $data = array(), $user_id = 0 ) {
 	 *
 	 * @since 2.6.16 bbPress (r7513)
 	 *
-	 * @param array<string, mixed> $data Filtered user profile data.
+	 * @param array<array-key, mixed> $data Filtered user profile data.
 	 * @param int $user_id User being edited.
 	 * @param int $current_user_id Current user id.
 	 */
@@ -314,8 +314,8 @@ function bbp_user_email_change_requires_confirmation( $user_id = 0 ) {
  *
  * @since 2.6.19 bbPress (r7696)
  *
- * @param int   $user_id User being edited.
- * @param array<string, mixed> $data    Submitted profile fields.
+ * @param int                     $user_id User being edited.
+ * @param array<array-key, mixed> $data    Submitted profile fields.
  *
  * @return void
  */
@@ -868,7 +868,7 @@ function bbp_get_user_ids_from_nicenames( $user_nicenames = array() ) {
 
 		// Pluck or empty
 		if ( ! empty( $users ) ) {
-			$retval = wp_list_pluck( $users, 'ID' );
+			$retval = bbp_parse_id_list( wp_list_pluck( $users, 'ID' ) );
 		}
 	}
 
@@ -911,7 +911,7 @@ function bbp_get_user_nicenames_from_ids( $user_ids = array() ) {
 
 		// Pluck or empty
 		if ( ! empty( $users ) ) {
-			$retval = wp_list_pluck( $users, 'user_nicename' );
+			$retval = bbp_get_string_array_values( wp_list_pluck( $users, 'user_nicename' ) );
 		}
 	}
 
@@ -1255,7 +1255,11 @@ function bbp_update_counts_on_user_reassignment( $user_id = 0, $reassign = null 
 			$reply_type
 		);
 
-		$topic_ids[ $key ] = bbp_parse_id_list( array_filter( $bbp_db->get_col( $query ) ) );
+		$rows              = $bbp_db->get_col( $query );
+		$topic_ids[ $key ] = array();
+		if ( is_array( $rows ) ) {
+			$topic_ids[ $key ] = bbp_parse_id_list( array_filter( $rows ) );
+		}
 		return;
 	}
 

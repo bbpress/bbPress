@@ -196,7 +196,7 @@ function bbp_object_supports_engagement( $object_id = 0, $object_type = 'post', 
 function bbp_add_user_to_object( $object_id = 0, $user_id = 0, $rel_key = '', $rel_type = 'post', $unique = false ) {
 	$object_id = absint( $object_id );
 	$user_id   = absint( $user_id );
-	$retval    = bbp_user_engagements_interface( $rel_key, $rel_type )->add_user_to_object( $object_id, $user_id, $rel_key, $rel_type, $unique );
+	$retval    = (bool) bbp_user_engagements_interface( $rel_key, $rel_type )->add_user_to_object( $object_id, $user_id, $rel_key, $rel_type, $unique );
 
 	/**
 	 * Filters whether a user was added to an object.
@@ -226,7 +226,7 @@ function bbp_add_user_to_object( $object_id = 0, $user_id = 0, $rel_key = '', $r
  * @return bool Returns true on success, false on failure.
  */
 function bbp_remove_user_from_object( $object_id = 0, $user_id = 0, $rel_key = '', $rel_type = 'post' ) {
-	$retval = bbp_user_engagements_interface( $rel_key, $rel_type )->remove_user_from_object( $object_id, $user_id, $rel_key, $rel_type );
+	$retval = (bool) bbp_user_engagements_interface( $rel_key, $rel_type )->remove_user_from_object( $object_id, $user_id, $rel_key, $rel_type );
 
 	/**
 	 * Filters whether a user was removed from an object.
@@ -255,7 +255,7 @@ function bbp_remove_user_from_object( $object_id = 0, $user_id = 0, $rel_key = '
  */
 function bbp_remove_user_from_all_objects( $user_id = 0, $rel_key = '', $rel_type = 'post' ) {
 	$user_id = absint( $user_id );
-	$retval  = bbp_user_engagements_interface( $rel_key, $rel_type )->remove_user_from_all_objects( $user_id, $rel_key, $rel_type );
+	$retval  = (bool) bbp_user_engagements_interface( $rel_key, $rel_type )->remove_user_from_all_objects( $user_id, $rel_key, $rel_type );
 
 	/**
 	 * Filters whether a user was removed from all objects.
@@ -283,7 +283,7 @@ function bbp_remove_user_from_all_objects( $user_id = 0, $rel_key = '', $rel_typ
  */
 function bbp_remove_object_from_all_users( $object_id = 0, $rel_key = '', $rel_type = 'post' ) {
 	$object_id = absint( $object_id );
-	$retval    = bbp_user_engagements_interface( $rel_key, $rel_type )->remove_object_from_all_users( $object_id, $rel_key, $rel_type );
+	$retval    = (bool) bbp_user_engagements_interface( $rel_key, $rel_type )->remove_object_from_all_users( $object_id, $rel_key, $rel_type );
 
 	/**
 	 * Filters whether an object was removed from all users.
@@ -309,7 +309,7 @@ function bbp_remove_object_from_all_users( $object_id = 0, $rel_key = '', $rel_t
  * @return bool Returns true on success, false on failure.
  */
 function bbp_remove_all_users_from_all_objects( $rel_key = '', $rel_type = 'post' ) {
-	$retval = bbp_user_engagements_interface( $rel_key, $rel_type )->remove_all_users_from_all_objects( $rel_key, $rel_type );
+	$retval = (bool) bbp_user_engagements_interface( $rel_key, $rel_type )->remove_all_users_from_all_objects( $rel_key, $rel_type );
 
 	/**
 	 * Filters whether all user-object relationships were removed.
@@ -336,7 +336,7 @@ function bbp_remove_all_users_from_all_objects( $rel_key = '', $rel_type = 'post
  */
 function bbp_get_users_for_object( $object_id = 0, $rel_key = '', $rel_type = 'post' ) {
 	$object_id = absint( $object_id );
-	$retval    = bbp_user_engagements_interface( $rel_key, $rel_type )->get_users_for_object( $object_id, $rel_key, $rel_type );
+	$retval    = (array) bbp_user_engagements_interface( $rel_key, $rel_type )->get_users_for_object( $object_id, $rel_key, $rel_type );
 
 	/**
 	 * Filters the users of an object.
@@ -404,6 +404,10 @@ function bbp_get_user_object_query( $args = array(), $context = '', $rel_key = '
 		? sanitize_key( $rel_subtype )
 		: '';
 	$retval      = bbp_user_engagements_interface( $rel_key, $rel_type )->get_query( $args, "get_user_{$context}", $rel_key, $rel_type );
+
+	if ( ! is_array( $retval ) ) {
+		$retval = array();
+	}
 
 	// Do not let filters turn an unsupported type into an unrestricted query
 	if ( empty( $retval ) && ! empty( $type ) ) {

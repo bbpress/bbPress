@@ -155,7 +155,7 @@ function bbp_get_reply_post_type_supports() {
  *
  * @since 2.0.0 bbPress (r2553)
  *
- * @param array<string, mixed> $args All the arguments supported by {@link WP_Query}.
+ * @param array<array-key, mixed> $args All the arguments supported by {@link WP_Query}.
  * @return bool Whether replies are available.
  */
 function bbp_has_replies( $args = array() ) {

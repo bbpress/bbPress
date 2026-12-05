@@ -36,7 +36,7 @@ class WP_Query {}
  */
 class WP_Term_Query {
 	/**
-	 * @phpstan-param array<string, mixed>|string|null $query
+	 * @phpstan-param array<array-key, mixed>|string|null $query
 	 */
 	public function __construct( $query = '' ) {}
 }

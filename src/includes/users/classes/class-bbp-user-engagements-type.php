@@ -40,7 +40,7 @@ class BBP_User_Engagements_Type {
 	 *
 	 * @since 2.7.0 bbPress (r8306)
 	 *
-	 * @var array<string, mixed>
+	 * @var array<array-key, mixed>
 	 */
 	public $args = array();
 
@@ -50,7 +50,7 @@ class BBP_User_Engagements_Type {
 	 * @since 2.7.0 bbPress (r8306)
 	 *
 	 * @param string $name Engagement type name.
-	 * @param array<string, mixed> $args Arguments the type was registered with.
+	 * @param array<array-key, mixed> $args Arguments the type was registered with.
 	 */
 	public function __construct( $name = '', $args = array() ) {
 		$this->name = $name;

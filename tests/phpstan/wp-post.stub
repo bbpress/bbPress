@@ -66,7 +66,7 @@ function get_post( $post = null, $output = OBJECT, $filter = 'raw' ) {}
 /**
  * WordPress accepts post arrays with custom fields from callers and filters.
  *
- * @phpstan-param array<string, mixed> $postarr
+ * @phpstan-param array<array-key, mixed> $postarr
  * @param bool $wp_error
  * @param bool $fire_after_hooks
  * @phpstan-return ($wp_error is false ? int<0, max> : int<0, max>|WP_Error)
@@ -114,7 +114,7 @@ function wp_update_post( $postarr = array(), $wp_error = false, $fire_after_hook
 /**
  * WordPress passes these arguments to WP_Query, which accepts custom query vars.
  *
- * @phpstan-param array<string, mixed>|string|null $args
+ * @phpstan-param array<array-key, mixed>|string|null $args
  * @phpstan-return ($args is array{fields: 'id=>parent'|'ids', ...} ? array<int, int> : array<int, WP_Post>)
  */
 function get_posts( $args = null ) {}
