@@ -461,13 +461,30 @@ class BBP_Tests_Admin_Settings extends BBP_UnitTestCase {
 		$this->set_option( '_bbp_forum_slug', 'shared-slug' );
 		$this->set_option( '_bbp_topic_slug', 'shared-slug' );
 
-		ob_start();
-		bbp_form_slug_conflict_check( '_bbp_forum_slug', 'forum' );
-		$output = ob_get_clean();
+		$filter = static function ( $slugs ) {
+			$slugs['invalid'] = false;
+			$slugs['invalid-default'] = array( 'default' => array( 'shared-slug' ) );
+			$slugs['_bbp_custom_slug'] = array(
+				'default' => 'shared-slug',
+				'context' => '<script>Custom</script>',
+				'name'    => '<img src=x>'
+			);
+			return $slugs;
+		};
+		add_filter( 'bbp_slug_conflict', $filter );
+		try {
+			$output = $this->capture_callback( static function () {
+				bbp_form_slug_conflict_check( '_bbp_forum_slug', 'forum' );
+			} );
+		} finally {
+			remove_filter( 'bbp_slug_conflict', $filter );
+		}
 
 		$this->assertStringContainsString( 'Possible bbPress conflict', $output );
 		$this->assertStringContainsString( '<strong>Topic slug</strong>', $output );
 		$this->assertStringNotContainsString( '<strong>Forum slug</strong>', $output );
+		$this->assertStringContainsString( '&lt;script&gt;Custom&lt;/script&gt;', $output );
+		$this->assertStringContainsString( '<strong>&lt;img src=x&gt;</strong>', $output );
 	}
 
 	private function capture_callback( $callback ) {

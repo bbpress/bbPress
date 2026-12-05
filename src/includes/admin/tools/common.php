@@ -155,7 +155,7 @@ function bbp_get_admin_repair_tool_action_url( $component = array(), $action = '
  *
  * @since 2.7.0 bbPress (r8218)
  *
- * @param array<string, mixed> $tool Repair tool registration.
+ * @param array<array-key, mixed> $tool Repair tool registration.
  * @return array<string, mixed> Action-keyed callbacks.
  */
 function bbp_get_admin_repair_tool_callbacks( $tool = array() ) {
@@ -2812,6 +2812,7 @@ function bbp_admin_repair_list( $type = 'repair' ) {
 
 	// Get the available tools
 	$list = bbp_get_admin_repair_tools( $type );
+	$list = array_filter( $list, 'is_array' );
 
 	// Get pending upgrades
 	$pending = bbp_get_pending_upgrades();
@@ -2869,6 +2870,28 @@ function bbp_admin_repair_list( $type = 'repair' ) {
 
 		// Loop through and key by priority for sorting
 		foreach ( $list as $id => $tool ) {
+			if ( ! is_array( $tool ) ) {
+				continue;
+			}
+
+			$tool_id       = bbp_parse_string( $id );
+			$title         = bbp_get_string_arg( $tool, 'title' );
+			$raw_priority  = isset( $tool['priority'] ) ? $tool['priority'] : 0;
+			$priority      = bbp_parse_int( $raw_priority );
+			if ( ( '' === $tool_id ) || ( '' === $title ) || ( 0 === $priority ) ) {
+				continue;
+			}
+			$components    = isset( $tool['components'] ) ? $tool['components'] : array();
+			$versions      = isset( $tool['version'] ) ? $tool['version'] : '';
+			$description   = bbp_get_string_arg( $tool, 'description' );
+			$tool_type     = bbp_get_string_arg( $tool, 'type' );
+			$tool_overhead = bbp_get_string_arg( $tool, 'overhead' );
+			if ( ! is_array( $components ) && ! is_string( $components ) ) {
+				$components = array();
+			}
+			if ( ! is_array( $versions ) && ! is_string( $versions ) ) {
+				$versions = '';
+			}
 
 			// Status filter
 			if ( ! empty( $status ) && ( 'pending' === $status ) ) {
@@ -2879,39 +2902,39 @@ function bbp_admin_repair_list( $type = 'repair' ) {
 
 			// Component filter
 			if ( ! empty( $component ) ) {
-				if ( ! in_array( $component, (array) $tool['components'], true ) ) {
+				if ( ! in_array( $component, (array) $components, true ) ) {
 					continue;
 				}
 			}
 
 			// Version filter
 			if ( ! empty( $version ) ) {
-				if ( ! in_array( $version, (array) $tool['version'], true ) ) {
+				if ( ! in_array( $version, (array) $versions, true ) ) {
 					continue;
 				}
 			}
 
 			// Search
 			if ( ! empty( $search ) ) {
-				if ( ! strstr( strtolower( $tool['title'] ), strtolower( $search ) ) ) {
+				if ( ! strstr( strtolower( $title ), strtolower( $search ) ) ) {
 					continue;
 				}
 			}
 
 			// Add to repair list
 			$callbacks = bbp_get_admin_repair_tool_callbacks( $tool );
-			$repair_list[ $tool['priority'] ] = array(
-				'id'          => sanitize_key( $id ),
-				'type'        => $tool['type'],
-				'title'       => $tool['title'],
-				'priority'    => $tool['priority'],
+			$repair_list[ $priority ] = array(
+				'id'          => sanitize_key( $tool_id ),
+				'type'        => $tool_type,
+				'title'       => $title,
+				'priority'    => $priority,
 				'pending'     => in_array( $id, $pending, true ),
-				'description' => $tool['description'],
+				'description' => $description,
 				'callback'    => isset( $callbacks['run'] ) ? $callbacks['run'] : '',
 				'callbacks'   => $callbacks,
-				'overhead'    => $tool['overhead'],
-				'version'     => $tool['version'],
-				'components'  => $tool['components']
+				'overhead'    => $tool_overhead,
+				'version'     => $versions,
+				'components'  => $components
 			);
 		}
 	}

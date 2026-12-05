@@ -3053,14 +3053,23 @@ function bbp_form_slug_conflict_check( $slug, $default ) {
 			$bp = buddypress();
 
 			// Loop through root slugs and check for conflict
-			if ( ! empty( $bp->pages ) ) {
-				foreach ( $bp->pages as $page => $page_data ) {
-					$page_base    = $page . '_base';
+			if ( is_object( $bp ) && ! empty( $bp->pages ) && ( is_array( $bp->pages ) || is_object( $bp->pages ) ) ) {
+				foreach ( (array) $bp->pages as $page => $page_data ) {
+					if ( ! is_object( $page_data ) ) {
+						continue;
+					}
+					$page_key   = bbp_parse_string( $page );
+					$page_title = isset( $page_data->title ) ? bbp_parse_string( $page_data->title ) : '';
+					$page_slug  = isset( $page_data->slug ) ? bbp_parse_string( $page_data->slug ) : '';
+					if ( ( '' === $page_key ) || ( '' === $page_title ) || ( '' === $page_slug ) ) {
+						continue;
+					}
+					$page_base = $page_key . '_base';
 					/* translators: %s: BuddyPress page title */
-					$page_title   = sprintf( esc_html__( '%s page', 'bbpress' ), $page_data->title );
+					$page_title = sprintf( esc_html__( '%s page', 'bbpress' ), $page_title );
 					$core_slugs[ $page_base ] = array(
 						'name'    => $page_title,
-						'default' => $page_data->slug,
+						'default' => $page_slug,
 						'context' => 'BuddyPress'
 					);
 				}
@@ -3076,14 +3085,24 @@ function bbp_form_slug_conflict_check( $slug, $default ) {
 		 *
 		 * @param array $core_slugs The slugs that conflict with bbPress rewrite rules.
 		 */
-		$the_core_slugs = apply_filters( 'bbp_slug_conflict', $core_slugs );
+		$filtered_slugs = apply_filters( 'bbp_slug_conflict', $core_slugs );
+		$the_core_slugs = is_array( $filtered_slugs ) ? $filtered_slugs : array();
 	}
 
 	// Loop through slugs to check
 	foreach ( $the_core_slugs as $key => $value ) {
+		if ( ! is_string( $key ) || ! is_array( $value ) ) {
+			continue;
+		}
+		$slug_default = bbp_get_string_arg( $value, 'default' );
+		$context      = bbp_get_string_arg( $value, 'context' );
+		$name         = bbp_get_string_arg( $value, 'name' );
+		if ( ( '' === $slug_default ) || ( '' === $context ) || ( '' === $name ) ) {
+			continue;
+		}
 
 		// Get the slug
-		$slug_check = bbp_get_form_option( $key, $value['default'], true );
+		$slug_check = bbp_get_form_option( $key, $slug_default, true );
 
 		// Compare
 		if ( ( $slug !== $key ) && ( $slug_check === $this_slug ) ) :
@@ -3093,8 +3112,8 @@ function bbp_form_slug_conflict_check( $slug, $default ) {
 				printf(
 					/* translators: 1: Context (e.g., "BuddyPress"), 2: Name of the conflicting item */
 					esc_html__( 'Possible %1$s conflict: %2$s', 'bbpress' ),
-					$value['context'],
-					'<strong>' . $value['name'] . '</strong>'
+					esc_html( $context ),
+					'<strong>' . esc_html( $name ) . '</strong>'
 				);
 				?>
 			</span>

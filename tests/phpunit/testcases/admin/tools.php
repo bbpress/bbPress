@@ -370,6 +370,25 @@ class BBP_Tests_Admin_Tools extends BBP_UnitTestCase {
 		$original_tools = bbp_admin()->tools;
 		$_GET           = array( 's' => 'Recount' );
 		bbp_register_default_repair_tools();
+		$filter = static function ( $tools ) {
+			$tools['invalid-tool']  = false;
+			$tools['invalid-title'] = array(
+				'title'    => array( 'Recount invalid' ),
+				'priority' => 100001
+			);
+			$tools['custom-tool']   = array(
+				'type'        => 'repair',
+				'title'       => 'Recount custom',
+				'description' => 'Custom tool',
+				'callbacks'   => array( 'run' => '__return_true' ),
+				'priority'    => 100002,
+				'overhead'    => 'low',
+				'version'     => '2.7',
+				'components'  => 'forums'
+			);
+			return $tools;
+		};
+		add_filter( 'bbp_get_admin_repair_tools', $filter );
 
 		try {
 			$this->assertArrayHasKey( 'bbp-forum-subforums', bbp_admin()->tools );
@@ -380,9 +399,14 @@ class BBP_Tests_Admin_Tools extends BBP_UnitTestCase {
 				$this->assertSame( 'repair', $tool['type'] );
 				$this->assertStringContainsString( 'recount', strtolower( $tool['title'] ) );
 			}
+			$this->assertSame( 'custom-tool', $list[100002]['id'] );
+			$this->assertSame( '2.7', $list[100002]['version'] );
+			$this->assertSame( 'forums', $list[100002]['components'] );
+			$this->assertArrayNotHasKey( 100001, $list );
 		} finally {
 			$_GET              = $original_get;
 			bbp_admin()->tools = $original_tools;
+			remove_filter( 'bbp_get_admin_repair_tools', $filter );
 		}
 	}
 
