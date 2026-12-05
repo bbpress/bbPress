@@ -408,8 +408,8 @@ function bbp_register_theme_package( $theme = array(), $override = true ) {
  *
  * @since 2.0.0 bbPress (r3108)
  *
- * @global WP_Query $wp_query WordPress query object.
- * @global WP_Post  $post     Global post object.
+ * @global WP_Query|null $wp_query WordPress query object, when available.
+ * @global WP_Post       $post     Global post object.
  *
  * @param array<string, mixed> $args Dummy post properties.
  * @return void
@@ -417,8 +417,13 @@ function bbp_register_theme_package( $theme = array(), $override = true ) {
 function bbp_theme_compat_reset_post( $args = array() ) {
 	global $wp_query, $post;
 
+	// The dummy post needs a WordPress query to receive it
+	if ( ! ( $wp_query instanceof WP_Query ) ) {
+		return;
+	}
+
 	// Switch defaults if post is set
-	if ( isset( $wp_query->post ) ) {
+	if ( $wp_query->post instanceof WP_Post ) {
 
 		// Use primarily Post attributes
 		$defaults = array(
@@ -496,8 +501,8 @@ function bbp_theme_compat_reset_post( $args = array() ) {
 	// Parse & filter
 	$dummy = bbp_parse_args( $args, $defaults, 'theme_compat_reset_post' );
 
-	// Bail if dummy post is empty
-	if ( empty( $dummy ) ) {
+	// Bail if the filtered post arguments are unavailable
+	if ( ! is_array( $dummy ) || empty( $dummy ) ) {
 		return;
 	}
 
@@ -515,11 +520,11 @@ function bbp_theme_compat_reset_post( $args = array() ) {
 
 	// Prevent comments form from appearing
 	$wp_query->post_count = 1;
-	$wp_query->is_404     = $dummy['is_404'];
-	$wp_query->is_page    = $dummy['is_page'];
-	$wp_query->is_single  = $dummy['is_single'];
-	$wp_query->is_archive = $dummy['is_archive'];
-	$wp_query->is_tax     = $dummy['is_tax'];
+	$wp_query->is_404     = ! empty( $dummy['is_404'] );
+	$wp_query->is_page    = ! empty( $dummy['is_page'] );
+	$wp_query->is_single  = ! empty( $dummy['is_single'] );
+	$wp_query->is_archive = ! empty( $dummy['is_archive'] );
+	$wp_query->is_tax     = ! empty( $dummy['is_tax'] );
 
 	// Reset is_singular based on page/single args
 	// https://bbpress.trac.wordpress.org/ticket/2545

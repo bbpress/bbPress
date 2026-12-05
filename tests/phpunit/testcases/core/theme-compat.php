@@ -711,6 +711,110 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_theme_compat_reset_post
+	 * @ticket 3794
+	 */
+	public function test_theme_compat_reset_post_ignores_missing_query() {
+		$original_query = $GLOBALS['wp_query'];
+		$original_post  = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+
+		$GLOBALS['wp_query'] = null;
+
+		try {
+			bbp_theme_compat_reset_post( array( 'post_content' => 'Generated bbPress content' ) );
+
+			$this->assertNull( $GLOBALS['wp_query'] );
+			$this->assertSame( $original_post, $GLOBALS['post'] );
+		} finally {
+			$GLOBALS['wp_query'] = $original_query;
+			$GLOBALS['post']     = $original_post;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_theme_compat_reset_post
+	 * @ticket 3794
+	 */
+	public function test_theme_compat_reset_post_ignores_non_post_query_row() {
+		$original_query = $GLOBALS['wp_query'];
+		$original_post  = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+		$query          = new WP_Query();
+		$query->post    = array( 'post_title' => 'Invalid row' );
+
+		$GLOBALS['wp_query'] = $query;
+
+		try {
+			bbp_theme_compat_reset_post( array( 'post_content' => 'Generated bbPress content' ) );
+
+			$this->assertInstanceOf( 'WP_Post', $query->post );
+			$this->assertSame( 'Generated bbPress content', $query->post->post_content );
+		} finally {
+			$GLOBALS['wp_query'] = $original_query;
+			$GLOBALS['post']     = $original_post;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_theme_compat_reset_post
+	 * @ticket 3794
+	 */
+	public function test_theme_compat_reset_post_rejects_malformed_filtered_args() {
+		$original_query = $GLOBALS['wp_query'];
+		$original_post  = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+		$query          = new WP_Query();
+
+		$GLOBALS['wp_query'] = $query;
+
+		$filter = function() {
+			return 'Invalid post arguments';
+		};
+		add_filter( 'bbp_after_theme_compat_reset_post_parse_args', $filter );
+
+		try {
+			bbp_theme_compat_reset_post( array( 'post_content' => 'Generated bbPress content' ) );
+
+			$this->assertSame( $query, $GLOBALS['wp_query'] );
+			$this->assertNull( $query->post );
+			$this->assertSame( $original_post, $GLOBALS['post'] );
+		} finally {
+			remove_filter( 'bbp_after_theme_compat_reset_post_parse_args', $filter );
+			$GLOBALS['wp_query'] = $original_query;
+			$GLOBALS['post']     = $original_post;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_theme_compat_reset_post
+	 * @ticket 3794
+	 */
+	public function test_theme_compat_reset_post_normalizes_filtered_query_flags() {
+		$original_query = $GLOBALS['wp_query'];
+		$original_post  = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+		$query          = new WP_Query();
+
+		$GLOBALS['wp_query'] = $query;
+
+		$filter = function( $args ) {
+			$args['is_page']   = '1';
+			$args['is_single'] = array();
+			return $args;
+		};
+		add_filter( 'bbp_after_theme_compat_reset_post_parse_args', $filter );
+
+		try {
+			bbp_theme_compat_reset_post( array( 'post_content' => 'Generated bbPress content' ) );
+
+			$this->assertTrue( $query->is_page );
+			$this->assertFalse( $query->is_single );
+			$this->assertFalse( $query->is_singular );
+		} finally {
+			remove_filter( 'bbp_after_theme_compat_reset_post_parse_args', $filter );
+			$GLOBALS['wp_query'] = $original_query;
+			$GLOBALS['post']     = $original_post;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_theme_canvas_template
 	 * @covers ::bbp_template_include_theme_compat
 	 * @ticket 3487
