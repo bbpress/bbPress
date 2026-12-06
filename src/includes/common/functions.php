@@ -4308,7 +4308,7 @@ function bbp_get_public_child_last_id( $parent_id = 0, $post_type = 'post' ) {
  * @since 2.6.21 bbPress (r8055) Use indexed post relationships for forums and topics.
  *
  * @param int $parent_id Parent forum or topic ID.
- * @return array<string, array<string, int>> Child counts grouped by post type and status.
+ * @return array<array-key, mixed> Filtered child counts, which extensions may reshape.
  */
 function bbp_get_child_counts( $parent_id = 0 ) {
 
@@ -4475,18 +4475,27 @@ function bbp_filter_child_counts_list( $parent_id = 0, $types = array( 'post' ),
 	// Loop through counts by type
 	foreach ( $counts as $type => $type_counts ) {
 
-		// Skip if not this type
-		if ( ! isset( $types[ $type ] ) ) {
+		// Skip malformed or unrequested types.
+		if ( ! is_string( $type ) || ! isset( $types[ $type ] ) || ! is_array( $type_counts ) ) {
 			continue;
+		}
+		$valid_counts = array();
+		foreach ( $type_counts as $status => $count ) {
+			if ( ! is_string( $status ) || ! is_numeric( $count ) ) {
+				continue;
+			}
+
+			$count                   = bbp_parse_int( $count );
+			$valid_counts[ $status ] = max( 0, $count );
 		}
 
 		// Maybe filter statuses
 		if ( ! empty( $statuses ) ) {
-			$type_counts = array_intersect_key( $type_counts, $statuses );
+			$valid_counts = array_intersect_key( $valid_counts, $statuses );
 		}
 
 		// Add type counts to return array
-		$retval[ $type ] = $type_counts;
+		$retval[ $type ] = $valid_counts;
 	}
 
 	/**
@@ -4500,6 +4509,31 @@ function bbp_filter_child_counts_list( $parent_id = 0, $types = array( 'post' ),
 	 * @param array<array-key, string>|string $statuses Post statuses to filter by.
 	 */
 	return (array) apply_filters( 'bbp_filter_child_counts_list', $retval, $parent_id, $types, $statuses );
+}
+
+/**
+ * Sum a filtered child-count group without using malformed values.
+ *
+ * @since 2.7.0 bbPress (r8749)
+ * @access private
+ *
+ * @param array<array-key, mixed> $counts Filtered count groups.
+ * @param string $post_type Post type to sum.
+ * @return int Nonnegative child count.
+ */
+function bbp_sum_child_counts( $counts, $post_type ) {
+	if ( ! isset( $counts[ $post_type ] ) || ! is_array( $counts[ $post_type ] ) ) {
+		return 0;
+	}
+
+	$total = 0;
+	foreach ( $counts[ $post_type ] as $count ) {
+		if ( is_numeric( $count ) ) {
+			$total += bbp_parse_int( $count );
+		}
+	}
+
+	return bbp_number_not_negative( $total );
 }
 
 /**
@@ -4541,9 +4575,7 @@ function bbp_get_public_child_count( $parent_id = 0, $post_type = 'post' ) {
 
 	// Get counts
 	$counts      = bbp_filter_child_counts_list( $parent_id, $post_type, $post_status );
-	$child_count = isset( $counts[ $post_type ] )
-		? bbp_number_not_negative( array_sum( array_values( $counts[ $post_type ] ) ) )
-		: 0;
+	$child_count = bbp_sum_child_counts( $counts, $post_type );
 
 	/**
 	 * Filters the child count.
@@ -4599,9 +4631,7 @@ function bbp_get_non_public_child_count( $parent_id = 0, $post_type = 'post' ) {
 
 	// Get counts
 	$counts      = bbp_filter_child_counts_list( $parent_id, $post_type, $post_status );
-	$child_count = isset( $counts[ $post_type ] )
-		? bbp_number_not_negative( array_sum( array_values( $counts[ $post_type ] ) ) )
-		: 0;
+	$child_count = bbp_sum_child_counts( $counts, $post_type );
 
 	/**
 	 * Filters the child count.

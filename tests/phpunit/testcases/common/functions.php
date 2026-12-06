@@ -4711,6 +4711,61 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_filter_child_counts_list
+	 */
+	public function test_child_count_list_skips_malformed_filtered_groups() {
+		$topic_id = $this->factory->topic->create();
+		$filter   = static function( $counts ) {
+			return array(
+				'reply' => array(
+					'publish' => '2',
+					'pending' => array( 'invalid' ),
+				),
+				'topic' => false,
+				7       => array( 'publish' => 4 ),
+			);
+		};
+		add_filter( 'bbp_get_child_counts', $filter );
+		try {
+			$this->assertSame(
+				array( 'reply' => array( 'publish' => 2 ) ),
+				bbp_filter_child_counts_list( $topic_id, array( 'reply', 'topic' ), array( 'publish', 'pending' ) )
+			);
+		} finally {
+			remove_filter( 'bbp_get_child_counts', $filter );
+		}
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_sum_child_counts
+	 * @covers ::bbp_get_public_child_count
+	 * @covers ::bbp_get_non_public_child_count
+	 */
+	public function test_public_child_counts_ignore_malformed_filtered_groups() {
+		$topic_id    = $this->factory->topic->create();
+		$reply_type  = bbp_get_reply_post_type();
+		$replacement = false;
+		$filter      = static function( $counts ) use ( $reply_type, &$replacement ) {
+			$counts[ $reply_type ] = $replacement;
+
+			return $counts;
+		};
+		add_filter( 'bbp_filter_child_counts_list', $filter );
+		try {
+			$this->assertSame( 0, bbp_get_public_child_count( $topic_id, $reply_type ) );
+			$this->assertSame( 0, bbp_get_non_public_child_count( $topic_id, $reply_type ) );
+
+			$replacement = array( 'publish' => '2', 'spam' => array( 'invalid' ) );
+			$this->assertSame( 2, bbp_get_public_child_count( $topic_id, $reply_type ) );
+			$this->assertSame( 2, bbp_get_non_public_child_count( $topic_id, $reply_type ) );
+		} finally {
+			remove_filter( 'bbp_filter_child_counts_list', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_update_post_author_caches
 	 */
 	public function test_bbp_update_post_author_caches_primes_post_authors() {
