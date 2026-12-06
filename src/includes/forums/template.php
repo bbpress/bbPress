@@ -2057,7 +2057,7 @@ function bbp_forum_visibility( $forum_id = 0 ) {
  */
 function bbp_get_forum_visibility( $forum_id = 0 ) {
 	$forum_id   = bbp_get_forum_id( $forum_id );
-	$visibility = get_post_status( $forum_id );
+	$visibility = empty( $forum_id ) ? '' : get_post_status( $forum_id );
 
 	/**
 	 * Filters the visibility of the forum.
@@ -2167,7 +2167,9 @@ function bbp_is_forum_category( $forum_id = 0 ) {
  * @return bool Whether the forum is open or not.
  */
 function bbp_is_forum_open( $forum_id = 0, $check_ancestors = true ) {
-	return ! bbp_is_forum_closed( $forum_id, $check_ancestors );
+	$forum_id = bbp_get_forum_id( $forum_id );
+
+	return ! empty( $forum_id ) && ! bbp_is_forum_closed( $forum_id, $check_ancestors );
 }
 
 /**

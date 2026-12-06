@@ -1504,6 +1504,7 @@ function bbp_topic_status( $topic_id = 0 ) {
  */
 function bbp_get_topic_status( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
+	$status   = empty( $topic_id ) ? '' : get_post_status( $topic_id );
 
 	/**
 	 * Filters the status of the topic.
@@ -1513,7 +1514,7 @@ function bbp_get_topic_status( $topic_id = 0 ) {
 	 * @param mixed $value Status of topic.
 	 * @param int $topic_id Topic id.
 	 */
-	$status = apply_filters( 'bbp_get_topic_status', get_post_status( $topic_id ), $topic_id );
+	$status = apply_filters( 'bbp_get_topic_status', $status, $topic_id );
 
 	return bbp_parse_string( $status );
 }
@@ -1553,7 +1554,9 @@ function bbp_is_topic_closed( $topic_id = 0 ) {
  * @return bool True if open, false if closed.
  */
 function bbp_is_topic_open( $topic_id = 0 ) {
-	return ! bbp_is_topic_closed( $topic_id );
+	$topic_id = bbp_get_topic_id( $topic_id );
+
+	return ! empty( $topic_id ) && ! bbp_is_topic_closed( $topic_id );
 }
 
 /**
@@ -1719,14 +1722,16 @@ function bbp_is_topic_anonymous( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
 	$retval   = false;
 
-	if ( ! bbp_get_topic_author_id( $topic_id ) ) {
-		$retval = true;
+	if ( ! empty( $topic_id ) ) {
+		if ( ! bbp_get_topic_author_id( $topic_id ) ) {
+			$retval = true;
 
-	} elseif ( get_post_meta( $topic_id, '_bbp_anonymous_name',  true ) ) {
-		$retval = true;
+		} elseif ( get_post_meta( $topic_id, '_bbp_anonymous_name',  true ) ) {
+			$retval = true;
 
-	} elseif ( get_post_meta( $topic_id, '_bbp_anonymous_email', true ) ) {
-		$retval = true;
+		} elseif ( get_post_meta( $topic_id, '_bbp_anonymous_email', true ) ) {
+			$retval = true;
+		}
 	}
 
 	/**

@@ -1169,6 +1169,7 @@ function bbp_reply_status( $reply_id = 0 ) {
  */
 function bbp_get_reply_status( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
+	$status   = empty( $reply_id ) ? '' : get_post_status( $reply_id );
 
 	/**
 	 * Filters the status of the reply.
@@ -1178,7 +1179,7 @@ function bbp_get_reply_status( $reply_id = 0 ) {
 	 * @param mixed $value Status of reply.
 	 * @param int $reply_id Reply id.
 	 */
-	$status = apply_filters( 'bbp_get_reply_status', get_post_status( $reply_id ), $reply_id );
+	$status = apply_filters( 'bbp_get_reply_status', $status, $reply_id );
 
 	return bbp_parse_string( $status );
 }
@@ -1346,14 +1347,16 @@ function bbp_is_reply_anonymous( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
 	$retval   = false;
 
-	if ( ! bbp_get_reply_author_id( $reply_id ) ) {
-		$retval = true;
+	if ( ! empty( $reply_id ) ) {
+		if ( ! bbp_get_reply_author_id( $reply_id ) ) {
+			$retval = true;
 
-	} elseif ( get_post_meta( $reply_id, '_bbp_anonymous_name', true ) ) {
-		$retval = true;
+		} elseif ( get_post_meta( $reply_id, '_bbp_anonymous_name', true ) ) {
+			$retval = true;
 
-	} elseif ( get_post_meta( $reply_id, '_bbp_anonymous_email', true ) ) {
-		$retval = true;
+		} elseif ( get_post_meta( $reply_id, '_bbp_anonymous_email', true ) ) {
+			$retval = true;
+		}
 	}
 
 	/**

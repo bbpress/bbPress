@@ -6,6 +6,42 @@
 class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_get_forum_visibility
+	 * @covers ::bbp_is_forum_open
+	 * @covers ::bbp_get_topic_status
+	 * @covers ::bbp_is_topic_open
+	 * @covers ::bbp_is_topic_published
+	 * @covers ::bbp_is_topic_anonymous
+	 * @covers ::bbp_get_reply_status
+	 * @covers ::bbp_is_reply_published
+	 * @covers ::bbp_is_reply_anonymous
+	 */
+	public function test_content_conditionals_ignore_unrelated_page_without_bbp_ids() {
+		$page          = $this->factory->post->create_and_get( array( 'post_type' => 'page' ) );
+		$previous_post = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+		$GLOBALS['post'] = $page;
+
+		try {
+			$this->assertSame( 'publish', get_post_status( 0 ) );
+			$this->assertSame( 0, bbp_get_forum_id() );
+			$this->assertSame( 0, bbp_get_topic_id() );
+			$this->assertSame( 0, bbp_get_reply_id() );
+			$this->assertSame( '', bbp_get_forum_visibility() );
+			$this->assertFalse( bbp_is_forum_open() );
+			$this->assertFalse( bbp_is_forum_public() );
+			$this->assertSame( '', bbp_get_topic_status() );
+			$this->assertFalse( bbp_is_topic_open() );
+			$this->assertFalse( bbp_is_topic_published() );
+			$this->assertFalse( bbp_is_topic_anonymous() );
+			$this->assertSame( '', bbp_get_reply_status() );
+			$this->assertFalse( bbp_is_reply_published() );
+			$this->assertFalse( bbp_is_reply_anonymous() );
+		} finally {
+			$GLOBALS['post'] = $previous_post;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_has_shortcode
 	 */
 	public function test_has_shortcode_ignores_non_string_content() {
