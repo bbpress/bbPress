@@ -1544,43 +1544,40 @@ function bbp_merge_topic_handler( $action = '' ) {
 	// Prepend the source topic to its replies array for processing
 	array_unshift( $replies, $source_topic );
 
-	if ( ! empty( $replies ) ) {
+	/** Merge Replies *****************************************************/
 
-		/** Merge Replies *****************************************************/
+	// Change the post_parent of each reply to the destination topic id
+	foreach ( $replies as $reply ) {
 
-		// Change the post_parent of each reply to the destination topic id
-		foreach ( $replies as $reply ) {
+		// Update the reply
+		wp_update_post(
+			array(
+				'ID'          => $reply->ID,
+				'post_title'  => '',
+				'post_name'   => false,
+				'post_type'   => bbp_get_reply_post_type(),
+				'post_parent' => $destination_topic->ID,
+				'guid'        => ''
+			)
+		);
 
-			// Update the reply
-			wp_update_post(
-				array(
-					'ID'          => $reply->ID,
-					'post_title'  => '',
-					'post_name'   => false,
-					'post_type'   => bbp_get_reply_post_type(),
-					'post_parent' => $destination_topic->ID,
-					'guid'        => ''
-				)
-			);
+		// Adjust reply meta values
+		bbp_update_reply_topic_id( $reply->ID, $destination_topic->ID                           );
+		bbp_update_reply_forum_id( $reply->ID, bbp_get_topic_forum_id( $destination_topic->ID ) );
 
-			// Adjust reply meta values
-			bbp_update_reply_topic_id( $reply->ID, $destination_topic->ID                           );
-			bbp_update_reply_forum_id( $reply->ID, bbp_get_topic_forum_id( $destination_topic->ID ) );
+		// Update the reply position
+		bbp_update_reply_position( $reply->ID );
 
-			// Update the reply position
-			bbp_update_reply_position( $reply->ID );
-
-			// Do additional actions per merged reply
-			/**
-			 * Fires after a reply is moved during a topic merge.
-			 *
-			 * @since 2.0.0 bbPress (r2989)
-			 *
-			 * @param int $reply_id The reply ID.
-			 * @param int $destination_topic_id The destination topic ID.
-			 */
-			do_action( 'bbp_merged_topic_reply', $reply->ID, $destination_topic->ID );
-		}
+		// Do additional actions per merged reply
+		/**
+		 * Fires after a reply is moved during a topic merge.
+		 *
+		 * @since 2.0.0 bbPress (r2989)
+		 *
+		 * @param int $reply_id The reply ID.
+		 * @param int $destination_topic_id The destination topic ID.
+		 */
+		do_action( 'bbp_merged_topic_reply', $reply->ID, $destination_topic->ID );
 	}
 
 	/** Redirects *************************************************************/

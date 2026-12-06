@@ -2036,7 +2036,7 @@ function bbp_get_reply_ancestor_id( $reply_id = 0 ) {
 
 	// phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
 	while ( $parent_id = bbp_get_reply_to( $ancestor_id ) ) {
-		if ( empty( $parent_id ) || ( $parent_id === $ancestor_id ) || ( bbp_get_reply_topic_id( $reply_id ) === $parent_id ) || ( $parent_id === $reply_id ) ) {
+		if ( ( $parent_id === $ancestor_id ) || ( bbp_get_reply_topic_id( $reply_id ) === $parent_id ) || ( $parent_id === $reply_id ) ) {
 			break;
 		}
 

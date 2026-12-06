@@ -264,7 +264,7 @@ function bbp_new_forum_handler( $action = '' ) {
 		bbp_add_error( 'bbp_new_forum_missing_parent', __( '<strong>Error</strong>: Your forum must have a parent.', 'bbpress' ) );
 
 	// Forum parent exists
-	} elseif ( ! empty( $forum_parent_id ) ) {
+	} else {
 
 		// Forum parent not editable by user
 		if ( ! current_user_can( 'edit_forum', $forum_parent_id ) ) {

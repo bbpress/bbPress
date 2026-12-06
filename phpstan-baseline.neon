@@ -1,5 +1,6 @@
 parameters:
 	ignoreErrors:
+		# These callbacks also have direct callers that use their return values.
 		-
 			message: '#^Action callback returns bbPress but should not return anything\.$#'
 			identifier: return.void
@@ -116,30 +117,6 @@ parameters:
 			count: 1
 			path: src/includes/core/theme-compat.php
 
-		-
-			message: '#^Variable \$forum_parent_id in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: src/includes/forums/functions.php
-
-		-
-			message: '#^Variable \$links in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: src/includes/forums/template.php
-
-		-
-			message: '#^Variable \$parent_id in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: src/includes/replies/template.php
-
-		-
-			message: '#^Variable \$replies in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: src/includes/topics/functions.php
-
 		# Engagement strategies also support custom filtered implementations.
 		-
 			message: '#^Function bbp_user_engagements_interface\(\) should return string but returns mixed\.$#'
@@ -189,6 +166,7 @@ parameters:
 			count: 1
 			path: src/includes/users/engagements.php
 
+		# The forum query fills $forum_ids through a captured reference before the post query runs.
 		-
 			message: '#^Variable \$forum_ids in empty\(\) always exists and is always falsy\.$#'
 			identifier: empty.variable

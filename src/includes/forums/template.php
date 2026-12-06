@@ -1125,12 +1125,11 @@ function bbp_list_forums( $args = array() ) {
 			// Build this sub forums link
 			$links[] = $link_before . '<a href="' . esc_url( $permalink ) . '" ' . $subforum_classes_attr . '>' . $title . $counts . '</a>' . $link_after;
 		}
-
-		// Maybe wrap output
-		$output = ! empty( $links )
-			? $before . implode( $sep, $links ) . $after
-			: '';
 	}
+	// Maybe wrap output
+	$output = ! empty( $links )
+		? $before . implode( $sep, $links ) . $after
+		: '';
 
 	// Filter output
 
