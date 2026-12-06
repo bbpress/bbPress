@@ -19,6 +19,12 @@
  */
 class WP_User {}
 
+/** WordPress stores named capabilities on each role. */
+class WP_Role {
+	/** @var array<string, bool> */
+	public $capabilities;
+}
+
 /**
  * WordPress resolves string user IDs through get_userdata().
  *
