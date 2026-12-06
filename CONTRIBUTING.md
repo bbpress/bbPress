@@ -129,11 +129,10 @@ npx grunt checktextdomain
 php tests/ci/check-versions.php
 ```
 
-PHPStan checks source code at level 10 against PHP 7.4. Its baseline records
-existing diagnostics; new errors should be fixed instead of added to the baseline.
-The optional BuddyPress integration exclusion is documented in
-`phpstan.neon.dist`. Track further improvements in
-[Trac #3794](https://bbpress.trac.wordpress.org/ticket/3794).
+PHPStan checks source code at level 10 against PHP 7.4, including the bundled
+parser and BuddyPress integration. Its baseline records existing diagnostics;
+new errors should be fixed instead of added to the baseline. The configuration
+is in `phpstan.neon.dist`.
 
 Build or release-tooling changes also require a release build and an installed
 package smoke test:
