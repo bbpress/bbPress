@@ -1291,19 +1291,47 @@ class BBP_Tests_Admin_Upgrade_SQL extends BBP_UnitTestCase {
 		return array( array( 'legacy_field' ), array( 'groups_field' ) );
 	}
 
-	public function test_orphaned_saved_plan_cursor_fails_before_writes() {
+	public function test_saved_plan_field_with_extra_key_fails_before_writes() {
 		$forums     = $this->fixture();
 		$this->size = 1;
 		$state      = $this->until_phase( 'apply' );
 		$name       = $this->checkpoint() . '_groups_' . $state['token'] . '_forum_' . $forums[0];
 		$plan       = get_option( $name );
-		$plan['candidate_cursor'] = 7;
+
+		$plan['legacy_field']['extra'] = true;
 		update_option( $name, $plan );
 
 		$result = $this->run_batch();
 		$this->assertSame( 2, $result['code'] );
 		$this->assertSame( 'verify', $result['error'] );
 		$this->assertSame( array(), get_post_meta( $forums[0], '_bbp_group_ids', false ) );
+	}
+
+	/** @dataProvider malformed_optional_plan_fields */
+	public function test_malformed_optional_plan_field_fails_before_writes( $field, $value ) {
+		$forums     = $this->fixture();
+		$this->size = 1;
+		$state      = $this->until_phase( 'apply' );
+		$name       = $this->checkpoint() . '_groups_' . $state['token'] . '_forum_' . $forums[0];
+		$plan       = get_option( $name );
+		$plan[ $field ] = $value;
+		update_option( $name, $plan );
+
+		$result = $this->run_batch();
+		$this->assertSame( 2, $result['code'] );
+		$this->assertSame( 'verify', $result['error'] );
+		$this->assertSame( array(), get_post_meta( $forums[0], '_bbp_group_ids', false ) );
+	}
+
+	public function malformed_optional_plan_fields() {
+		return array(
+			array( 'candidate_cursor', 7 ),
+			array( 'candidate_cursor', null ),
+			array( 'legacy_matches', null ),
+			array( 'current_matches', null ),
+			array( 'scan', null ),
+			array( 'group_source', array( 7 => 'invalid' ) ),
+		);
 	}
 
 	public function test_group_write_verification_rejects_false_success_and_clears_native_cache() {

@@ -630,6 +630,29 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	}
 
 	/**
+	 * Validate one saved relationship field.
+	 *
+	 * @since 2.7.0 bbPress (r8753)
+	 *
+	 * @param mixed $field Possible saved field.
+	 * @return GroupForumField|false Valid field, or false when it is malformed.
+	 */
+	private function validate_plan_field( $field ) {
+		if ( ! is_array( $field ) || 3 !== count( $field ) || ! isset( $field['rows_found'] ) || ! is_int( $field['rows_found'] )
+			|| $field['rows_found'] < 0 || $field['rows_found'] > 1 || ! array_key_exists( 'value', $field )
+			|| ( null !== $field['value'] && ! is_string( $field['value'] ) )
+			|| ! array_key_exists( 'field_key', $field )
+			|| ( null !== $field['field_key'] && ! is_string( $field['field_key'] ) ) ) {
+			return false;
+		}
+		return array(
+			'rows_found' => $field['rows_found'],
+			'value'      => $field['value'],
+			'field_key'  => $field['field_key'],
+		);
+	}
+
+	/**
 	 * Validate one forum migration plan.
 	 *
 	 * @since 2.7.0 bbPress (r8315)
@@ -641,22 +664,28 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 	private function validate_plan( $plan, $id ) {
 		if ( ! is_array( $plan ) || ! isset( $plan['id'], $plan['legacy'], $plan['groups'], $plan['legacy_field'], $plan['groups_field'], $plan['skip'], $plan['owner'] )
 			|| $id !== $plan['id'] || ! is_string( $plan['legacy'] ) || ! is_bool( $plan['skip'] ) || ! is_bool( $plan['owner'] )
-			|| ! is_array( $plan['groups'] ) || $this->parse_id_list( $plan['groups'] ) !== $plan['groups'] ) {
+			|| ! is_array( $plan['groups'] ) ) {
 			return false;
 		}
-		foreach ( array( 'legacy_field', 'groups_field' ) as $key ) {
-			$field = $plan[ $key ];
-			if ( ! is_array( $field ) || ! isset( $field['rows_found'] ) || ! is_int( $field['rows_found'] )
-				|| $field['rows_found'] < 0 || $field['rows_found'] > 1 || ! array_key_exists( 'value', $field )
-				|| ( null !== $field['value'] && ! is_string( $field['value'] ) )
-				|| ! array_key_exists( 'field_key', $field )
-				|| ( null !== $field['field_key'] && ! is_string( $field['field_key'] ) ) ) {
-				return false;
-			}
+		$groups       = $this->parse_id_list( $plan['groups'] );
+		$legacy_field = $this->validate_plan_field( $plan['legacy_field'] );
+		$groups_field = $this->validate_plan_field( $plan['groups_field'] );
+		if ( false === $groups || $groups !== $plan['groups'] || false === $legacy_field || false === $groups_field ) {
+			return false;
 		}
-		$invalid_group  = array_key_exists( 'group', $plan ) && ! is_int( $plan['group'] );
-		$invalid_update = array_key_exists( 'update_group', $plan ) && ! is_bool( $plan['update_group'] );
-		if ( $invalid_group || $invalid_update ) {
+		$validated = array(
+			'id'           => $id,
+			'legacy'       => $plan['legacy'],
+			'groups'       => $groups,
+			'legacy_field' => $legacy_field,
+			'groups_field' => $groups_field,
+			'skip'         => $plan['skip'],
+			'owner'        => $plan['owner'],
+		);
+		if ( array_key_exists( 'group', $plan ) && ! is_int( $plan['group'] ) ) {
+			return false;
+		}
+		if ( array_key_exists( 'update_group', $plan ) && ! is_bool( $plan['update_group'] ) ) {
 			return false;
 		}
 		if ( isset( $plan['group'] ) && $plan['group'] ) {
@@ -667,22 +696,58 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 				return false;
 			}
 		}
-
-		if ( isset( $plan['scan'] ) ) {
-			foreach ( array( 'legacy', 'current' ) as $mode ) {
-				$key = $mode . '_matches';
-				if ( ! isset( $plan[ $key ] ) || ! is_array( $plan[ $key ] ) || count( $plan[ $key ] ) > 1 || $this->parse_id_list( $plan[ $key ] ) !== $plan[ $key ] ) {
-					return false;
+		if ( array_key_exists( 'group', $plan ) ) {
+			$validated['group'] = $plan['group'];
+		}
+		if ( array_key_exists( 'update_group', $plan ) ) {
+			$validated['update_group'] = $plan['update_group'];
+		}
+		if ( array_key_exists( 'group_source', $plan ) ) {
+			if ( false !== $plan['group_source'] && ! is_array( $plan['group_source'] ) ) {
+				return false;
+			}
+			if ( false === $plan['group_source'] ) {
+				$validated['group_source'] = false;
+			} else {
+				$group_source = array();
+				foreach ( $plan['group_source'] as $key => $value ) {
+					if ( ! is_string( $key ) ) {
+						return false;
+					}
+					$group_source[ $key ] = $value;
 				}
+				$validated['group_source'] = $group_source;
+			}
+		}
+		if ( array_key_exists( 'marker', $plan ) ) {
+			$validated['marker'] = $plan['marker'];
+		}
+		if ( array_key_exists( 'expected', $plan ) ) {
+			$validated['expected'] = $plan['expected'];
+		}
+
+		if ( array_key_exists( 'scan', $plan ) ) {
+			$legacy_values   = $plan['legacy_matches'] ?? null;
+			$current_values  = $plan['current_matches'] ?? null;
+			$legacy_matches  = $this->parse_id_list( $legacy_values );
+			$current_matches = $this->parse_id_list( $current_values );
+			if ( false === $legacy_matches || false === $current_matches
+				|| count( $legacy_matches ) > 1 || count( $current_matches ) > 1
+				|| $legacy_matches !== $plan['legacy_matches'] || $current_matches !== $plan['current_matches'] ) {
+				return false;
 			}
 			if ( ! in_array( $plan['scan'], array( 'legacy', 'current' ), true )
 				|| ! isset( $plan['candidate_cursor'] ) || ! is_int( $plan['candidate_cursor'] ) || ( $plan['candidate_cursor'] < 0 ) ) {
 				return false;
 			}
-		} elseif ( isset( $plan['candidate_cursor'] ) || isset( $plan['legacy_matches'] ) || isset( $plan['current_matches'] ) ) {
+			$validated['scan']             = $plan['scan'];
+			$validated['candidate_cursor'] = $plan['candidate_cursor'];
+			$validated['legacy_matches']   = $legacy_matches;
+			$validated['current_matches']  = $current_matches;
+		} elseif ( array_key_exists( 'candidate_cursor', $plan ) || array_key_exists( 'legacy_matches', $plan ) || array_key_exists( 'current_matches', $plan ) ) {
 			return false;
 		}
-		return $plan;
+		return $validated;
 	}
 
 	/**
