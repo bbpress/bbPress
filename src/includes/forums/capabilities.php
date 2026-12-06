@@ -306,6 +306,7 @@ function bbp_map_forum_meta_caps( $caps = array(), $cap = '', $user_id = 0, $arg
 			$caps = array( 'edit_forums' );
 			break;
 	}
+	$caps = bbp_parse_meta_caps( $caps );
 
 	/**
 	 * Filters the actual capabilities for meta capability.
@@ -317,7 +318,9 @@ function bbp_map_forum_meta_caps( $caps = array(), $cap = '', $user_id = 0, $arg
 	 * @param int $user_id User id.
 	 * @param list<mixed> $args Arguments.
 	 */
-	return (array) apply_filters( 'bbp_map_forum_meta_caps', $caps, $cap, $user_id, $args );
+	$caps = apply_filters( 'bbp_map_forum_meta_caps', $caps, $cap, $user_id, $args );
+
+	return bbp_parse_meta_caps( $caps );
 }
 
 /**

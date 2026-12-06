@@ -9,6 +9,81 @@
 class BBP_Tests_Core_Capabilities extends BBP_UnitTestCase {
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_get_blog_roles
+	 */
+	public function test_blog_roles_ignore_malformed_editable_roles() {
+		$filter = static function( $roles ) {
+			return array(
+				'valid'   => array( 'name' => 'Valid', 'capabilities' => array( 'read' => true ) ),
+				'invalid' => false,
+				9         => array( 'name' => 'Numeric key' ),
+				'partial' => array( 0 => 'ignored', 'name' => 'Partial' ),
+			);
+		};
+		add_filter( 'editable_roles', $filter, 99 );
+		try {
+			$this->assertSame(
+				array(
+					'valid'   => array( 'name' => 'Valid', 'capabilities' => array( 'read' => true ) ),
+					'partial' => array( 'name' => 'Partial' ),
+				),
+				bbp_get_blog_roles()
+			);
+		} finally {
+			remove_filter( 'editable_roles', $filter, 99 );
+		}
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_parse_meta_caps
+	 * @covers ::bbp_map_forum_meta_caps
+	 * @covers ::bbp_map_topic_meta_caps
+	 * @covers ::bbp_map_reply_meta_caps
+	 * @covers ::bbp_map_topic_tag_meta_caps
+	 */
+	public function test_meta_cap_maps_ignore_nonstring_capabilities() {
+		$mappers = array(
+			'bbp_map_forum_meta_caps',
+			'bbp_map_topic_meta_caps',
+			'bbp_map_reply_meta_caps',
+			'bbp_map_topic_tag_meta_caps',
+		);
+		$initial     = array( 'keep', array( 'invalid' ), 1, new stdClass(), 'edit' );
+		$replacement = array( 'first', false, new stdClass(), 'last' );
+		$received    = null;
+		$filter      = static function( $caps ) use ( &$received, &$replacement ) {
+			$received = $caps;
+
+			return $replacement;
+		};
+
+		foreach ( $mappers as $mapper ) {
+			$received    = null;
+			$replacement = array( 'first', false, new stdClass(), 'last' );
+			add_filter( $mapper, $filter );
+			try {
+				$actual = $mapper( $initial, 'unknown_bbp_cap', 0, array() );
+
+				$this->assertSame( array( 0 => 'keep', 4 => 'edit' ), $received );
+				$this->assertSame( array( 0 => 'first', 3 => 'last' ), $actual );
+
+				$replacement = array( false, array( 'invalid' ) );
+				$this->assertSame( array( 'do_not_allow' ), $mapper( $initial, 'unknown_bbp_cap', 0, array() ) );
+				$replacement = false;
+				$this->assertSame( array( 'do_not_allow' ), $mapper( $initial, 'unknown_bbp_cap', 0, array() ) );
+
+				$replacement = array( 'first' );
+				$mapper( array( false, array( 'invalid' ) ), 'unknown_bbp_cap', 0, array() );
+				$this->assertSame( array( 'do_not_allow' ), $received );
+			} finally {
+				remove_filter( $mapper, $filter );
+			}
+		}
+	}
+
+	/**
 	 * @dataProvider data_role_capabilities
 	 *
 	 * @covers ::bbp_get_caps_for_role

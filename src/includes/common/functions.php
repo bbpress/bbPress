@@ -1769,7 +1769,9 @@ function bbp_filter_anonymous_post_data( $args = array() ) {
 	 * @param array<array-key, mixed> $r Filtered anonymous author data.
 	 * @param array<string, mixed> $args If no args are there, then $_POST values are.
 	 */
-	return (array) apply_filters( 'bbp_filter_anonymous_post_data', $r, $args );
+	$r = (array) apply_filters( 'bbp_filter_anonymous_post_data', $r, $args );
+
+	return array_filter( $r, 'is_string', ARRAY_FILTER_USE_KEY );
 }
 
 /**

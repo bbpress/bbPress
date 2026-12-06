@@ -20,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * @return array<string, string>
  */
 function bbp_get_converters() {
+	/** @var array<string, string> $files */
 	static $files = array();
 
 	// Only hit the file system one time per page load

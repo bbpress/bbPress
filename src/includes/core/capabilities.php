@@ -17,6 +17,29 @@ defined( 'ABSPATH' ) || exit;
 /** Mapping *******************************************************************/
 
 /**
+ * Keep usable capability names and reject malformed values.
+ *
+ * @since 2.7.0 bbPress (r8748)
+ * @access private
+ *
+ * @param mixed $caps Capability names to check.
+ * @return array<array-key, string> Usable names, or do_not_allow for an invalid list.
+ */
+function bbp_parse_meta_caps( $caps ) {
+	if ( ! is_array( $caps ) ) {
+		return array( 'do_not_allow' );
+	}
+
+	$valid = array_filter( $caps, 'is_string' );
+
+	if ( $caps && ! $valid ) {
+		return array( 'do_not_allow' );
+	}
+
+	return $valid;
+}
+
+/**
  * Returns an array of capabilities based on the role that is being requested.
  *
  * @since 2.0.0 bbPress (r2994)
@@ -289,6 +312,17 @@ function bbp_get_blog_roles() {
 	// any custom bbPress roles that are added to the global.
 	$the_roles = isset( $wp_roles->roles ) ? $wp_roles->roles : false;
 	$all_roles = apply_filters( 'editable_roles', $the_roles );
+	if ( is_array( $all_roles ) ) {
+		$valid_roles = array();
+		foreach ( $all_roles as $role_id => $details ) {
+			if ( is_string( $role_id ) && is_array( $details ) ) {
+				$valid_roles[ $role_id ] = array_filter( $details, 'is_string', ARRAY_FILTER_USE_KEY );
+			}
+		}
+		$all_roles = $valid_roles;
+	} else {
+		$all_roles = false;
+	}
 
 	/**
 	 * Filters the available roles, minus the dynamic roles that come with bbPress.

@@ -293,6 +293,7 @@ function bbp_map_reply_meta_caps( $caps = array(), $cap = '', $user_id = 0, $arg
 			$caps = array( 'edit_replies' );
 			break;
 	}
+	$caps = bbp_parse_meta_caps( $caps );
 
 	/**
 	 * Filters the Reply meta capabilities.
@@ -304,5 +305,7 @@ function bbp_map_reply_meta_caps( $caps = array(), $cap = '', $user_id = 0, $arg
 	 * @param int    $user_id The ID of the user whose capabilities are being checked.
 	 * @param array  $args    Additional arguments provided for the capability check.
 	 */
-	return (array) apply_filters( 'bbp_map_reply_meta_caps', $caps, $cap, $user_id, $args );
+	$caps = apply_filters( 'bbp_map_reply_meta_caps', $caps, $cap, $user_id, $args );
+
+	return bbp_parse_meta_caps( $caps );
 }

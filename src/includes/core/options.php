@@ -20,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * @return array<string, mixed> Filtered option names and values.
  */
 function bbp_get_default_options() {
+	/** @var array<string, mixed>|null $options */
 	static $options = null;
 
 	// Store these to avoid recreating them

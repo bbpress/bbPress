@@ -1583,6 +1583,33 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	 * @ticket 3794
 	 * @covers ::bbp_filter_anonymous_post_data
 	 */
+	public function test_anonymous_post_data_ignores_numeric_filter_keys() {
+		$filter = static function( $data ) {
+			$data[7] = 'ignored';
+
+			return $data;
+		};
+		add_filter( 'bbp_filter_anonymous_post_data', $filter );
+		try {
+			$result = bbp_filter_anonymous_post_data(
+				array(
+					'bbp_anonymous_name'    => 'Forum Visitor',
+					'bbp_anonymous_email'   => 'visitor@example.org',
+					'bbp_anonymous_website' => '',
+				)
+			);
+
+			$this->assertArrayNotHasKey( 7, $result );
+			$this->assertSame( 'Forum Visitor', $result['bbp_anonymous_name'] );
+		} finally {
+			remove_filter( 'bbp_filter_anonymous_post_data', $filter );
+		}
+	}
+
+	/**
+	 * @ticket 3794
+	 * @covers ::bbp_filter_anonymous_post_data
+	 */
 	public function test_bbp_filter_anonymous_post_data_collects_malformed_filter_errors() {
 		$invalid_value = function() {
 			return array( 'invalid' );
