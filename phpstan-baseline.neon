@@ -119,49 +119,43 @@ parameters:
 
 		# Engagement strategies also support custom filtered implementations.
 		-
-			message: '#^Function bbp_user_engagements_interface\(\) should return string but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: src/includes/users/engagements.php
-
-		-
-			message: '#^Cannot call method add_user_to_object\(\) on string\.$#'
+			message: '#^Cannot call method add_user_to_object\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/includes/users/engagements.php
 
 		-
-			message: '#^Cannot call method get_query\(\) on string\.$#'
+			message: '#^Cannot call method get_query\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/includes/users/engagements.php
 
 		-
-			message: '#^Cannot call method get_users_for_object\(\) on string\.$#'
+			message: '#^Cannot call method get_users_for_object\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/includes/users/engagements.php
 
 		-
-			message: '#^Cannot call method remove_all_users_from_all_objects\(\) on string\.$#'
+			message: '#^Cannot call method remove_all_users_from_all_objects\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/includes/users/engagements.php
 
 		-
-			message: '#^Cannot call method remove_object_from_all_users\(\) on string\.$#'
+			message: '#^Cannot call method remove_object_from_all_users\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/includes/users/engagements.php
 
 		-
-			message: '#^Cannot call method remove_user_from_all_objects\(\) on string\.$#'
+			message: '#^Cannot call method remove_user_from_all_objects\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/includes/users/engagements.php
 
 		-
-			message: '#^Cannot call method remove_user_from_object\(\) on string\.$#'
+			message: '#^Cannot call method remove_user_from_object\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/includes/users/engagements.php

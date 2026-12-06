@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * @param string $rel_key  The key used to index this relationship.
  * @param string $rel_type The type of meta to look in.
  *
- * @return string
+ * @return mixed Engagement strategy or filtered value.
  */
 function bbp_user_engagements_interface( $rel_key = '', $rel_type = 'post' ) {
 

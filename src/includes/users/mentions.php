@@ -19,14 +19,16 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 2.7.0 bbPress (r8264)
  *
- * @param BBP_User_Engagements_Base $strategy Relationship strategy.
- * @param string                    $rel_key  Relationship key.
- * @param string                    $rel_type Object type.
- * @return BBP_User_Engagements_Base
+ * @param mixed  $strategy Relationship strategy or value from an earlier filter.
+ * @param string $rel_key  Relationship key.
+ * @param string $rel_type Object type.
+ * @return mixed Relationship strategy or earlier filtered value.
  */
 function bbp_filter_mention_engagements_interface( $strategy, $rel_key, $rel_type ) {
+	$is_mention  = ( '_bbp_mention' === $rel_key ) && ( 'post' === $rel_type );
+	$is_default  = is_object( $strategy ) && ( 'BBP_User_Engagements_User' === get_class( $strategy ) );
 
-	if ( ( '_bbp_mention' === $rel_key ) && ( 'post' === $rel_type ) && ( 'BBP_User_Engagements_User' === get_class( $strategy ) ) ) {
+	if ( $is_mention && $is_default ) {
 		$strategy = new BBP_User_Engagements_Meta();
 	}
 

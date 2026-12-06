@@ -853,6 +853,20 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		}
 	}
 
+	public function test_mention_strategy_filter_keeps_earlier_custom_values() {
+		$filter = static function( $strategy, $rel_key ) {
+			return ( '_bbp_mention' === $rel_key ) ? 'custom-strategy' : $strategy;
+		};
+
+		add_filter( 'bbp_user_engagements_interface', $filter, 1, 2 );
+		try {
+			$this->assertSame( 'custom-strategy', bbp_user_engagements_interface( '_bbp_mention' ) );
+			$this->assertSame( bbpress()->engagements, bbp_user_engagements_interface( '_bbp_favorite' ) );
+		} finally {
+			remove_filter( 'bbp_user_engagements_interface', $filter, 1 );
+		}
+	}
+
 	public function test_history_counts_exclude_restricted_and_password_protected_ancestry() {
 		$visible = $this->topic();
 		$hidden = $this->factory->forum->create( array( 'post_status' => bbp_get_hidden_status_id() ) );
