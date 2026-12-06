@@ -110,6 +110,28 @@ class BBP_Tests_Topics_Template_Forms extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @coversNothing
+	 */
+	public function test_topic_tag_slug_form_ignores_malformed_editable_filter() {
+		$old_user = get_current_user_id();
+		$user_id  = $this->factory->user->create( array( 'role' => 'administrator' ) );
+
+		bbp_set_user_role( $user_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $user_id );
+		add_filter( 'editable_slug', '__return_empty_array' );
+
+		ob_start();
+		require bbpress()->themes_dir . 'default/bbpress/form-topic-tag.php';
+		$output = ob_get_clean();
+
+		remove_filter( 'editable_slug', '__return_empty_array' );
+		$this->set_current_user( $old_user );
+
+		$this->assertStringContainsString( 'id="tag-slug" name="tag-slug" size="20" maxlength="40" value=""', $output );
+	}
+
+	/**
 	 * @coversNothing
 	 * @group bbp_xss
 	 */

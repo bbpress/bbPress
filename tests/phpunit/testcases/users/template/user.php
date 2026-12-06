@@ -1028,6 +1028,43 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @coversNothing
+	 */
+	public function test_user_edit_form_escapes_filtered_contact_labels() {
+		$old_displayed_user       = bbpress()->displayed_user;
+		bbpress()->displayed_user = $this->keymaster_userdata;
+		$label                   = '<strong>Custom</strong>';
+		$methods_filter          = static function( $methods ) {
+			$methods['test_contact'] = 'Custom';
+
+			return $methods;
+		};
+		$label_filter            = static function() use ( &$label ) {
+			return $label;
+		};
+		add_filter( 'bbp_edit_user_contact_methods', $methods_filter );
+		add_filter( 'user_test_contact_label', $label_filter );
+
+		try {
+			ob_start();
+			require bbpress()->themes_dir . 'default/bbpress/form-user-edit.php';
+			$output = ob_get_clean();
+			$this->assertStringContainsString( '<label for="test_contact">&lt;strong&gt;Custom&lt;/strong&gt;</label>', $output );
+
+			$label = array( 'invalid' );
+			ob_start();
+			require bbpress()->themes_dir . 'default/bbpress/form-user-edit.php';
+			$output = ob_get_clean();
+			$this->assertStringContainsString( '<label for="test_contact"></label>', $output );
+		} finally {
+			remove_filter( 'bbp_edit_user_contact_methods', $methods_filter );
+			remove_filter( 'user_test_contact_label', $label_filter );
+			bbpress()->displayed_user = $old_displayed_user;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_user_topics_created_url
 	 */
 	public function test_bbp_user_topics_created_url() {

@@ -51,7 +51,7 @@ if ( current_user_can( 'edit_topic_tags' ) ) : ?>
 
 					<div>
 						<label for="tag-slug"><?php esc_html_e( 'Slug:', 'bbpress' ); ?></label>
-						<input type="text" id="tag-slug" name="tag-slug" size="20" maxlength="40" value="<?php echo esc_attr( apply_filters( 'editable_slug', bbp_get_topic_tag_slug() ) ); ?>" />
+						<input type="text" id="tag-slug" name="tag-slug" size="20" maxlength="40" value="<?php echo esc_attr( bbp_parse_string( apply_filters( 'editable_slug', bbp_get_topic_tag_slug() ) ) ); ?>" />
 					</div>
 
 					<div>
