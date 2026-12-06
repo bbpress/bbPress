@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * Filtering keeps each matching item and its original key.
+ *
+ * @template TKey of array-key
+ * @template TValue
+ * @param array<TKey, TValue> $input_list
+ * @param array<array-key, mixed> $args
+ * @param string $operator
+ * @return array<TKey, TValue>
+ */
+function wp_list_filter( $input_list, $args = array(), $operator = 'AND' ) {}
+
+/**
+ * Sorting keeps the item values. Keys are preserved when requested.
+ *
+ * @template TKey of array-key
+ * @template TValue
+ * @param array<TKey, TValue> $input_list
+ * @param string|array<array-key, string> $orderby
+ * @param string $order
+ * @param bool $preserve_keys
+ * @return ($preserve_keys is true ? array<TKey, TValue> : array<array-key, TValue>)
+ */
+function wp_list_sort( $input_list, $orderby = array(), $order = 'ASC', $preserve_keys = false ) {}

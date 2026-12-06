@@ -157,7 +157,7 @@ function bbp_get_forum_post_type_supports() {
  *
  * @since 2.0.0 bbPress (r2464)
  *
- * @param array<string, mixed> $args Arguments supported by {@link WP_Query}.
+ * @param array<array-key, mixed> $args Arguments supported by {@link WP_Query}.
  *
  * @return bool Whether forums are available.
  */

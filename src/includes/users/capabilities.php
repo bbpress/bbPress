@@ -1716,14 +1716,22 @@ function bbp_get_moderators( $object_id = 0, $object_type = 'post' ) {
 			: array();
 	}
 
+	// User query filters can change the returned fields to IDs or partial rows.
+	$moderators = array();
+	foreach ( $users as $key => $user ) {
+		if ( $user instanceof WP_User ) {
+			$moderators[ $key ] = $user;
+		}
+	}
+
 	/**
 	 * Filters the moderators for an object.
 	 *
 	 * @since 2.6.0 bbPress (r6056)
 	 *
-	 * @param array<array-key, WP_User> $users The moderators for an object.
+	 * @param array<array-key, WP_User> $moderators The moderators for an object.
 	 * @param int $object_id Traditionally a post ID.
 	 * @param string $object_type Type of meta (post,term,user,comment).
 	 */
-	return (array) apply_filters( 'bbp_get_moderators', $users, $object_id, $object_type );
+	return (array) apply_filters( 'bbp_get_moderators', $moderators, $object_id, $object_type );
 }

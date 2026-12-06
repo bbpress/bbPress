@@ -201,6 +201,8 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 			if ( ( false !== $saved ) && ( ! is_array( $saved ) || ! $this->valid_state( $saved ) ) ) {
 				$saved           = false;
 				$this->restarted = true;
+			} elseif ( is_array( $saved ) ) {
+				$saved = $this->keep_named_fields( $saved );
 			}
 			$initial         = false === $saved;
 			$this->persisted = ! $initial;
@@ -213,6 +215,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 					'repaired'       => 0,
 				);
 				$data = bbp_admin_repair_tool_restore_preview( $this->state, $preview, array_keys( $preview ) );
+				$data = $this->keep_named_fields( $data );
 				/** @var array{initial:bool, batches:int, estimated_work:int, repaired:int} $preview */
 				$initial                = $preview['initial'];
 				$batches                = $preview['batches'];
@@ -429,6 +432,7 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 				$this->corrupt = true;
 				return false;
 			}
+			$node = $this->keep_named_fields( $node );
 			$valid = isset( $node['phase'], $node['values'], $node['counted'], $node['children'], $node['changed'] );
 			foreach ( array( 'id', 'parent', 'depth', 'next', 'await', 'edge', 'key' ) as $field ) {
 				$valid = $valid && isset( $node[ $field ] ) && is_int( $node[ $field ] ) && ( $node[ $field ] >= 0 );
@@ -454,14 +458,27 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 	}
 
 	/**
+	 * Keep the named fields used by saved worker arrays.
+	 *
+	 * @since 2.7.0 bbPress (r8747)
+	 *
+	 * @param array<array-key, mixed> $fields Saved fields.
+	 * @return array<string, mixed> Named fields.
+	 */
+	private function keep_named_fields( $fields ) {
+		return array_filter( $fields, 'is_string', ARRAY_FILTER_USE_KEY );
+	}
+
+	/**
 	 * Persist one traversal node and cache it for this request.
 	 *
 	 * @since 2.7.0 bbPress (r8299)
 	 *
-	 * @param array<string, mixed> $node Traversal node.
+	 * @param array<array-key, mixed> $node Traversal node.
 	 * @return bool Whether the node was saved.
 	 */
 	protected function persist_node( $node ) {
+		$node = $this->keep_named_fields( $node );
 		/** @var int $id Validated traversal node ID. */
 		$id = $node['id'];
 		if ( ! $this->save_node( $node ) ) {
@@ -592,7 +609,20 @@ abstract class BBP_Admin_Forum_Repair extends BBP_Admin_Batch_Worker {
 				$this->fail( 'source-limit' );
 				return false;
 			}
-			$node['children'] = array_values( array_map( 'absint', $children ) );
+			$child_ids = array();
+			foreach ( $children as $child_id ) {
+				if ( ! is_scalar( $child_id ) ) {
+					continue;
+				}
+
+				$child_id = bbp_parse_int( $child_id );
+				if ( ( $child_id < 0 ) ) {
+					continue;
+				}
+
+				$child_ids[] = $child_id;
+			}
+			$node['children'] = $child_ids;
 		}
 		return $this->persist_node( $node ) ? $node : false;
 	}

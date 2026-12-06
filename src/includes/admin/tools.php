@@ -881,9 +881,9 @@ function bbp_get_tools_admin_pages() {
 	);
 
 	// Keep malformed filtered pages out of menus, tabs, and the tools box.
+	$valid_pages = array();
 	foreach ( $pages as $key => $page ) {
 		if ( ! is_array( $page ) ) {
-			unset( $pages[ $key ] );
 			continue;
 		}
 
@@ -895,9 +895,19 @@ function bbp_get_tools_admin_pages() {
 		$has_details  = is_string( $name ) && is_string( $cap ) && is_string( $slug );
 		$has_callback = ( '' === $callback ) || is_callable( $callback );
 		if ( ! $has_details || ! $has_callback ) {
-			unset( $pages[ $key ] );
+			continue;
 		}
+
+		$valid_pages[ $key ] = array_replace(
+			$page,
+			array(
+				'name' => $name,
+				'cap'  => $cap,
+				'page' => $slug,
+				'func' => $callback
+			)
+		);
 	}
 
-	return $pages;
+	return $valid_pages;
 }

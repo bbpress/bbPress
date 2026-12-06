@@ -689,13 +689,23 @@ class BBP_Tests_Admin_Forum_Count_Batches extends BBP_UnitTestCase {
 	}
 
 	/** @dataProvider tools */
-	public function test_filtered_duplicate_children_and_parent_ids_out_of_order( $type, $key, $total, $callback ) {
+	public function test_filtered_duplicate_and_invalid_children_with_parent_ids_out_of_order( $type, $key, $total, $callback ) {
 		$forums = $this->forums( $type, $key, $total, 2 );
 		$db     = bbp_db();
 		$db->update( $db->posts, array( 'post_parent' => $forums[1] ), array( 'ID' => $forums[0] ) );
 		$db->update( $db->posts, array( 'post_parent' => 0 ), array( 'ID' => $forums[1] ) );
 		$filter = static function ( $children, $id ) use ( $forums ) {
-			return $forums[1] === $id ? array( 8 => $forums[0], 2 => $forums[0] ) : array();
+			if ( $forums[1] !== $id ) {
+				return array();
+			}
+
+			return array(
+				8 => $forums[0],
+				2 => $forums[0],
+				5 => new stdClass(),
+				6 => array( $forums[0] ),
+				7 => -$forums[0],
+			);
 		};
 		add_filter( 'bbp_forum_query_subforum_ids', $filter, 10, 2 );
 		try {

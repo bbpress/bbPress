@@ -336,7 +336,8 @@ function bbp_remove_all_users_from_all_objects( $rel_key = '', $rel_type = 'post
  */
 function bbp_get_users_for_object( $object_id = 0, $rel_key = '', $rel_type = 'post' ) {
 	$object_id = absint( $object_id );
-	$retval    = (array) bbp_user_engagements_interface( $rel_key, $rel_type )->get_users_for_object( $object_id, $rel_key, $rel_type );
+	$users     = bbp_user_engagements_interface( $rel_key, $rel_type )->get_users_for_object( $object_id, $rel_key, $rel_type );
+	$retval    = array_filter( (array) $users, 'is_int' );
 
 	/**
 	 * Filters the users of an object.
@@ -396,7 +397,7 @@ function bbp_is_object_of_user( $object_id = 0, $user_id = 0, $rel_key = '', $re
  * @param string    $rel_type    The relationship type (usually 'post').
  * @param string    $rel_subtype Optional. Registered object subtype.
  *
- * @return array<string, mixed>
+ * @return array<array-key, mixed> Query arguments supplied by the engagement strategy and subtype.
  */
 function bbp_get_user_object_query( $args = array(), $context = '', $rel_key = '', $rel_type = 'post', $rel_subtype = '' ) {
 	$type        = bbp_get_engagement_type( $rel_type );
@@ -424,7 +425,7 @@ function bbp_get_user_object_query( $args = array(), $context = '', $rel_key = '
 	 *
 	 * @since 2.6.0 bbPress (r6739)
 	 *
-	 * @param array<string, mixed> $retval The query part responsible for joining objects to user ids.
+	 * @param array<array-key, mixed> $retval The query part responsible for joining objects to user ids.
 	 * @param array<string, mixed>|int $args Query arguments or a user ID.
 	 * @param string $context Additional context.
 	 * @param string $rel_key The relationship key.
@@ -868,7 +869,7 @@ function bbp_current_user_can_toggle_engagement( $object_id = 0, $object_type = 
  *
  * @param array<string, mixed> $args User ID, object type, relationship key and type, filter name, and query arguments.
  *
- * @return array<int, int|WP_Post> Object IDs, posts when the query fields are overridden, or an empty array.
+ * @return array<array-key, int|WP_Post> Object IDs, posts when the query fields are overridden, or an empty array.
  */
 function bbp_get_user_object_ids( $args = array() ) {
 	$object_ids = $defaults = array();
@@ -948,7 +949,7 @@ function bbp_get_user_object_ids( $args = array() ) {
  *
  * @param int $user_id User id.
  *
- * @return array<int, int|WP_Post> Forum IDs, or posts when query fields are overridden.
+ * @return array<array-key, int|WP_Post> Forum IDs, or posts when query fields are overridden.
  */
 function bbp_get_moderator_forum_ids( $user_id = 0 ) {
 	return bbp_get_user_object_ids(
@@ -968,7 +969,7 @@ function bbp_get_moderator_forum_ids( $user_id = 0 ) {
  *
  * @param int $user_id Optional. User id.
  *
- * @return array<int, int|WP_Post> Topic IDs, or posts when query fields are overridden.
+ * @return array<array-key, int|WP_Post> Topic IDs, or posts when query fields are overridden.
  */
 function bbp_get_user_engaged_topic_ids( $user_id = 0 ) {
 	return bbp_get_user_object_ids(

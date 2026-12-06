@@ -533,7 +533,7 @@ function bbp_the_user() {
  *
  * @since 2.7.0 bbPress (r8335)
  *
- * @param array<string, mixed> $args Arguments supported by {@link WP_Term_Query}.
+ * @param array<array-key, mixed> $args Arguments supported by {@link WP_Term_Query}.
  * @return bool Whether the query has terms.
  */
 function bbp_has_terms( $args = array() ) {

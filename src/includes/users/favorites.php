@@ -297,7 +297,7 @@ function bbp_favorites_handler( $action = '' ) {
  *
  * @param int $user_id Optional. User id.
  *
- * @return array<int, int|WP_Post> Return array of favorite topic ids, or empty array.
+ * @return array<array-key, int|WP_Post> Return array of favorite topic ids, or empty array.
  */
 function bbp_get_user_favorites_topic_ids( $user_id = 0 ) {
 	return bbp_get_user_object_ids(

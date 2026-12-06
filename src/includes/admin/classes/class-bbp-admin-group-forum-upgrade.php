@@ -1049,7 +1049,9 @@ class BBP_Admin_Group_Forum_Upgrade extends BBP_Admin_Batch_Worker {
 		if ( ! $posts ) {
 			return array( 'ID' => 0 );
 		}
-		$root                = reset( $posts );
+		$root = reset( $posts );
+		$root = array_filter( $root, 'is_string', ARRAY_FILTER_USE_KEY );
+
 		$root['ID']          = bbp_parse_int( $root['ID'] );
 		$root['post_parent'] = bbp_parse_int( $root['post_parent'] );
 		return $root;

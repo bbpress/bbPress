@@ -3513,6 +3513,8 @@ function bbp_admin_repair_forum_visibility_batch( $dry_run = false ) {
 			return $batch;
 		}
 	}
+	// Saved visibility checkpoints use named fields.
+	$state = array_filter( $state, 'is_string', ARRAY_FILTER_USE_KEY );
 	/** @var int $phase Validated or initialized checkpoint phase. */
 	$phase     = $state['phase'];
 	$evaluated = array();

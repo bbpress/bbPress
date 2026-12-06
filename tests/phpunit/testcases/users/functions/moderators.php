@@ -25,6 +25,29 @@ class BBP_Tests_Users_Functions_Moderators extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_moderators
+	 */
+	public function test_moderator_query_ignores_id_only_rows() {
+		$forum_id     = $this->factory->forum->create();
+		$moderator_id = $this->factory->user->create();
+		bbp_add_moderator( $forum_id, $moderator_id );
+
+		add_action( 'pre_get_users', array( $this, 'set_moderator_query_fields_to_ids' ) );
+		try {
+			$this->assertSame( array(), bbp_get_moderators( $forum_id ) );
+		} finally {
+			remove_action( 'pre_get_users', array( $this, 'set_moderator_query_fields_to_ids' ) );
+		}
+	}
+
+	/**
+	 * @param WP_User_Query $query User query to limit to IDs.
+	 */
+	public function set_moderator_query_fields_to_ids( $query ) {
+		$query->set( 'fields', 'ids' );
+	}
+
+	/**
 	 * @ticket BBP3794
 	 * @dataProvider moderator_engagement_strategies
 	 * @covers ::bbp_remove_all_moderators
