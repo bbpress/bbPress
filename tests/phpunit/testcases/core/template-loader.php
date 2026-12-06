@@ -362,6 +362,31 @@ class BBP_Tests_Core_Template_Loader extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3794
+	 * @covers ::bbp_get_single_user_template
+	 */
+	public function test_user_template_ignores_malformed_nicename() {
+		$old_displayed = bbpress()->displayed_user;
+		$user_id       = $this->factory->user->create();
+		$invalid       = static function( $value, $field ) {
+			return ( 'user_nicename' === $field ) ? array( 'invalid' ) : $value;
+		};
+
+		bbpress()->displayed_user = get_userdata( $user_id );
+		add_filter( 'bbp_get_displayed_user_field', $invalid, 10, 2 );
+		try {
+			$this->assert_template_candidates(
+				'bbp_get_single_user_template',
+				'profile',
+				array( 'single-user-.php', "single-user-{$user_id}.php", 'single-user.php', 'user.php' )
+			);
+		} finally {
+			remove_filter( 'bbp_get_displayed_user_field', $invalid, 10 );
+			bbpress()->displayed_user = $old_displayed;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_single_view_template
 	 */
 	public function test_view_template_getter_candidates() {

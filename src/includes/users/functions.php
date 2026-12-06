@@ -623,7 +623,7 @@ function bbp_edit_user_email_send_notification( $user_id = 0, $args = array() ) 
 	}
 
 	// Build the confirmation URL
-	$user_login  = bbp_get_displayed_user_field( 'user_login', 'raw' );
+	$user_login  = bbp_get_displayed_user_field_text( 'user_login', 'raw' );
 	$confirm_url = add_query_arg(
 		array(
 			'action'       => 'bbp-update-user-email',

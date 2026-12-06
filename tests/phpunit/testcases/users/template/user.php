@@ -141,8 +141,11 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 		try {
 			$this->assertTrue( bbp_get_displayed_user_field( 'description' ) );
 			$this->assertSame( '1', bbp_get_displayed_user_field_text( 'description' ) );
+			$this->assertSame( array( 'invalid' ), bbp_get_displayed_user_field( 'user_url' ) );
 			$this->assertSame( '', bbp_get_displayed_user_field_text( 'user_url' ) );
 			$this->assertSame( bbp_get_displayed_user_field( 'user_registered' ), bbp_get_displayed_user_field_text( 'user_registered' ) );
+			$this->expectOutputString( '' );
+			bbp_displayed_user_field( 'user_url' );
 		} finally {
 			remove_filter( 'bbp_get_displayed_user_field', array( $this, 'filter_profile_field_values' ), 10 );
 			bbpress()->displayed_user = $old_displayed_user;
@@ -155,6 +158,30 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 		}
 
 		return ( 'user_url' === $field ) ? array( 'invalid' ) : $value;
+	}
+
+	/**
+	 * @ticket 3794
+	 * @coversNothing
+	 */
+	public function test_user_details_escape_filtered_display_name() {
+		$old_displayed_user       = bbpress()->displayed_user;
+		bbpress()->displayed_user = $this->keymaster_userdata;
+		$filter                  = static function( $value, $field ) {
+			return ( 'display_name' === $field ) ? '<script>alert(1)</script>' : $value;
+		};
+		add_filter( 'bbp_get_displayed_user_field', $filter, 10, 2 );
+
+		try {
+			ob_start();
+			require bbpress()->themes_dir . 'default/bbpress/user-details.php';
+			$output = ob_get_clean();
+			$this->assertStringNotContainsString( '<script>', $output );
+			$this->assertStringContainsString( 'title="&lt;script&gt;alert(1)&lt;/script&gt;"', $output );
+		} finally {
+			remove_filter( 'bbp_get_displayed_user_field', $filter, 10 );
+			bbpress()->displayed_user = $old_displayed_user;
+		}
 	}
 
 	/**

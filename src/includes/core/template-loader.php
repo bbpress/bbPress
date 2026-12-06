@@ -135,7 +135,7 @@ function bbp_load_theme_functions() {
  * @return string Path to template file.
  */
 function bbp_get_single_user_template() {
-	$nicename  = bbp_get_displayed_user_field( 'user_nicename' );
+	$nicename  = bbp_get_displayed_user_field_text( 'user_nicename' );
 	$user_id   = bbp_get_displayed_user_id();
 	$templates = array(
 		'single-user-' . $nicename . '.php', // Single User nicename
@@ -154,7 +154,7 @@ function bbp_get_single_user_template() {
  * @return string Path to template file.
  */
 function bbp_get_single_user_edit_template() {
-	$nicename  = bbp_get_displayed_user_field( 'user_nicename' );
+	$nicename  = bbp_get_displayed_user_field_text( 'user_nicename' );
 	$user_id   = bbp_get_displayed_user_id();
 	$templates = array(
 		'single-user-edit-' . $nicename . '.php', // Single User Edit nicename
@@ -174,7 +174,7 @@ function bbp_get_single_user_edit_template() {
  * @return string Path to template file.
  */
 function bbp_get_favorites_template() {
-	$nicename  = bbp_get_displayed_user_field( 'user_nicename' );
+	$nicename  = bbp_get_displayed_user_field_text( 'user_nicename' );
 	$user_id   = bbp_get_displayed_user_id();
 	$templates = array(
 		'single-user-favorites-' . $nicename . '.php', // Single User Favs nicename
@@ -195,7 +195,7 @@ function bbp_get_favorites_template() {
  * @return string Path to template file.
  */
 function bbp_get_subscriptions_template() {
-	$nicename  = bbp_get_displayed_user_field( 'user_nicename' );
+	$nicename  = bbp_get_displayed_user_field_text( 'user_nicename' );
 	$user_id   = bbp_get_displayed_user_id();
 	$templates = array(
 		'single-user-subscriptions-' . $nicename . '.php', // Single User Subs nicename

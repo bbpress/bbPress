@@ -722,7 +722,7 @@ function bbp_get_displayed_user_id() {
  * @return void
  */
 function bbp_displayed_user_field( $field = '', $filter = 'display' ) {
-	echo bbp_get_displayed_user_field( $field, $filter );
+	echo bbp_get_displayed_user_field_text( $field, $filter );
 }
 
 /**
@@ -739,7 +739,7 @@ function bbp_displayed_user_field( $field = '', $filter = 'display' ) {
  *
  * @param string $field Field to get.
  * @param string $filter How to filter the field value (null|raw|db|display|edit).
- * @return string|bool Value of the field if it exists, else false.
+ * @return mixed Value of the field if it exists, else false.
  */
 function bbp_get_displayed_user_field( $field = '', $filter = 'display' ) {
 
@@ -767,7 +767,7 @@ function bbp_get_displayed_user_field( $field = '', $filter = 'display' ) {
 	 *
 	 * @since 2.1.1 bbPress (r4094)
 	 *
-	 * @param string|bool $value Value of the field if it exists, else false.
+	 * @param mixed $value Value from WP_User::__get(), or false when no user is displayed.
 	 * @param string $field Field to get.
 	 * @param string $filter How to filter the field value (null|raw|db|display|edit).
 	 */

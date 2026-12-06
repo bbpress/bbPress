@@ -20,7 +20,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 <div id="bbp-single-user-details">
 	<div id="bbp-user-avatar">
 		<span class='vcard'>
-			<a class="url fn n" href="<?php bbp_user_profile_url(); ?>" title="<?php bbp_displayed_user_field( 'display_name' ); ?>" rel="me">
+			<a class="url fn n" href="<?php bbp_user_profile_url(); ?>" title="<?php echo esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) ); ?>" rel="me">
 				<?php
 				/**
 				 * Filters the avatar size in a user's profile details.
@@ -51,7 +51,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 						printf(
 							/* translators: %s: User's display name */
 							esc_attr__( "%s's Profile", 'bbpress' ),
-							bbp_get_displayed_user_field( 'display_name' )
+							esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) )
 						);
 						?>" rel="me">
 						<?php esc_html_e( 'Profile', 'bbpress' ); ?>
@@ -65,7 +65,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 						printf(
 							/* translators: %s: User's display name */
 							esc_attr__( "%s's Topics Started", 'bbpress' ),
-							bbp_get_displayed_user_field( 'display_name' )
+							esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) )
 						);
 						?>">
 						<?php esc_html_e( 'Topics Started', 'bbpress' ); ?>
@@ -79,7 +79,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 						printf(
 							/* translators: %s: User's display name */
 							esc_attr__( "%s's Replies Created", 'bbpress' ),
-							bbp_get_displayed_user_field( 'display_name' )
+							esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) )
 						);
 						?>">
 						<?php esc_html_e( 'Replies Created', 'bbpress' ); ?>
@@ -94,7 +94,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 							printf(
 								/* translators: %s: User's display name */
 								esc_attr__( "%s's Engagements", 'bbpress' ),
-								bbp_get_displayed_user_field( 'display_name' )
+								esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) )
 							);
 							?>">
 							<?php esc_html_e( 'Engagements', 'bbpress' ); ?>
@@ -118,7 +118,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 							printf(
 								/* translators: %s: User's display name */
 								esc_attr__( "%s's Favorites", 'bbpress' ),
-								bbp_get_displayed_user_field( 'display_name' )
+								esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) )
 							);
 							?>">
 							<?php esc_html_e( 'Favorites', 'bbpress' ); ?></a>
@@ -133,7 +133,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 							printf(
 								/* translators: %s: User's display name */
 								esc_attr__( "%s's Subscriptions", 'bbpress' ),
-								bbp_get_displayed_user_field( 'display_name' )
+								esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) )
 							);
 							?>">
 							<?php esc_html_e( 'Subscriptions', 'bbpress' ); ?>
@@ -150,7 +150,7 @@ do_action( 'bbp_template_before_user_details' ); ?>
 							printf(
 								/* translators: %s: User's display name */
 								esc_attr__( "Edit %s's Profile", 'bbpress' ),
-								bbp_get_displayed_user_field( 'display_name' )
+								esc_attr( bbp_get_displayed_user_field_text( 'display_name' ) )
 							);
 							?>">
 							<?php esc_html_e( 'Edit', 'bbpress' ); ?>
