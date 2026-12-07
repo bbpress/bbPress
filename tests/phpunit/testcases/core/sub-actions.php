@@ -463,7 +463,8 @@ class BBP_Tests_Core_Sub_Actions extends BBP_UnitTestCase {
 
 		try {
 			$this->assertSame( array(), bbp_allowed_themes( array( 'theme' ) ) );
-			$this->assertSame( array(), bbp_map_meta_caps( array( 'read' ), 'bbp_tests_unmapped_cap', 7 ) );
+			$this->assertSame( array( 'do_not_allow' ), bbp_map_meta_caps( array( 'read' ), 'bbp_tests_unmapped_cap', 7 ) );
+			$this->assertSame( array(), bbp_map_meta_caps( array(), 'bbp_tests_unmapped_cap', 7 ) );
 			$this->assertSame( '', bbp_redirect_canonical( 'https://example.org/topic', 'https://example.org/old' ) );
 		} finally {
 			remove_filter( 'bbp_allowed_themes', $themes_filter, 100 );

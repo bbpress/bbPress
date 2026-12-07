@@ -991,7 +991,14 @@ function bbp_map_meta_caps( $caps = array(), $cap = '', $user_id = 0, $args = ar
 	 * @param int $user_id User ID.
 	 * @param array<array-key, mixed> $args Arguments.
 	 */
-	return (array) apply_filters( 'bbp_map_meta_caps', $caps, $cap, $user_id, $args );
+	$mapped = (array) apply_filters( 'bbp_map_meta_caps', $caps, $cap, $user_id, $args );
+
+	// Preserve empty WordPress maps, but not emptied capability requirements.
+	if ( $caps && ! $mapped ) {
+		return array( 'do_not_allow' );
+	}
+
+	return $mapped;
 }
 
 /**

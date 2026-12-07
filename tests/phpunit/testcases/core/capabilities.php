@@ -9,6 +9,32 @@
 class BBP_Tests_Core_Capabilities extends BBP_UnitTestCase {
 
 	/**
+	 * @covers ::bbp_map_meta_caps
+	 */
+	public function test_meta_cap_maps_keep_existing_requirements() {
+		$user_id  = $this->factory->user->create();
+		$other_id = $this->factory->user->create();
+		$filter   = '__return_empty_array';
+
+		bbp_set_user_role( $user_id, bbp_get_participant_role() );
+
+		$this->assertFalse( user_can( $user_id, 'manage_options' ) );
+		$this->assertFalse( user_can( $user_id, 'edit_user', $other_id ) );
+		$this->assertTrue( user_can( $user_id, 'edit_user', $user_id ) );
+
+		add_filter( 'bbp_map_primary_meta_caps', $filter );
+		try {
+			$this->assertSame( array( 'do_not_allow' ), map_meta_cap( 'manage_options', $user_id ) );
+			$this->assertSame( array( 'do_not_allow' ), map_meta_cap( 'edit_user', $user_id, $other_id ) );
+			$this->assertFalse( user_can( $user_id, 'manage_options' ) );
+			$this->assertFalse( user_can( $user_id, 'edit_user', $other_id ) );
+			$this->assertTrue( user_can( $user_id, 'edit_user', $user_id ) );
+		} finally {
+			remove_filter( 'bbp_map_primary_meta_caps', $filter );
+		}
+	}
+
+	/**
 	 * @ticket 3794
 	 * @covers ::bbp_get_blog_roles
 	 */
