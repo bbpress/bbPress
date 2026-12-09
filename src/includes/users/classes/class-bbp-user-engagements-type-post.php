@@ -180,6 +180,81 @@ class BBP_User_Engagements_Type_Post extends BBP_User_Engagements_Type {
 	}
 
 	/**
+	 * Get post types registered for an engagement, including inactive ones.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param string $engagement Favorite or subscription.
+	 * @return string[] Supported post type names.
+	 */
+	public function get_supported_subtypes( $engagement = '' ) {
+		if ( 'favorite' === $engagement ) {
+			return array( bbp_get_topic_post_type() );
+		}
+
+		if ( 'subscription' !== $engagement ) {
+			return array();
+		}
+
+		$subtypes = array();
+		foreach ( get_post_types( array(), 'objects' ) as $post_type ) {
+			if ( isset( $post_type->bbp_subscriptions ) ) {
+				$subtypes[] = $post_type->name;
+			}
+		}
+
+		return $subtypes;
+	}
+
+	/**
+	 * Restrict stored IDs to posts of a registered post type.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param array<int> $object_ids Stored post IDs.
+	 * @param string|string[] $object_subtype Post type name or names.
+	 * @return array<int> Matching post IDs in source order.
+	 */
+	public function get_subtype_object_ids( $object_ids = array(), $object_subtype = '' ) {
+		$object_ids = array_values( array_filter( bbp_parse_id_list( $object_ids ) ) );
+		$subtypes   = is_array( $object_subtype ) ? $object_subtype : array( $object_subtype );
+		$subtypes   = array_filter( $subtypes, 'is_string' );
+		$subtypes   = array_values( array_unique( array_filter( array_map( 'sanitize_key', $subtypes ), 'post_type_exists' ) ) );
+
+		if ( empty( $object_ids ) || empty( $subtypes ) ) {
+			return array();
+		}
+
+		$found_ids = array();
+		_prime_post_caches( $object_ids, false, false );
+
+		foreach ( $object_ids as $object_id ) {
+			$post = WP_Post::get_instance( $object_id );
+			if ( ( $post instanceof WP_Post ) && in_array( $post->post_type, $subtypes, true ) ) {
+				$found_ids[] = $object_id;
+			}
+		}
+
+		return $found_ids;
+	}
+
+	/**
+	 * Get a post type's plural label.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param string $object_subtype Post type name.
+	 * @return string Plural label, or an empty string when unavailable.
+	 */
+	public function get_subtype_label( $object_subtype = '' ) {
+		$post_type = get_post_type_object( $object_subtype );
+
+		return ( ( $post_type instanceof WP_Post_Type ) && is_string( $post_type->labels->name ) )
+			? $post_type->labels->name
+			: '';
+	}
+
+	/**
 	 * Get the URL of a post.
 	 *
 	 * @since 2.7.0 bbPress (r8306)

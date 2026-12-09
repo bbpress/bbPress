@@ -466,6 +466,31 @@ class BBP_User_Engagements_User extends BBP_User_Engagements_Base {
 	}
 
 	/**
+	 * Get object IDs from a user's legacy options.
+	 *
+	 * Forum subscriptions use a separate option from other post subscriptions.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param int    $user_id   User ID.
+	 * @param string $meta_key  Relationship key.
+	 * @param string $meta_type Relationship type.
+	 * @return array<int> Object IDs.
+	 */
+	public function get_objects_of_user( $user_id = 0, $meta_key = '', $meta_type = 'post' ) {
+		$option_key = $this->get_user_option_key( $meta_key, $meta_type );
+		$object_ids = $this->parse_comma_list( get_user_option( $option_key, $user_id ) );
+
+		if ( 'post' === $meta_type && '_bbp_subscription' === $this->get_storage_key( $meta_key, $meta_type ) ) {
+			$forum_key = $this->get_user_option_key( $meta_key, $meta_type, 0, false, 'get_user_forum_subscriptions' );
+			$forum_ids = $this->parse_comma_list( get_user_option( $forum_key, $user_id ) );
+			$object_ids = array_merge( $object_ids, $forum_ids );
+		}
+
+		return array_values( array_unique( $object_ids ) );
+	}
+
+	/**
 	 * Get the part of the query responsible for JOINing objects to relationships.
 	 *
 	 * @since 2.6.0 bbPress (r6844)

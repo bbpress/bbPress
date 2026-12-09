@@ -74,6 +74,8 @@ do_action( 'bbp_template_before_user_subscriptions' ); ?>
 			 * @since 2.7.0 bbPress (r8330)
 			 */
 			do_action( 'bbp_template_user_subscriptions' ); ?>
+
+			<?php bbp_get_template_part( 'form', 'user-subscriptions' ); ?>
 		</div><!-- #bbp-user-subscriptions -->
 
 	<?php endif; ?>

@@ -121,12 +121,26 @@ body.reply-edit .reply {
 #bbpress-forums ul.bbp-topics,
 #bbpress-forums ul.bbp-forums,
 #bbpress-forums ul.bbp-replies,
+#bbpress-forums ul.bbp-term-subscriptions,
 #bbpress-forums ul.bbp-search-results {
 	font-size: 12px;
 	overflow: hidden;
 	border: 1px solid #eee;
 	margin-bottom: 20px;
 	clear: both;
+}
+
+#bbpress-forums ul.bbp-term-subscriptions li {
+	border-bottom: 1px solid #eee;
+	padding: 8px 10px;
+}
+
+#bbpress-forums ul.bbp-term-subscriptions li:nth-child(even) {
+	background: #f7f7f7;
+}
+
+#bbpress-forums ul.bbp-term-subscriptions li:last-child {
+	border-bottom: 0;
 }
 
 #bbpress-forums li.bbp-header,
@@ -587,7 +601,8 @@ td.bbp-topic-counts {
 	background-color: #fdd;
 }
 
-.bbp-row-actions #subscription-toggle a {
+.bbp-row-actions #subscription-toggle a,
+.bbp-row-actions a.subscription-toggle {
 	text-decoration: none;
 	padding: 0 3px 1px;
 	color: #7c7;
@@ -597,19 +612,22 @@ td.bbp-topic-counts {
 	font-size: 12px;
 }
 
-.bbp-row-actions #subscription-toggle a:hover {
+.bbp-row-actions #subscription-toggle a:hover,
+.bbp-row-actions a.subscription-toggle:hover {
 	color: #5a5;
 	border-color: #7c7;
 	background-color: #beb;
 }
 
-.bbp-row-actions #subscription-toggle span.is-subscribed a {
+.bbp-row-actions #subscription-toggle span.is-subscribed a,
+.bbp-row-actions span.is-subscribed a.subscription-toggle {
 	color: #faa;
 	border: 1px solid #faa;
 	background-color: #fee;
 }
 
-.bbp-row-actions #subscription-toggle span.is-subscribed a:hover {
+.bbp-row-actions #subscription-toggle span.is-subscribed a:hover,
+.bbp-row-actions span.is-subscribed a.subscription-toggle:hover {
 	color: #c88;
 	border-color: #c88;
 	background-color: #fdd;
@@ -945,7 +963,8 @@ p.form-allowed-tags {
 	width: auto;
 }
 
-#bbpress-forums #bbp-your-profile fieldset legend {
+#bbpress-forums #bbp-your-profile fieldset legend,
+#bbpress-forums #user_subscriptions fieldset legend {
 	display: none;
 }
 

@@ -148,6 +148,20 @@ class BBP_User_Engagements_Base {
 	}
 
 	/**
+	 * Get object IDs stored for a user, without querying the objects.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param int    $user_id   User ID.
+	 * @param string $meta_key  Relationship key.
+	 * @param string $meta_type Relationship type.
+	 * @return array<int>|null Object IDs, or null for the base implementation.
+	 */
+	public function get_objects_of_user( $user_id = 0, $meta_key = '', $meta_type = 'post' ) {
+		return null;
+	}
+
+	/**
 	 * Get the part of the query responsible for JOINing objects to relationships.
 	 *
 	 * @since 2.6.0 bbPress (r6739)

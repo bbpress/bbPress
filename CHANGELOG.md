@@ -15,6 +15,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Added
 
+- Added a profile form for unsubscribing from selected kinds of content or
+  everything at once.
 - Added choices to save mapped forum roles, grant them without saving, or do
   nothing when a user without a forum role visits. The default role for
   sign-ups is unchanged.

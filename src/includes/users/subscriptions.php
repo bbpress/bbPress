@@ -404,6 +404,87 @@ function bbp_remove_user_subscription( $user_id = 0, $object_id = 0, $type = 'po
 }
 
 /**
+ * Get a user's subscription IDs across supported engagement types.
+ *
+ * Include posts in any status and in forums the current user cannot read,
+ * because existing subscriptions remain removable after visibility changes.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int $user_id User ID.
+ * @param array<string, string[]>|null $selected_subtypes Optional subtypes by engagement type, or null for all.
+ * @return array<string, int[]> Subscribed IDs by engagement type.
+ */
+function bbp_get_user_subscription_object_ids( $user_id = 0, $selected_subtypes = null ) {
+	$user_id = bbp_get_user_id( $user_id, false, false );
+
+	return bbp_get_objects_of_user_for_engagement( $user_id, '_bbp_subscription', 'subscription', $selected_subtypes );
+}
+
+/**
+ * Check whether a user has any subscriptions.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int $user_id User ID.
+ * @return bool Whether the user has a subscription.
+ */
+function bbp_has_user_subscriptions( $user_id = 0 ) {
+	$ids = bbp_get_user_subscription_object_ids( $user_id );
+
+	foreach ( $ids as $object_ids ) {
+		if ( ! empty( $object_ids ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Remove a user's subscriptions from selected supported subtypes.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int $user_id User ID.
+ * @param array<string, string[]>|null $selected_subtypes Subtypes by engagement type, or null for all.
+ * @return bool Whether every subscription was removed. Returns false when
+ *              there are no subscriptions or a removal fails.
+ */
+function bbp_remove_user_subscriptions( $user_id = 0, $selected_subtypes = null ) {
+	$user_id = bbp_get_user_id( $user_id, false, false );
+	$ids     = bbp_get_user_subscription_object_ids( $user_id, $selected_subtypes );
+	$total   = array_sum( array_map( 'count', $ids ) );
+
+	if ( empty( $total ) ) {
+		return false;
+	}
+
+	$removed = 0;
+	foreach ( $ids as $object_type => $object_ids ) {
+		foreach ( $object_ids as $object_id ) {
+			if ( bbp_remove_user_subscription( $user_id, $object_id, $object_type ) ) {
+				++$removed;
+			}
+		}
+	}
+
+	return $total === $removed;
+}
+
+/**
+ * Remove all of a user's supported subscriptions.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int $user_id User ID.
+ * @return bool Whether every subscription was removed.
+ */
+function bbp_remove_all_user_subscriptions( $user_id = 0 ) {
+	return bbp_remove_user_subscriptions( $user_id );
+}
+
+/**
  * Generate a signed subscription-unsubscribe token.
  *
  * @since 2.7.0 bbPress (r8349)
@@ -807,6 +888,10 @@ function bbp_subscriptions_handler( $action = '' ) {
 				: false;
 		}
 
+		if ( ( 'bbp_unsubscribe' === $action ) && bbp_is_subscriptions() && is_string( $redirect ) && ! empty( $redirect ) ) {
+			$redirect = add_query_arg( 'subscriptions', 'removed', $redirect );
+		}
+
 		bbp_redirect( $redirect );
 
 	// Fail! Handle errors
@@ -817,6 +902,87 @@ function bbp_subscriptions_handler( $action = '' ) {
 	}
 
 	return (bool) $success;
+}
+
+/**
+ * Handle unsubscribing from the selected kinds of content.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param string $action Requested action.
+ * @return void Redirects on success.
+ */
+function bbp_remove_user_subscriptions_handler( $action = '' ) {
+	if ( 'bbp-remove-user-subscriptions' !== $action || ! bbp_is_subscriptions_active() ) {
+		return;
+	}
+
+	$user_id = bbp_get_displayed_user_id();
+	if ( empty( $user_id ) ) {
+		return;
+	}
+
+	if ( ! bbp_verify_nonce_request( 'remove-user-subscriptions_' . $user_id ) ) {
+		bbp_add_error( 'bbp_remove_user_subscriptions_nonce', __( '<strong>Error</strong>: Are you sure you wanted to do that?', 'bbpress' ) );
+	}
+
+	if ( ! bbp_current_user_can_manage_engagements( 'subscription', $user_id ) ) {
+		bbp_add_error( 'bbp_remove_user_subscriptions_permission', __( '<strong>Error</strong>: You do not have permission to edit subscriptions of that user.', 'bbpress' ) );
+	}
+
+	$everything = isset( $_POST['bbp_subscription_all'] ) && ( '1' === wp_unslash( $_POST['bbp_subscription_all'] ) );
+	$selected   = array();
+	$posted     = isset( $_POST['bbp_subscription_subtypes'] )
+		? wp_unslash( $_POST['bbp_subscription_subtypes'] )
+		: array();
+
+	if ( is_array( $posted ) ) {
+		foreach ( $posted as $object_type => $subtypes ) {
+			if ( ! is_string( $object_type ) || ! is_array( $subtypes ) ) {
+				continue;
+			}
+
+			foreach ( $subtypes as $subtype ) {
+				if ( is_string( $subtype ) ) {
+					$selected[ sanitize_key( $object_type ) ][] = sanitize_key( $subtype );
+				}
+			}
+		}
+	}
+
+	if ( ! $everything && empty( $selected ) ) {
+		bbp_add_error( 'bbp_remove_user_subscriptions_selection', __( '<strong>Error</strong>: Choose what to unsubscribe from.', 'bbpress' ) );
+	}
+
+	if ( bbp_has_errors() ) {
+		return;
+	}
+
+	$success = bbp_remove_user_subscriptions( $user_id, $everything ? null : $selected );
+
+	/**
+	 * Fires after attempting to remove a user's subscriptions.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param bool $success Whether every subscription was removed.
+	 * @param int  $user_id User ID.
+	 */
+	do_action( 'bbp_remove_user_subscriptions_handler', $success, $user_id );
+
+	if ( true === $success ) {
+		$redirect = add_query_arg( 'subscriptions', 'removed', bbp_get_subscriptions_permalink( $user_id ) );
+		bbp_redirect( $redirect );
+	}
+
+	$remaining = bbp_get_user_subscription_object_ids( $user_id, $everything ? null : $selected );
+	$remaining = array_sum( array_map( 'count', $remaining ) );
+
+	if ( $remaining ) {
+		bbp_add_error( 'bbp_remove_user_subscriptions', __( '<strong>Error</strong>: Some subscriptions could not be removed.', 'bbpress' ) );
+	} else {
+		bbp_add_error( 'bbp_remove_user_subscriptions_none', __( 'There is nothing left to unsubscribe from.', 'bbpress' ), 'message' );
+	}
 }
 
 /**

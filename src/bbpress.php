@@ -85,6 +85,7 @@ if ( ! class_exists( 'bbPress' ) ) :
  * @property BBP_User_Query $user_query Main user query.
  * @property BBP_Term_Query $term_query Main term query.
  * @property BBP_Taxonomy_Query $taxonomy_query Main subscription taxonomy query.
+ * @property BBP_User_Sub_Types_Query $user_sub_types_query User subscription types query.
  * @property stdClass $theme_compat Theme compatibility data.
  * @property stdClass&object{wp_filter: array<string, WP_Hook|array<int, array<string, array{function: callable, accepted_args: int}>>>, merged_filters: array<string, mixed>} $filters Saved WordPress filters.
  * @property string $domain Text domain.
@@ -666,13 +667,14 @@ final class bbPress {
 		$this->current_topic_tag_id = 0; // Current topic tag id
 		$this->current_user_id      = 0; // Current topic tag id
 
-		$this->forum_query    = new WP_Query();           // Main forum query
-		$this->topic_query    = new WP_Query();           // Main topic query
-		$this->reply_query    = new WP_Query();           // Main reply query
-		$this->search_query   = new WP_Query();           // Main search query
-		$this->user_query     = new BBP_User_Query();     // Main user query
-		$this->term_query     = new BBP_Term_Query();     // Main term query
-		$this->taxonomy_query = new BBP_Taxonomy_Query(); // Main taxonomy query
+		$this->forum_query          = new WP_Query();                 // Main forum query
+		$this->topic_query          = new WP_Query();                 // Main topic query
+		$this->reply_query          = new WP_Query();                 // Main reply query
+		$this->search_query         = new WP_Query();                 // Main search query
+		$this->user_query           = new BBP_User_Query();           // Main user query
+		$this->term_query           = new BBP_Term_Query();           // Main term query
+		$this->taxonomy_query       = new BBP_Taxonomy_Query();       // Main taxonomy query
+		$this->user_sub_types_query = new BBP_User_Sub_Types_Query(); // Main user subs query
 
 		/** Theme Compat ******************************************************/
 

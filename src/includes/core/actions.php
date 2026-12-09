@@ -199,6 +199,9 @@ add_action( 'bbp_template_notices', 'bbp_notice_edit_user_success'            );
 add_action( 'bbp_template_notices', 'bbp_notice_edit_user_pending_email'      );
 add_action( 'bbp_template_notices', 'bbp_notice_edit_user_is_super_admin', 2  );
 
+// Subscription notices
+add_action( 'bbp_template_notices', 'bbp_notice_user_subscriptions_success' );
+
 // Always exclude private/hidden forums if needed
 add_action( 'pre_get_posts', 'bbp_pre_get_posts_normalize_forum_visibility', 4 );
 
@@ -477,6 +480,9 @@ add_action( 'bbp_post_request', 'bbp_move_reply_handler',     1  );
 add_action( 'bbp_post_request', 'bbp_new_forum_handler',      10 );
 add_action( 'bbp_post_request', 'bbp_new_reply_handler',      10 );
 add_action( 'bbp_post_request', 'bbp_new_topic_handler',      10 );
+
+// Subscription POST requests
+add_action( 'bbp_post_request', 'bbp_remove_user_subscriptions_handler', 1 );
 
 // Theme-side GET requests
 add_action( 'bbp_get_request', 'bbp_toggle_topic_handler',        1  );

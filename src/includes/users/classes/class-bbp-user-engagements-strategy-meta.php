@@ -131,6 +131,33 @@ class BBP_User_Engagements_Meta extends BBP_User_Engagements_Base {
 	}
 
 	/**
+	 * Get object IDs stored for a user, regardless of object visibility.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param int    $user_id   User ID.
+	 * @param string $meta_key  Relationship key.
+	 * @param string $meta_type Relationship type.
+	 * @return array<int> Object IDs.
+	 */
+	public function get_objects_of_user( $user_id = 0, $meta_key = '', $meta_type = 'post' ) {
+		$bbp_db = bbp_db();
+		$table  = _get_meta_table( $meta_type );
+
+		if ( empty( $table ) ) {
+			return array();
+		}
+
+		$storage_key = $this->get_storage_key( $meta_key, $meta_type );
+		$object_id   = $meta_type . '_id';
+		$query       = $bbp_db->prepare( "SELECT {$object_id} FROM {$table} WHERE meta_key = %s AND meta_value = %s", $storage_key, (string) $user_id );
+
+		// Object metadata caches cannot answer a lookup by stored user ID. A
+		// reverse cache would also need invalidation for direct metadata edits.
+		return bbp_parse_id_list( $bbp_db->get_col( $query ) );
+	}
+
+	/**
 	 * Get the part of the query responsible for JOINing objects to relationships.
 	 *
 	 * @since 2.6.0 bbPress (r6739)

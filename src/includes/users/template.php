@@ -464,6 +464,134 @@ class BBP_Taxonomy_Query {
 	}
 }
 
+/**
+ * Query-like loop over a user's subscription choices.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ */
+class BBP_User_Sub_Types_Query {
+
+	/**
+	 * Choices in the current loop.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @var list<array{object_type: string, subtype: string, label: string, count: int}>
+	 */
+	public $choices = array();
+
+	/**
+	 * Number of choices in the loop.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @var int
+	 */
+	public $choice_count = 0;
+
+	/**
+	 * Index of the current choice.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @var int
+	 */
+	public $current_choice = -1;
+
+	/**
+	 * Whether the loop has started.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @var bool
+	 */
+	public $in_the_loop = false;
+
+	/**
+	 * Current subscription choice.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @var array{object_type: string, subtype: string, label: string, count: int}|null
+	 */
+	public $choice = null;
+
+	/**
+	 * Set up the choice loop.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param list<array{object_type: string, subtype: string, label: string, count: int}> $choices Subscription choices.
+	 */
+	public function __construct( $choices = array() ) {
+		$this->choices      = array_values( $choices );
+		$this->choice_count = count( $this->choices );
+	}
+
+	/**
+	 * Set up the next choice in the loop.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @return array{object_type: string, subtype: string, label: string, count: int} Current choice.
+	 */
+	public function the_choice() {
+		$this->in_the_loop = true;
+
+		if ( -1 === $this->current_choice ) {
+			do_action_ref_array( 'loop_start', array( &$this ) );
+		}
+
+		return $this->next_choice();
+	}
+
+	/**
+	 * Advance the choice index and set the current choice.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @return array{object_type: string, subtype: string, label: string, count: int} Next choice.
+	 */
+	public function next_choice() {
+		++$this->current_choice;
+		$this->choice = $this->choices[ $this->current_choice ];
+
+		return $this->choice;
+	}
+
+	/**
+	 * Determine whether another choice is available.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @return bool Whether another choice is available.
+	 */
+	public function have_choices() {
+		if ( ( $this->current_choice + 1 ) < $this->choice_count ) {
+			return true;
+		} elseif ( ( ( $this->current_choice + 1 ) === $this->choice_count ) && ( $this->choice_count > 0 ) ) {
+			do_action_ref_array( 'loop_end', array( &$this ) );
+			$this->rewind_choices();
+		}
+
+		$this->in_the_loop = false;
+
+		return false;
+	}
+
+	/**
+	 * Rewind the choice loop.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @return void
+	 */
+	public function rewind_choices() {
+		$this->current_choice = -1;
+		$this->choice         = $this->choice_count > 0 ? $this->choices[0] : null;
+	}
+}
+
 /** User Loop *****************************************************************/
 
 /**
@@ -2384,6 +2512,7 @@ function bbp_user_subscribe_link( $args = array(), $user_id = 0, $wrap = true ) 
  * @since 2.6.0 bbPress (r6307) Add 'redirect_to' support
  * @since 2.7.0 bbPress (r8323) Scope the nonce to the object type for non-posts.
  * @since 2.7.0 bbPress (r8335) Scope element IDs to the object type for non-posts.
+ * @since 2.7.0 bbPress (r8762) Reload subscription profile links to display notices.
  *
  * @param array<array-key, mixed> $args    Subscription labels, object ID/type, user ID, wrapper, and redirect settings.
  * @param int                     $user_id Legacy user ID parameter; use $args['user_id'] instead.
@@ -2486,7 +2615,7 @@ function bbp_get_user_subscribe_link( $args = array(), $user_id = 0, $wrap = tru
 	$html         = sprintf( '%s<span id="%s"  %s><a href="%s" class="subscription-toggle" data-bbp-object-id="%d" data-bbp-object-type="%s" data-bbp-nonce="%s">%s</a></span>%s', $before, $element_id, $sub, $url, $object_id, $object_type, wp_create_nonce( $nonce_action ), $text, $after );
 
 	// Initial output is wrapped in a span, ajax output is hooked to this
-	if ( ! empty( $wrap ) && ( bbp_get_current_user_id() === $user_id ) ) {
+	if ( ! empty( $wrap ) && ! bbp_is_subscriptions() && ( bbp_get_current_user_id() === $user_id ) ) {
 		$html = '<span id="subscription-toggle">' . $html . '</span>';
 	}
 
@@ -2501,6 +2630,184 @@ function bbp_get_user_subscribe_link( $args = array(), $user_id = 0, $wrap = tru
 	 * @param int $object_id Object id.
 	 */
 	return apply_filters( 'bbp_get_user_subscribe_link', $html, $r, $user_id, $object_id );
+}
+
+/**
+ * Get the subscription choices shown on a user's profile.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int $user_id User ID.
+ * @return list<array{object_type: string, subtype: string, label: string, count: int}> Subscription choices.
+ */
+function bbp_get_user_subscription_choices( $user_id = 0 ) {
+	$subscriptions = bbp_get_user_subscription_object_ids( $user_id );
+	$choices       = array();
+
+	foreach ( $subscriptions as $object_type => $object_ids ) {
+		$engagement_type = bbp_get_engagement_type( $object_type );
+		if ( empty( $engagement_type ) ) {
+			continue;
+		}
+
+		foreach ( $engagement_type->get_supported_subtypes( 'subscription' ) as $subtype ) {
+			$count = count( $engagement_type->get_subtype_object_ids( $object_ids, $subtype ) );
+			$label = $engagement_type->get_subtype_label( $subtype );
+
+			if ( $count && $label ) {
+				$choices[] = array(
+					'object_type' => $object_type,
+					'subtype'     => $subtype,
+					'label'       => $label,
+					'count'       => $count,
+				);
+			}
+		}
+	}
+
+	return $choices;
+}
+
+/**
+ * Start the user subscription choices loop.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int $user_id User ID.
+ * @return bool Whether the user has subscription choices.
+ */
+function bbp_has_user_subscription_choices( $user_id = 0 ) {
+	$bbp                       = bbpress();
+	$bbp->user_sub_types_query = new BBP_User_Sub_Types_Query( bbp_get_user_subscription_choices( $user_id ) );
+
+	/**
+	 * Filters whether the user has subscription choices.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param bool $value Whether choices are available.
+	 * @param BBP_User_Sub_Types_Query $query Choices query.
+	 */
+	return (bool) apply_filters( 'bbp_has_user_subscription_choices', $bbp->user_sub_types_query->have_choices(), $bbp->user_sub_types_query );
+}
+
+/**
+ * Whether there are more subscription choices in the loop.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return bool Whether another choice is available.
+ */
+function bbp_user_subscription_choices() {
+	return bbpress()->user_sub_types_query->have_choices();
+}
+
+/**
+ * Set up the current subscription choice.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return array{object_type: string, subtype: string, label: string, count: int} Current choice.
+ */
+function bbp_the_user_subscription_choice() {
+	return bbpress()->user_sub_types_query->the_choice();
+}
+
+/**
+ * Get the current subscription choice.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return array{object_type: string, subtype: string, label: string, count: int}|false Current choice, or false outside the loop.
+ */
+function bbp_get_user_subscription_choice() {
+	$query  = bbpress()->user_sub_types_query;
+	$choice = $query->choice;
+	$retval = ! empty( $query->in_the_loop ) && is_array( $choice )
+		? $choice
+		: false;
+
+	return $retval;
+}
+
+/**
+ * Get the current subscription choice's engagement type.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return string Engagement type, or empty outside the loop.
+ */
+function bbp_get_user_subscription_choice_object_type() {
+	$choice = bbp_get_user_subscription_choice();
+
+	return $choice ? $choice['object_type'] : '';
+}
+
+/**
+ * Get the current subscription choice's content subtype.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return string Content subtype, or empty outside the loop.
+ */
+function bbp_get_user_subscription_choice_subtype() {
+	$choice = bbp_get_user_subscription_choice();
+
+	return $choice ? $choice['subtype'] : '';
+}
+
+/**
+ * Get the current subscription choice's plural label.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return string Plural label, or empty outside the loop.
+ */
+function bbp_get_user_subscription_choice_label() {
+	$choice = bbp_get_user_subscription_choice();
+
+	return $choice ? $choice['label'] : '';
+}
+
+/**
+ * Get the current subscription choice's count.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return int Subscription count, or zero outside the loop.
+ */
+function bbp_get_user_subscription_choice_count() {
+	$choice = bbp_get_user_subscription_choice();
+
+	return $choice ? $choice['count'] : 0;
+}
+
+/**
+ * Display a success notice after unsubscribing.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @return void
+ */
+function bbp_notice_user_subscriptions_success() {
+
+	// Bail if no removed argument
+	if ( empty( $_GET['subscriptions'] ) || ( 'removed' !== $_GET['subscriptions'] ) || bbp_has_errors() ) {
+		return;
+	}
+
+	// Bail if not on a subscriptions page
+	if ( ! bbp_is_subscriptions() ) {
+		return;
+	} ?>
+
+	<div class="bbp-template-notice">
+		<ul>
+			<li><?php esc_html_e( 'You have successfully unsubscribed.', 'bbpress' ); ?></li>
+		</ul>
+	</div>
+
+	<?php
 }
 
 /** Edit User *****************************************************************/

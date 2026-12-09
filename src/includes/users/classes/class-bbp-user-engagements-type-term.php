@@ -154,6 +154,77 @@ class BBP_User_Engagements_Type_Term extends BBP_User_Engagements_Type {
 	}
 
 	/**
+	 * Get taxonomies registered for an engagement, including inactive ones.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param string $engagement Favorite or subscription.
+	 * @return string[] Supported taxonomy names.
+	 */
+	public function get_supported_subtypes( $engagement = '' ) {
+		if ( 'subscription' !== $engagement ) {
+			return array();
+		}
+
+		$subtypes = array();
+		foreach ( get_taxonomies( array(), 'objects' ) as $taxonomy ) {
+			if ( isset( $taxonomy->bbp_subscriptions ) ) {
+				$subtypes[] = $taxonomy->name;
+			}
+		}
+
+		return $subtypes;
+	}
+
+	/**
+	 * Restrict stored IDs to terms of a registered taxonomy.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param array<int> $object_ids Stored term IDs.
+	 * @param string|string[] $object_subtype Taxonomy name or names.
+	 * @return array<int> Matching term IDs in source order.
+	 */
+	public function get_subtype_object_ids( $object_ids = array(), $object_subtype = '' ) {
+		$object_ids = array_values( array_filter( bbp_parse_id_list( $object_ids ) ) );
+		$subtypes   = is_array( $object_subtype ) ? $object_subtype : array( $object_subtype );
+		$subtypes   = array_filter( $subtypes, 'is_string' );
+		$subtypes   = array_values( array_unique( array_filter( array_map( 'sanitize_key', $subtypes ), 'taxonomy_exists' ) ) );
+
+		if ( empty( $object_ids ) || empty( $subtypes ) ) {
+			return array();
+		}
+
+		$found_ids = array();
+		_prime_term_caches( $object_ids, false );
+
+		foreach ( $object_ids as $object_id ) {
+			$term = WP_Term::get_instance( $object_id );
+			if ( ( $term instanceof WP_Term ) && in_array( $term->taxonomy, $subtypes, true ) ) {
+				$found_ids[] = $object_id;
+			}
+		}
+
+		return $found_ids;
+	}
+
+	/**
+	 * Get a taxonomy's plural label.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param string $object_subtype Taxonomy name.
+	 * @return string Plural label, or an empty string when unavailable.
+	 */
+	public function get_subtype_label( $object_subtype = '' ) {
+		$taxonomy = get_taxonomy( $object_subtype );
+
+		return ( ( $taxonomy instanceof WP_Taxonomy ) && is_string( $taxonomy->labels->name ) )
+			? $taxonomy->labels->name
+			: '';
+	}
+
+	/**
 	 * Get the URL of a term.
 	 *
 	 * Topic tags use their own link, so its filter still applies.

@@ -275,6 +275,50 @@ class BBP_User_Engagements_Term extends BBP_User_Engagements_Base {
 	}
 
 	/**
+	 * Get object IDs stored in a user's relationship term.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param int    $user_id   User ID.
+	 * @param string $meta_key  Relationship key.
+	 * @param string $meta_type Relationship type.
+	 * @return array<int> Object IDs.
+	 */
+	public function get_objects_of_user( $user_id = 0, $meta_key = '', $meta_type = 'post' ) {
+		$tax_key      = $this->get_tax_key( $meta_key, $meta_type );
+		$user_key     = $this->get_user_key( $meta_key, $meta_type, $user_id );
+		$last_changed = wp_cache_get_last_changed( 'terms' );
+		$cache_key    = 'objects_of_user:' . md5( serialize( array( $tax_key, $user_key, $last_changed ) ) );
+		$object_ids   = wp_cache_get( $cache_key, 'bbpress_engagements' );
+
+		if ( is_array( $object_ids ) ) {
+			return bbp_parse_id_list( $object_ids );
+		}
+
+		$bbp_db = bbp_db();
+		$query  = $bbp_db->prepare(
+			"SELECT t.term_id FROM {$bbp_db->terms} AS t
+			INNER JOIN {$bbp_db->term_taxonomy} AS tt ON tt.term_id = t.term_id
+			WHERE tt.taxonomy = %s AND t.slug = %s LIMIT 1",
+			$tax_key,
+			$user_key
+		);
+		$term_id = (int) $bbp_db->get_var( $query );
+		$object_ids = array();
+
+		if ( ! empty( $term_id ) ) {
+			$this->jit_taxonomy( $tax_key );
+			$found_ids  = get_objects_in_term( $term_id, $tax_key );
+			$object_ids = is_wp_error( $found_ids ) ? array() : bbp_parse_id_list( $found_ids );
+		}
+
+		// Core bumps the terms cache version when terms or relationships change.
+		wp_cache_set( $cache_key, $object_ids, 'bbpress_engagements', 5 * MINUTE_IN_SECONDS );
+
+		return $object_ids;
+	}
+
+	/**
 	 * Get the part of the query responsible for JOINing objects to relationships.
 	 *
 	 * Engagement types whose queries do not support `tax_query` are limited to

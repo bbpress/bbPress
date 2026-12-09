@@ -152,6 +152,48 @@ class BBP_User_Engagements_Type {
 	}
 
 	/**
+	 * Get registered subtypes that support an engagement.
+	 *
+	 * The base type does not define any subtypes. An inactive subtype may still
+	 * have stored relationships that a user needs to remove.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param string $engagement Favorite or subscription.
+	 * @return string[] Supported subtype names.
+	 */
+	public function get_supported_subtypes( $engagement = '' ) {
+		return array();
+	}
+
+	/**
+	 * Restrict stored object IDs to a registered subtype.
+	 *
+	 * The base type cannot identify object subtypes.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param array<int> $object_ids Stored object IDs.
+	 * @param string|string[] $object_subtype Registered object subtype or subtypes.
+	 * @return array<int> IDs of objects with the requested subtype.
+	 */
+	public function get_subtype_object_ids( $object_ids = array(), $object_subtype = '' ) {
+		return array();
+	}
+
+	/**
+	 * Get the public label for a supported object subtype.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param string $object_subtype Object subtype.
+	 * @return string Plural label, or an empty string when unavailable.
+	 */
+	public function get_subtype_label( $object_subtype = '' ) {
+		return '';
+	}
+
+	/**
 	 * Get the URL of an object.
 	 *
 	 * Default has no URL and returns null.

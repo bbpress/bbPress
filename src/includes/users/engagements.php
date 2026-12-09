@@ -353,6 +353,124 @@ function bbp_get_users_for_object( $object_id = 0, $rel_key = '', $rel_type = 'p
 }
 
 /**
+ * Get a user's stored relationship object IDs without an object query.
+ *
+ * When a subtype is supplied, the registered engagement type restricts the
+ * IDs to objects of that subtype. Visibility and status are not considered.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int    $user_id     User ID.
+ * @param string $rel_key     Relationship key.
+ * @param string $rel_type    Registered engagement type.
+ * @param string|string[] $rel_subtype Optional. Registered object subtype or subtypes.
+ * @return array<int> Object IDs.
+ */
+function bbp_get_objects_of_user( $user_id = 0, $rel_key = '', $rel_type = 'post', $rel_subtype = '' ) {
+	$user_id = absint( $user_id );
+	$type    = bbp_get_engagement_type( $rel_type );
+
+	if ( empty( $user_id ) || empty( $type ) || ( ! is_string( $rel_subtype ) && ! is_array( $rel_subtype ) ) ) {
+		return array();
+	}
+
+	if ( is_array( $rel_subtype ) ) {
+		$rel_subtype = array_filter( $rel_subtype, 'is_string' );
+		$rel_subtype = array_values( array_unique( array_filter( array_map( 'sanitize_key', $rel_subtype ) ) ) );
+
+		if ( empty( $rel_subtype ) ) {
+			return array();
+		}
+	} else {
+		$requested_subtype = $rel_subtype;
+		$rel_subtype       = sanitize_key( $rel_subtype );
+		if ( '' !== $requested_subtype && '' === $rel_subtype ) {
+			return array();
+		}
+	}
+
+	$strategy   = bbp_user_engagements_interface( $rel_key, $rel_type );
+	$object_ids = array();
+
+	// Older third-party strategies may not implement this new lookup.
+	if ( is_object( $strategy ) && is_callable( array( $strategy, 'get_objects_of_user' ) ) ) {
+		$object_ids = call_user_func( array( $strategy, 'get_objects_of_user' ), $user_id, $rel_key, $rel_type );
+	}
+
+	$object_ids = array_values( array_unique( array_filter( bbp_parse_id_list( $object_ids ) ) ) );
+
+	/**
+	 * Filters a user's stored relationship object IDs.
+	 *
+	 * @since 2.7.0 bbPress (r8762)
+	 *
+	 * @param array<int> $object_ids Object IDs.
+	 * @param int        $user_id User ID.
+	 * @param string     $rel_key Relationship key.
+	 * @param string     $rel_type Engagement type.
+	 * @param string|string[] $rel_subtype Object subtype or subtypes, if supplied.
+	 */
+	$object_ids = (array) apply_filters( 'bbp_get_objects_of_user', $object_ids, $user_id, $rel_key, $rel_type, $rel_subtype );
+	$object_ids = array_values( array_unique( array_filter( bbp_parse_id_list( $object_ids ) ) ) );
+
+	return empty( $rel_subtype )
+		? $object_ids
+		: $type->get_subtype_object_ids( $object_ids, $rel_subtype );
+}
+
+/**
+ * Get a user's stored relationship IDs for supported object subtypes.
+ *
+ * Each registered engagement type identifies its supported subtypes. This
+ * includes inactive subtypes with stored relationships. Object visibility and
+ * status are not considered.
+ *
+ * @since 2.7.0 bbPress (r8762)
+ *
+ * @param int    $user_id    User ID.
+ * @param string $rel_key    Relationship key.
+ * @param string $engagement Favorite or subscription.
+ * @param array<string, string[]>|null $selected_subtypes Optional subtypes by engagement type, or null for all.
+ * @return array<string, int[]> Object IDs keyed by engagement type.
+ */
+function bbp_get_objects_of_user_for_engagement( $user_id = 0, $rel_key = '', $engagement = '', $selected_subtypes = null ) {
+	$user_id = absint( $user_id );
+
+	if ( empty( $user_id ) || ! is_string( $engagement ) || empty( $engagement ) || ( null !== $selected_subtypes && ! is_array( $selected_subtypes ) ) ) {
+		return array();
+	}
+
+	$ids = array();
+	foreach ( (array) bbpress()->engagement_types as $rel_type => $registered_type ) {
+		if ( ! is_string( $rel_type ) || ! ( $registered_type instanceof BBP_User_Engagements_Type ) ) {
+			continue;
+		}
+
+		$type     = bbp_get_engagement_type( $rel_type );
+		if ( empty( $type ) ) {
+			continue;
+		}
+
+		$subtypes = $type->get_supported_subtypes( $engagement );
+		if ( null !== $selected_subtypes ) {
+			$requested = isset( $selected_subtypes[ $rel_type ] ) && is_array( $selected_subtypes[ $rel_type ] )
+				? array_filter( $selected_subtypes[ $rel_type ], 'is_string' )
+				: array();
+			$requested = array_values( array_unique( array_filter( array_map( 'sanitize_key', $requested ) ) ) );
+			$subtypes  = array_values( array_intersect( $subtypes, $requested ) );
+		}
+
+		if ( empty( $subtypes ) ) {
+			continue;
+		}
+
+		$ids[ $rel_type ] = bbp_get_objects_of_user( $user_id, $rel_key, $rel_type, $subtypes );
+	}
+
+	return $ids;
+}
+
+/**
  * Check if an object has a specific user.
  *
  * @since 2.6.0 bbPress (r6109)
