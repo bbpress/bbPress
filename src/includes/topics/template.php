@@ -216,7 +216,7 @@ function bbp_has_topics( $args = array() ) {
 	if ( ! empty( $default_topic_search ) ) {
 		$default['s'] = $default_topic_search;
 	}
-	$view_all_args   = wp_parse_args( $args );
+	$view_all_args   = is_array( $args ) ? $args : wp_parse_args( $args );
 	$view_all_parent = isset( $view_all_args['post_parent'] ) ? $view_all_args['post_parent'] : $default_post_parent;
 	$view_all_parent = is_numeric( $view_all_parent ) && ( (int) $view_all_parent > 0 ) ? (int) $view_all_parent : 0;
 	$view_all        = bbp_get_view_all_for_object( 'edit_others_topics', $view_all_parent );
@@ -270,7 +270,7 @@ function bbp_has_topics( $args = array() ) {
 
 	// Limited the number of pages shown
 	if ( ! empty( $r['max_num_pages'] ) ) {
-		$bbp->topic_query->max_num_pages = bbp_parse_int( $r['max_num_pages'] );
+		$bbp->topic_query->max_num_pages = max( 0, bbp_parse_int( $r['max_num_pages'] ) );
 	}
 
 	// If no limit to posts per page, set it to the current post_count
@@ -287,7 +287,7 @@ function bbp_has_topics( $args = array() ) {
 
 		// Limit the number of topics shown based on maximum allowed pages
 		if ( ( ! empty( $r['max_num_pages'] ) ) && ( $bbp->topic_query->found_posts > ( $bbp->topic_query->max_num_pages * $bbp->topic_query->post_count ) ) ) {
-			$bbp->topic_query->found_posts = $bbp->topic_query->max_num_pages * $bbp->topic_query->post_count;
+			$bbp->topic_query->found_posts = max( 0, $bbp->topic_query->max_num_pages * $bbp->topic_query->post_count );
 		}
 
 		// Total topics for pagination boundaries

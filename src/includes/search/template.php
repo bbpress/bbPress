@@ -407,8 +407,12 @@ function bbp_search_form_profile_fields() {
 	);
 
 	// BuddyPress member tabs use their own query variables with plain URLs.
-	if ( function_exists( 'bp_is_user' ) && bp_is_user() && isset( buddypress()->members->rewrite_ids ) ) {
-		$route_ids = array_merge( $route_ids, array_values( buddypress()->members->rewrite_ids ) );
+	if ( function_exists( 'bp_is_user' ) && bp_is_user() && ! empty( buddypress()->members->rewrite_ids ) ) {
+		foreach ( buddypress()->members->rewrite_ids as $route_id ) {
+			if ( is_string( $route_id ) && '' !== $route_id ) {
+				$route_ids[] = $route_id;
+			}
+		}
 	}
 
 	foreach ( array_unique( $route_ids ) as $route_id ) {

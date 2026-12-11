@@ -58,6 +58,10 @@ class BBP_User_Engagements_Meta extends BBP_User_Engagements_Base {
 	 * @return bool Returns true on success, false on failure
 	 */
 	public function remove_user_from_object( $object_id = 0, $user_id = 0, $meta_key = '', $meta_type = 'post' ) {
+		if ( $object_id <= 0 ) {
+			return false;
+		}
+
 		$storage_key = $this->get_storage_key( $meta_key, $meta_type );
 
 		return delete_metadata( $meta_type, $object_id, $storage_key, $user_id, false );
@@ -92,6 +96,10 @@ class BBP_User_Engagements_Meta extends BBP_User_Engagements_Base {
 	 * @return bool Returns true on success, false on failure.
 	 */
 	public function remove_object_from_all_users( $object_id = 0, $meta_key = '', $meta_type = 'post' ) {
+		if ( $object_id <= 0 ) {
+			return false;
+		}
+
 		$storage_key = $this->get_storage_key( $meta_key, $meta_type );
 
 		return delete_metadata( $meta_type, $object_id, $storage_key, null, false );

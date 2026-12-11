@@ -1,6 +1,26 @@
 <?php
 
 /**
+ * WordPress documents an integer post ID and normalizes it in delete_metadata().
+ *
+ * @param int    $post_id    Post ID.
+ * @param string $meta_key   Metadata key.
+ * @param mixed  $meta_value Optional. Metadata value to match.
+ * @return bool Whether matching metadata was deleted.
+ */
+function delete_post_meta( $post_id, $meta_key, $meta_value = '' ) {}
+
+/**
+ * WordPress documents an integer user ID and normalizes it in delete_metadata().
+ *
+ * @param int    $user_id    User ID.
+ * @param string $meta_key   Metadata key.
+ * @param mixed  $meta_value Optional. Metadata value to match.
+ * @return bool Whether matching metadata was deleted.
+ */
+function delete_user_meta( $user_id, $meta_key, $meta_value = '' ) {}
+
+/**
  * WordPress passes metadata through sanitize_meta() and maybe_serialize().
  * Non-scalar values are accepted when they can be serialized.
  *

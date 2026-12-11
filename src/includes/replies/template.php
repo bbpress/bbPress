@@ -189,7 +189,7 @@ function bbp_has_replies( $args = array() ) {
 	if ( ! empty( $default_reply_search ) ) {
 		$default['s'] = $default_reply_search;
 	}
-	$view_all_args   = wp_parse_args( $args );
+	$view_all_args   = is_array( $args ) ? $args : wp_parse_args( $args );
 	$view_all_parent = isset( $view_all_args['post_parent'] ) ? $view_all_args['post_parent'] : $default_post_parent;
 	$view_all_parent = is_numeric( $view_all_parent ) && ( (int) $view_all_parent > 0 ) ? (int) $view_all_parent : 0;
 	$view_all        = bbp_get_view_all_for_object( 'edit_others_replies', $view_all_parent );

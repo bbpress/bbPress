@@ -17,10 +17,8 @@ defined( 'ABSPATH' ) || exit;
  * are dummy gettext calls to get them into the POT file and this function
  * properly translates them back.
  *
- * The before_last_bar() call is needed, because older installs keep the roles
- * using the old context format: 'Role name|User role' and just skipping the
- * content after the last bar is easier than fixing them in the DB. New installs
- * won't suffer from that problem.
+ * WordPress's translate_user_role() also handles older installs that keep
+ * role names in the 'Role name|User role' format.
  *
  * @see translate_user_role()
  *
@@ -30,9 +28,7 @@ defined( 'ABSPATH' ) || exit;
  * @return string Translated role name on success, original name on failure.
  */
 function bbp_translate_user_role( $name ) {
-	// WordPress.WP.I18n.NoEmptyStrings
-	// -- empty string is intentional here as actual content comes from database
-	return _x( before_last_bar( $name ), 'User role', 'bbpress' ); // phpcs:ignore
+	return translate_user_role( $name, 'bbpress' );
 }
 
 /**

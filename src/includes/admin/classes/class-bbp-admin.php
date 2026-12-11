@@ -759,6 +759,10 @@ class BBP_Admin {
 		// Loop through tools and check
 		if ( ! empty( $tools ) ) {
 			foreach ( $tools as $tool ) {
+				if ( empty( $tool['page'] ) ) {
+					continue;
+				}
+
 				$name = wp_kses_post( $tool['name'] );
 
 				// Try to add the admin page

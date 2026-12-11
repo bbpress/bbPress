@@ -10,6 +10,31 @@
 class BBP_Tests_Common_Engagements extends BBP_UnitTestCase {
 
 	/**
+	 * @covers BBP_User_Engagements_Meta::remove_user_from_object
+	 * @covers BBP_User_Engagements_Meta::remove_object_from_all_users
+	 */
+	public function test_meta_strategy_rejects_nonpositive_object_ids() {
+		$strategy = new BBP_User_Engagements_Meta();
+		$user_ids = $this->factory->user->create_many( 2 );
+		$topic_id = $this->factory->topic->create();
+		$meta_key = '_bbp_test_meta_removal';
+
+		foreach ( $user_ids as $user_id ) {
+			$this->assertTrue( $strategy->add_user_to_object( $topic_id, $user_id, $meta_key ) );
+		}
+
+		$this->assertFalse( $strategy->remove_user_from_object( -$topic_id, $user_ids[0], $meta_key ) );
+		$this->assertFalse( $strategy->remove_user_from_object( 0, $user_ids[0], $meta_key ) );
+		$this->assertFalse( $strategy->remove_object_from_all_users( -$topic_id, $meta_key ) );
+		$this->assertFalse( $strategy->remove_object_from_all_users( 0, $meta_key ) );
+		$this->assertEqualSets( $user_ids, $strategy->get_users_for_object( $topic_id, $meta_key ) );
+
+		$this->assertTrue( $strategy->remove_user_from_object( $topic_id, $user_ids[0], $meta_key ) );
+		$this->assertTrue( $strategy->remove_object_from_all_users( $topic_id, $meta_key ) );
+		$this->assertSame( array(), $strategy->get_users_for_object( $topic_id, $meta_key ) );
+	}
+
+	/**
 	 * @covers ::bbp_user_engagements_interface
 	 */
 	public function test_user_engagements_interface_returns_configured_strategy_and_applies_filter() {

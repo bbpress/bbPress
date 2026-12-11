@@ -1621,6 +1621,9 @@ abstract class BBP_Converter_Base {
 
 		// Hash the password
 		$new_pass = wp_hash_password( is_null( $wp_password ) ? $password : $wp_password );
+		if ( ! is_string( $new_pass ) || '' === $new_pass ) {
+			return;
+		}
 
 		// Update
 		$this->update_password( $user_id, $new_pass );
