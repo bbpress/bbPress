@@ -199,6 +199,8 @@ Development for the next bbPress release is in progress. See the active
   malformed.
 - Restored media embeds in ordinary posts shown by theme widgets on bbPress
   pages, including Twenty Fourteen's Ephemera widget.
+- Showed compact previews for embedded forums, topics, and replies instead of
+  loading their full pages inside the preview frame.
 - Prevented sticky topics promoted to the first page from appearing again on
   later topic pages.
 - Kept nonpublic replies out of published reply positions and corrected reply

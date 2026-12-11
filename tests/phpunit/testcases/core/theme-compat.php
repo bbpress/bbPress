@@ -659,6 +659,54 @@ class BBP_Tests_Core_Theme_Compat extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3219
+	 * @covers ::bbp_is_embed
+	 * @covers ::bbp_template_include
+	 */
+	public function test_bbpress_embed_requests_keep_wordpress_template() {
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create(
+			array(
+				'post_parent' => $forum_id,
+				'topic_meta'  => array( 'forum_id' => $forum_id ),
+			)
+		);
+		$reply_id = $this->factory->reply->create(
+			array(
+				'post_parent' => $topic_id,
+				'reply_meta'  => array(
+					'forum_id' => $forum_id,
+					'topic_id' => $topic_id,
+				),
+			)
+		);
+
+		try {
+			foreach ( array( $forum_id, $topic_id, $reply_id ) as $post_id ) {
+				$embed_url = get_post_embed_url( $post_id );
+				$this->assertNotFalse( $embed_url );
+				$this->go_to_without_reregistering_blocks( $embed_url );
+
+				$this->assertTrue( is_embed() );
+				$this->assertTrue( bbp_is_embed() );
+				$this->assertSame( $post_id, get_queried_object_id() );
+				$wp_template = get_embed_template();
+				$this->assertFileExists( $wp_template );
+				$this->assertSame( $wp_template, bbp_template_include( $wp_template ) );
+				$this->assertSame( $post_id, get_queried_object_id() );
+
+				ob_start();
+				include $wp_template;
+				$html = ob_get_clean();
+				$this->assertStringContainsString( 'class="wp-embed', $html );
+				$this->assertStringNotContainsString( 'id="bbpress-forums"', $html );
+			}
+		} finally {
+			$this->go_to_without_reregistering_blocks( '/' );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_theme_compat_reset_post
 	 * @covers ::bbp_get_theme_compat_excerpt
 	 * @ticket 3431

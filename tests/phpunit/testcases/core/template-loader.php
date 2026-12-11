@@ -80,6 +80,78 @@ class BBP_Tests_Core_Template_Loader extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 3219
+	 * @covers ::bbp_is_embed
+	 * @covers ::bbp_template_include
+	 */
+	public function test_embed_skips_bbpress_theme_template() {
+		$original_query        = $GLOBALS['wp_query'];
+		$query                 = new WP_Query();
+		$query->post           = get_post( $this->factory->topic->create() );
+		$query->posts          = array( $query->post );
+		$query->is_singular    = true;
+		$query->is_embed       = true;
+		$query->queried_object = $query->post;
+		$templates             = function() {
+			return array( '__return_true' => 'bbp_get_theme_canvas_template' );
+		};
+		$canvas                = function() {
+			return '/bbpress/full-page.php';
+		};
+
+		$GLOBALS['wp_query'] = $query;
+		add_filter( 'bbp_get_template_include_templates', $templates );
+		add_filter( 'bbp_get_theme_canvas_template', $canvas );
+		try {
+			$this->assertTrue( bbp_is_embed() );
+			$this->assertSame( '/wordpress/embed.php', bbp_template_include( '/wordpress/embed.php' ) );
+			$this->assertFalse( bbp_is_template_included() );
+
+			add_filter( 'bbp_is_embed', '__return_false' );
+			$this->assertFalse( bbp_is_embed() );
+			$this->assertSame( '/bbpress/full-page.php', bbp_template_include( '/wordpress/embed.php' ) );
+		} finally {
+			remove_filter( 'bbp_is_embed', '__return_false' );
+			$GLOBALS['wp_query'] = $original_query;
+			remove_filter( 'bbp_get_theme_canvas_template', $canvas );
+			remove_filter( 'bbp_get_template_include_templates', $templates );
+		}
+	}
+
+	/**
+	 * @ticket 3219
+	 * @covers ::bbp_is_embed
+	 * @covers ::bbp_template_include
+	 */
+	public function test_other_post_embed_still_uses_bbpress_template_filter() {
+		$original_query        = $GLOBALS['wp_query'];
+		$query                 = new WP_Query();
+		$query->post           = get_post( $this->factory->post->create() );
+		$query->posts          = array( $query->post );
+		$query->is_singular    = true;
+		$query->is_embed       = true;
+		$query->queried_object = $query->post;
+		$filter                = function( $template ) {
+			return $template . '.filtered';
+		};
+
+		$GLOBALS['wp_query'] = $query;
+		add_filter( 'bbp_template_include', $filter, 999 );
+		try {
+			$this->assertFalse( bbp_is_embed() );
+			$this->assertSame( '/wordpress/embed.php.filtered', bbp_template_include( '/wordpress/embed.php' ) );
+
+			add_filter( 'bbp_is_embed', '__return_true' );
+			$this->assertTrue( bbp_is_embed() );
+			$this->assertSame( '/wordpress/embed.php', bbp_template_include( '/wordpress/embed.php' ) );
+		} finally {
+			remove_filter( 'bbp_is_embed', '__return_true' );
+			$GLOBALS['wp_query'] = $original_query;
+			remove_filter( 'bbp_template_include', $filter, 999 );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_template_include_theme_supports
 	 */
 	public function test_template_include_preserves_original_when_no_checker_matches() {

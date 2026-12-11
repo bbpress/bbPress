@@ -913,6 +913,10 @@ function bbp_nav_menu_objects( $menu_items = array(), $args = null ) {
  * @return string Template file to use.
  */
 function bbp_template_include( $template = '' ) {
+	// Leave bbPress embed requests to WordPress's template hierarchy.
+	if ( bbp_is_embed() ) {
+		return $template;
+	}
 
 	/**
 	 * Filters the template file to use.

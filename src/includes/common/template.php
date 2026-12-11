@@ -1368,6 +1368,26 @@ function bbp_is_search_results() {
 }
 
 /**
+ * Check if the current request embeds a bbPress post.
+ *
+ * @since 2.7.0 bbPress (r8771)
+ *
+ * @return bool True if the request embeds a bbPress post, false otherwise.
+ */
+function bbp_is_embed() {
+	$retval = is_embed() && is_singular( bbp_get_post_types() );
+
+	/**
+	 * Filters whether the current request embeds a bbPress post.
+	 *
+	 * @since 2.7.0 bbPress (r8771)
+	 *
+	 * @param bool $retval Whether the request embeds a bbPress post.
+	 */
+	return (bool) apply_filters( 'bbp_is_embed', $retval );
+}
+
+/**
  * Check if current page is an edit page.
  *
  * @since 2.1.0 bbPress (r3586)
