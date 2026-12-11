@@ -334,6 +334,11 @@ span.bbp-author-ip {
 	position: relative;
 }
 
+#bbpress-forums .bbp-body div.bbp-topic-content,
+#bbpress-forums .bbp-body div.bbp-reply-content {
+	margin-left: 140px;
+}
+
 /* Clearing hack */
 #bbpress-forums div.bbp-forum-content::after,
 #bbpress-forums div.bbp-topic-content::after,
@@ -345,6 +350,16 @@ span.bbp-author-ip {
 	height: 0;
 	font-size: 0;
 	visibility: hidden;
+}
+
+#bbpress-forums li.bbp-body div.bbp-topic-content > :first-child,
+#bbpress-forums li.bbp-body div.bbp-reply-content > :first-child {
+	margin-top: 0;
+}
+
+#bbpress-forums li.bbp-body div.bbp-topic-content > :last-child,
+#bbpress-forums li.bbp-body div.bbp-reply-content > :last-child {
+	margin-bottom: 0;
 }
 
 #bbpress-forums div.bbp-topic-content a,
