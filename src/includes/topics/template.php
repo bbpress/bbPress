@@ -1504,7 +1504,7 @@ function bbp_topic_status( $topic_id = 0 ) {
  */
 function bbp_get_topic_status( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
-	$status   = empty( $topic_id ) ? '' : get_post_status( $topic_id );
+	$status   = ! empty( $topic_id ) ? get_post_status( $topic_id ) : '';
 
 	/**
 	 * Filters the status of the topic.

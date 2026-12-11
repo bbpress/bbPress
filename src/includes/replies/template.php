@@ -1169,7 +1169,7 @@ function bbp_reply_status( $reply_id = 0 ) {
  */
 function bbp_get_reply_status( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
-	$status   = empty( $reply_id ) ? '' : get_post_status( $reply_id );
+	$status   = ! empty( $reply_id ) ? get_post_status( $reply_id ) : '';
 
 	/**
 	 * Filters the status of the reply.

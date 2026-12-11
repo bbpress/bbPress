@@ -2057,7 +2057,7 @@ function bbp_forum_visibility( $forum_id = 0 ) {
  */
 function bbp_get_forum_visibility( $forum_id = 0 ) {
 	$forum_id   = bbp_get_forum_id( $forum_id );
-	$visibility = empty( $forum_id ) ? '' : get_post_status( $forum_id );
+	$visibility = ! empty( $forum_id ) ? get_post_status( $forum_id ) : '';
 
 	/**
 	 * Filters the visibility of the forum.
