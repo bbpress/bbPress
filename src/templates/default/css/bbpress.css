@@ -541,7 +541,7 @@ div.bbp-topic-tags {
 	margin-bottom: 10px;
 }
 
-#bbpress-forums .bbp-user-section-header h2.entry-title {
+#bbpress-forums #bbp-user-wrapper .bbp-user-section-header h2.entry-title {
 	min-width: 0;
 	padding-bottom: 0;
 }
@@ -637,6 +637,7 @@ div.bbp-topic-tags {
 	flex: 1 1 12em;
 	min-width: 0;
 	width: auto;
+	border: 1px solid #ddd;
 }
 
 #bbpress-forums .bbp-profile-search input[type="submit"] {
