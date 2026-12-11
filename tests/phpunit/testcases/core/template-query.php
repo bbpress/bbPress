@@ -93,6 +93,25 @@ class BBP_Tests_Core_Template_Query extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_parse_query
+	 * @covers ::bbp_pre_handle_404
+	 * @ticket 3161
+	 */
+	public function test_empty_user_profile_is_not_a_404_after_main_query() {
+		$user_id = $this->factory->user->create();
+		$query   = $this->set_main_query();
+
+		$this->set_permalink_structure( '' );
+		$query->query( array( bbp_get_user_rewrite_id() => $user_id ) );
+		$GLOBALS['wp']->handle_404();
+
+		$this->assertTrue( bbp_is_single_user_profile() );
+		$this->assertEmpty( $query->posts );
+		$this->assertFalse( $query->is_404() );
+		$this->assertFalse( $query->bbp_is_404 );
+	}
+
+	/**
+	 * @covers ::bbp_parse_query
 	 */
 	public function test_parse_query_clears_singular_state_on_user_routes() {
 		$user_id = $this->factory->user->create();
