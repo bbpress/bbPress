@@ -20,7 +20,7 @@ do_action( 'bbp_template_before_user_favorites' ); ?>
 <div id="bbp-user-favorites" class="bbp-user-favorites">
 
 	<div class="bbp-user-section-header">
-		<h2 class="entry-title"><?php esc_html_e( 'Favorite Forum Topics', 'bbpress' ); ?></h2>
+		<h2 class="entry-title"><?php esc_html_e( 'Favorite Topics', 'bbpress' ); ?></h2>
 		<?php bbp_get_template_part( 'form', 'user-profile-topic-search' ); ?>
 	</div>
 	<div class="bbp-user-section">

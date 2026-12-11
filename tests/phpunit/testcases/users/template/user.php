@@ -87,7 +87,7 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 			$output = ob_get_clean();
 
 			$this->assertSame( 1, $calls );
-			$this->assertStringContainsString( 'Favorite Forum Topics', $output );
+			$this->assertStringContainsString( 'Favorite Topics', $output );
 			$this->assertStringContainsString( '<details class="bbp-profile-search">', $output );
 			$this->assertStringContainsString( 'Oh, bother!', $output );
 		} finally {
@@ -791,6 +791,7 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	 * @covers ::bbp_term_subscription_taxonomy_id
 	 * @covers ::bbp_get_term_subscription_taxonomy_id
 	 * @covers ::bbp_get_term_subscription_taxonomy_label
+	 * @covers ::bbp_get_term_subscription_taxonomy_sentence_label
 	 * @covers ::bbp_get_user_term_subscriptions
 	 * @covers ::bbp_get_term_subscription
 	 * @covers ::bbp_term_subscription_name
@@ -845,7 +846,7 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 			$this->assertStringContainsString( 'Subscribed Topic Tags', $output );
 			$this->assertStringContainsString( 'Subscribed Genres', $output );
 			$this->assertStringContainsString( 'Alpha Tag', $output );
-			$this->assertStringContainsString( 'No subscriptions found.', $output );
+			$this->assertStringContainsString( 'Oh, bother! No genres were found here.', $output );
 			$this->assertStringContainsString( 'bbp-term-subscriptions-' . bbp_get_topic_tag_tax_id(), $output );
 			$this->assertStringContainsString( '&times;', $output );
 			$this->assertStringContainsString( 'data-bbp-object-type="term"', $output );

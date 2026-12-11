@@ -20,7 +20,7 @@ do_action( 'bbp_template_before_user_replies' ); ?>
 <div id="bbp-user-replies-created" class="bbp-user-replies-created">
 
 	<div class="bbp-user-section-header">
-		<h2 class="entry-title"><?php esc_html_e( 'Forum Replies Created', 'bbpress' ); ?></h2>
+		<h2 class="entry-title"><?php esc_html_e( 'Replies Created', 'bbpress' ); ?></h2>
 		<?php bbp_get_template_part( 'form', 'user-profile-reply-search' ); ?>
 	</div>
 	<div class="bbp-user-section">

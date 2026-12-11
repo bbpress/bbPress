@@ -28,7 +28,7 @@ do_action( 'bbp_template_before_user_mentions' ); ?>
 			<?php bbp_get_template_part( 'loop', 'search' ); ?>
 			<?php bbp_get_template_part( 'pagination', 'search' ); ?>
 		<?php else : ?>
-			<p><?php esc_html_e( 'No mentions found.', 'bbpress' ); ?></p>
+			<?php bbp_get_template_part( 'feedback', 'no-mentions' ); ?>
 		<?php endif; ?>
 	</div>
 </div>

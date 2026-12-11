@@ -99,6 +99,7 @@ Development for the next bbPress release is in progress. See the active
 
 - Show collapsible profile searches beside their headings, and add separate
   forum and topic searches to Subscriptions.
+- Shorten profile list headings and use the standard empty notice for Mentions.
 - Raised the minimum supported PHP version to 7.4 for bbPress 2.7.
 - Show when a topic is spammed or trashed in its single-topic description.
 - Changed subscription notifications to send one email per recipient, and

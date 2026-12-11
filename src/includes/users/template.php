@@ -2329,6 +2329,31 @@ function bbp_get_term_subscription_taxonomy_label() {
 }
 
 /**
+ * Get the current taxonomy's plural label for use within a sentence.
+ *
+ * @since 2.7.0 bbPress (r8764)
+ *
+ * @return string Lowercase taxonomy plural label.
+ */
+function bbp_get_term_subscription_taxonomy_sentence_label() {
+	$taxonomy = bbp_get_term_subscription_taxonomy();
+	$label    = bbp_get_term_subscription_taxonomy_label();
+	$retval   = function_exists( 'mb_strtolower' )
+		? mb_strtolower( $label, 'UTF-8' )
+		: strtolower( $label );
+
+	/**
+	 * Filters the taxonomy label used within the empty subscription message.
+	 *
+	 * @since 2.7.0 bbPress (r8764)
+	 *
+	 * @param string $retval Lowercase taxonomy plural label.
+	 * @param WP_Taxonomy|false $taxonomy Current taxonomy, or false when unavailable.
+	 */
+	return (string) apply_filters( 'bbp_get_term_subscription_taxonomy_sentence_label', $retval, $taxonomy );
+}
+
+/**
  * Get the current term subscription from the term loop.
  *
  * @since 2.7.0 bbPress (r8335)
