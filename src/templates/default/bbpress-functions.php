@@ -186,6 +186,7 @@ class BBP_Default extends BBP_Theme_Compat {
 	 * @since 2.1.0 bbPress (r3734)
 	 * @since 2.7.0 bbPress (r8370) Support topic-tag subscription links.
 	 * @since 2.7.0 bbPress (r8762) Add subscription profile controls.
+	 * @since 2.7.0 bbPress (r8763) Add profile search controls.
 	 * @return void
 	 */
 	public function enqueue_scripts() {
@@ -214,6 +215,14 @@ class BBP_Default extends BBP_Theme_Compat {
 		if ( bbp_is_subscriptions() ) {
 			$scripts['bbpress-user-subscriptions'] = array(
 				'file'         => 'js/user-subscriptions.js',
+				'dependencies' => array( 'jquery' )
+			);
+		}
+
+		// Profile search controls
+		if ( bbp_is_single_user() ) {
+			$scripts['bbpress-user-profile-search'] = array(
+				'file'         => 'js/user-profile-search.js',
 				'dependencies' => array( 'jquery' )
 			);
 		}

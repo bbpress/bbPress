@@ -19,9 +19,10 @@ do_action( 'bbp_template_before_user_engagements' ); ?>
 
 <div id="bbp-user-engagements" class="bbp-user-engagements">
 
-	<?php bbp_get_template_part( 'form', 'topic-search' ); ?>
-
-	<h2 class="entry-title"><?php esc_html_e( 'Topics Engaged In', 'bbpress' ); ?></h2>
+	<div class="bbp-user-section-header">
+		<h2 class="entry-title"><?php esc_html_e( 'Topics Engaged In', 'bbpress' ); ?></h2>
+		<?php bbp_get_template_part( 'form', 'user-profile-topic-search' ); ?>
+	</div>
 	<div class="bbp-user-section">
 
 		<?php if ( bbp_get_user_engagements() ) : ?>

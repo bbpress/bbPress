@@ -533,6 +533,116 @@ div.bbp-topic-tags {
 	margin-bottom: 10px;
 }
 
+#bbpress-forums .bbp-user-section-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+
+#bbpress-forums .bbp-user-section-header h2.entry-title {
+	min-width: 0;
+	padding-bottom: 0;
+}
+
+#bbpress-forums details.bbp-profile-search {
+	position: relative;
+	flex: 0 0 auto;
+	z-index: 1;
+}
+
+#bbpress-forums details.bbp-profile-search[open] {
+	z-index: 10;
+}
+
+#bbpress-forums .bbp-profile-search summary {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	border: 1px solid transparent;
+	border-bottom: 0;
+	list-style: none;
+	cursor: pointer;
+}
+
+#bbpress-forums .bbp-profile-search summary:hover,
+#bbpress-forums .bbp-profile-search summary:active {
+	border-radius: 3px;
+	background: rgba(127, 127, 127, 0.12);
+}
+
+#bbpress-forums .bbp-profile-search[open] summary {
+	position: relative;
+	z-index: 2;
+	border-color: #eee;
+	border-radius: 3px 3px 0 0;
+	background: var(--wp--preset--color--base, #fff);
+	color: var(--wp--preset--color--contrast, #333);
+}
+
+#bbpress-forums .bbp-profile-search summary::-webkit-details-marker {
+	display: none;
+}
+
+#bbpress-forums .bbp-profile-search summary svg {
+	display: block;
+	width: 22px;
+	height: 22px;
+}
+
+#bbpress-forums .bbp-profile-search summary:focus,
+#bbpress-forums .bbp-profile-search input:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+#bbpress-forums .bbp-profile-search summary:focus-visible,
+#bbpress-forums .bbp-profile-search input[type="submit"]:focus-visible {
+	opacity: 0.65;
+}
+
+#bbpress-forums .bbp-profile-search input[type="text"]:focus-visible {
+	border-color: currentcolor;
+}
+
+#bbpress-forums .bbp-profile-search div.bbp-search-form {
+	position: absolute;
+	top: 23px;
+	right: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	width: 22em;
+	max-width: calc(100vw - 2rem);
+	padding: 12px;
+	border: 1px solid #eee;
+	background: var(--wp--preset--color--base, #fff);
+	color: var(--wp--preset--color--contrast, #333);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+	float: none;
+	margin: 0;
+}
+
+#bbpress-forums .bbp-profile-search div.bbp-search-form form > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+#bbpress-forums .bbp-profile-search input[type="text"] {
+	flex: 1 1 12em;
+	min-width: 0;
+	width: auto;
+}
+
+#bbpress-forums .bbp-profile-search input[type="submit"] {
+	flex: 0 0 auto;
+}
+
 /* =Admin Links
 -------------------------------------------------------------- */
 

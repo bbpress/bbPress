@@ -329,6 +329,104 @@ function bbp_search_terms( $search_terms = '' ) {
 }
 
 /**
+ * Output the search terms for one search form.
+ *
+ * @since 2.7.0 bbPress (r8763)
+ *
+ * @param string $query_arg Search query argument.
+ * @return void
+ */
+function bbp_search_form_terms( $query_arg ) {
+	$search_terms = bbp_get_search_form_terms( $query_arg );
+	if ( false !== $search_terms ) {
+		echo esc_attr( $search_terms );
+	}
+}
+
+/**
+ * Get the unescaped search terms for one search form.
+ *
+ * @since 2.7.0 bbPress (r8763)
+ *
+ * @param string $query_arg Search query argument.
+ * @return string|false Sanitized search terms, or false when unavailable.
+ */
+function bbp_get_search_form_terms( $query_arg ) {
+	$search_terms = bbp_sanitize_search_request( $query_arg );
+	$search_terms = is_string( $search_terms ) ? $search_terms : false;
+
+	// Preserve the filter used by the existing search form template function.
+	$search_terms = apply_filters( 'bbp_get_search_terms', $search_terms, '' );
+
+	return is_string( $search_terms ) ? $search_terms : false;
+}
+
+/**
+ * Output the open attribute when a search form has terms.
+ *
+ * @since 2.7.0 bbPress (r8763)
+ *
+ * @param string $query_arg Search query argument.
+ * @return void
+ */
+function bbp_search_form_open( $query_arg ) {
+	echo esc_attr( bbp_get_search_form_open( $query_arg ) );
+}
+
+/**
+ * Get the open attribute when a search form has terms.
+ *
+ * @since 2.7.0 bbPress (r8763)
+ *
+ * @param string $query_arg Search query argument.
+ * @return string Leading space and open attribute, or an empty string.
+ */
+function bbp_get_search_form_open( $query_arg ) {
+	return bbp_get_search_form_terms( $query_arg ) ? ' open' : '';
+}
+
+/**
+ * Preserve the profile route when a GET search uses plain permalinks.
+ *
+ * @since 2.7.0 bbPress (r8763)
+ *
+ * @return void
+ */
+function bbp_search_form_profile_fields() {
+	if ( bbp_use_pretty_urls() || ! bbp_is_single_user() ) {
+		return;
+	}
+
+	$route_ids = array(
+		bbp_get_user_rewrite_id(),
+		bbp_get_user_topics_rewrite_id(),
+		bbp_get_user_replies_rewrite_id(),
+		bbp_get_user_favorites_rewrite_id(),
+		bbp_get_user_subscriptions_rewrite_id(),
+		bbp_get_user_engagements_rewrite_id()
+	);
+
+	// BuddyPress member tabs use their own query variables with plain URLs.
+	if ( function_exists( 'bp_is_user' ) && bp_is_user() && isset( buddypress()->members->rewrite_ids ) ) {
+		$route_ids = array_merge( $route_ids, array_values( buddypress()->members->rewrite_ids ) );
+	}
+
+	foreach ( array_unique( $route_ids ) as $route_id ) {
+		$value = get_query_var( $route_id );
+
+		if ( ! is_scalar( $value ) || '' === (string) $value ) {
+			continue;
+		}
+
+		printf(
+			'<input type="hidden" name="%s" value="%s" />',
+			esc_attr( $route_id ),
+			esc_attr( (string) $value )
+		);
+	}
+}
+
+/**
  * Get the search terms.
  *
  * @since 2.3.0 bbPress (r4579)

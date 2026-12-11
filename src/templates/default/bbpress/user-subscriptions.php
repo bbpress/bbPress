@@ -23,11 +23,12 @@ do_action( 'bbp_template_before_user_subscriptions' ); ?>
 
 		<div id="bbp-user-subscriptions" class="bbp-user-subscriptions">
 
-			<?php bbp_get_template_part( 'form', 'topic-search' ); ?>
-
 			<?php if ( bbp_is_subscription_subtype_active( 'post', bbp_get_forum_post_type() ) ) : ?>
 
-				<h2 class="entry-title"><?php esc_html_e( 'Subscribed Forums', 'bbpress' ); ?></h2>
+				<div class="bbp-user-section-header">
+					<h2 class="entry-title"><?php esc_html_e( 'Subscribed Forums', 'bbpress' ); ?></h2>
+					<?php bbp_get_template_part( 'form', 'user-profile-forum-search' ); ?>
+				</div>
 				<div class="bbp-user-section">
 
 					<?php if ( bbp_get_user_forum_subscriptions() ) : ?>
@@ -46,7 +47,10 @@ do_action( 'bbp_template_before_user_subscriptions' ); ?>
 
 			<?php if ( bbp_is_subscription_subtype_active( 'post', bbp_get_topic_post_type() ) ) : ?>
 
-				<h2 class="entry-title"><?php esc_html_e( 'Subscribed Topics', 'bbpress' ); ?></h2>
+				<div class="bbp-user-section-header">
+					<h2 class="entry-title"><?php esc_html_e( 'Subscribed Topics', 'bbpress' ); ?></h2>
+					<?php bbp_get_template_part( 'form', 'user-profile-topic-search' ); ?>
+				</div>
 				<div class="bbp-user-section">
 
 					<?php if ( bbp_get_user_topic_subscriptions() ) : ?>

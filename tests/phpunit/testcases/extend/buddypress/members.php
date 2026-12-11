@@ -69,6 +69,47 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * BuddyPress member tabs need their route fields in plain-permalink GET forms.
+	 *
+	 * @covers ::bbp_search_form_profile_fields
+	 */
+	public function test_profile_search_preserves_plain_buddypress_member_route() {
+		$member     = $this->factory->user->create_and_get();
+		$wp_query   = bbp_get_wp_query();
+		$query_vars = $wp_query->query_vars;
+		$rewrite   = buddypress()->members->rewrite_ids;
+
+		$this->set_permalink_structure();
+		buddypress()->displayed_user = (object) array( 'id' => $member->ID );
+
+		try {
+			foreach ( array(
+				'directory'             => 1,
+				'single_item'           => $member->user_nicename,
+				'single_item_component' => 'forums',
+				'single_item_action'    => bbp_get_user_subscriptions_slug()
+			) as $part => $value ) {
+				$wp_query->query_vars[ $rewrite[ $part ] ] = $value;
+			}
+
+			$this->assertTrue( bp_is_user() );
+			$this->assertTrue( bbp_is_single_user() );
+			$this->assertFalse( bbp_use_pretty_urls() );
+
+			ob_start();
+			bbp_search_form_profile_fields();
+			$output = ob_get_clean();
+
+			$this->assertStringContainsString( 'name="' . $rewrite['directory'] . '" value="1"', $output );
+			$this->assertStringContainsString( 'name="' . $rewrite['single_item'] . '" value="' . $member->user_nicename . '"', $output );
+			$this->assertStringContainsString( 'name="' . $rewrite['single_item_component'] . '" value="forums"', $output );
+			$this->assertStringContainsString( 'name="' . $rewrite['single_item_action'] . '" value="' . bbp_get_user_subscriptions_slug() . '"', $output );
+		} finally {
+			$wp_query->query_vars = $query_vars;
+		}
+	}
+
+	/**
 	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
 	 * @covers ::BBP_BuddyPress_Members::get_topics_created_url
 	 */

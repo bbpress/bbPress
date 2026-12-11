@@ -28,6 +28,75 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider profile_search_parts
+	 */
+	public function test_profile_search_parts_render_without_results( $type, $query_arg, $label ) {
+		$request = $_REQUEST;
+		add_filter( 'bbp_allow_search', '__return_true' );
+		add_filter( 'wp_using_themes', '__return_true' );
+
+		try {
+			$_REQUEST = array();
+
+			ob_start();
+			bbp_get_template_part( 'form', 'user-profile-' . $type . '-search' );
+			$output = ob_get_clean();
+
+			$this->assertStringContainsString( '<details class="bbp-profile-search">', $output );
+			$this->assertStringContainsString( $label, $output );
+
+			$_REQUEST[ $query_arg ] = 'No matches';
+			ob_start();
+			bbp_get_template_part( 'form', 'user-profile-' . $type . '-search' );
+			$this->assertStringContainsString( '<details class="bbp-profile-search" open>', ob_get_clean() );
+
+			add_filter( 'bbp_allow_search', '__return_false', 20 );
+			ob_start();
+			bbp_get_template_part( 'form', 'user-profile-' . $type . '-search' );
+			$this->assertSame( '', ob_get_clean() );
+		} finally {
+			$_REQUEST = $request;
+			remove_filter( 'bbp_allow_search', '__return_false', 20 );
+			remove_filter( 'wp_using_themes', '__return_true' );
+			remove_filter( 'bbp_allow_search', '__return_true' );
+		}
+	}
+
+	public static function profile_search_parts() {
+		return array(
+			'forum' => array( 'forum', 'fs', 'Search forums' ),
+			'topic' => array( 'topic', 'ts', 'Search topics' ),
+			'reply' => array( 'reply', 'rs', 'Search replies' )
+		);
+	}
+
+	public function test_favorites_profile_queries_once_with_search_part() {
+		$calls  = 0;
+		$filter = static function() use ( &$calls ) {
+			++$calls;
+
+			return false;
+		};
+
+		add_filter( 'bbp_get_user_favorites', $filter );
+		add_filter( 'wp_using_themes', '__return_true' );
+
+		try {
+			ob_start();
+			bbp_get_template_part( 'user', 'favorites' );
+			$output = ob_get_clean();
+
+			$this->assertSame( 1, $calls );
+			$this->assertStringContainsString( 'Favorite Forum Topics', $output );
+			$this->assertStringContainsString( '<details class="bbp-profile-search">', $output );
+			$this->assertStringContainsString( 'Oh, bother!', $output );
+		} finally {
+			remove_filter( 'wp_using_themes', '__return_true' );
+			remove_filter( 'bbp_get_user_favorites', $filter );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_user_id
 	 * @covers ::bbp_get_user_id
 	 */

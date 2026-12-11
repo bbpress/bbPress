@@ -116,6 +116,115 @@ class BBP_Tests_Search_Template_Search extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_search_form_terms
+	 * @covers ::bbp_get_search_form_terms
+	 * @covers ::bbp_search_form_open
+	 * @covers ::bbp_get_search_form_open
+	 */
+	public function test_bbp_search_form_terms_uses_only_its_query_argument() {
+		$request = $_REQUEST;
+
+		try {
+			$_REQUEST = array(
+				'fs' => 'Forum & more',
+				'ts' => 'Topic & more'
+			);
+			$this->assertSame( 'Forum & more', bbp_get_search_form_terms( 'fs' ) );
+			$this->assertFalse( bbp_get_search_form_terms( 'rs' ) );
+
+			$filter = static function( $terms, $passed_terms ) {
+				return ( 'Forum & more' === $terms && '' === $passed_terms )
+					? 'Filtered forums'
+					: $terms;
+			};
+			add_filter( 'bbp_get_search_terms', $filter, 10, 2 );
+			try {
+				$this->assertSame( 'Filtered forums', bbp_get_search_form_terms( 'fs' ) );
+				$this->assertSame( 'Topic & more', bbp_get_search_form_terms( 'ts' ) );
+			} finally {
+				remove_filter( 'bbp_get_search_terms', $filter, 10 );
+			}
+
+			ob_start();
+			bbp_search_form_terms( 'fs' );
+			$this->assertSame( 'Forum &amp; more', ob_get_clean() );
+
+			ob_start();
+			bbp_search_form_terms( 'ts' );
+			$this->assertSame( 'Topic &amp; more', ob_get_clean() );
+
+			ob_start();
+			bbp_search_form_terms( 'rs' );
+			$this->assertSame( '', ob_get_clean() );
+			$this->assertSame( ' open', bbp_get_search_form_open( 'fs' ) );
+			$this->assertSame( '', bbp_get_search_form_open( 'rs' ) );
+
+			ob_start();
+			bbp_search_form_open( 'fs' );
+			$this->assertSame( ' open', ob_get_clean() );
+
+			$_REQUEST['fs'] = array( array( 'invalid' ) );
+			$this->assertSame( '', bbp_get_search_form_terms( 'fs' ) );
+			$this->assertSame( '', bbp_get_search_form_open( 'fs' ) );
+		} finally {
+			$_REQUEST = $request;
+		}
+	}
+
+	/**
+	 * Plain-permalink profile searches need their profile query variables.
+	 *
+	 * @covers ::bbp_search_form_profile_fields
+	 */
+	public function test_forum_profile_search_preserves_plain_permalink_route() {
+		global $wp_query;
+
+		$permalinks  = get_option( 'permalink_structure' );
+		$query_vars  = $wp_query->query_vars;
+		$single_user = isset( $wp_query->bbp_is_single_user ) ? $wp_query->bbp_is_single_user : null;
+		$request_uri = $_SERVER['REQUEST_URI'];
+
+		add_filter( 'bbp_allow_search', '__return_true' );
+
+		try {
+			$this->set_permalink_structure();
+			$wp_query->bbp_is_single_user = true;
+			$wp_query->query_vars[ bbp_get_user_rewrite_id() ] = 42;
+			$wp_query->query_vars[ bbp_get_user_subscriptions_rewrite_id() ] = bbp_get_user_subscriptions_slug();
+			$_SERVER['REQUEST_URI'] = '/?bbp_user=42&bbp_subs=subscriptions';
+
+			foreach ( array( 'forum', 'topic', 'reply' ) as $type ) {
+				ob_start();
+				include BBP_PLUGIN_DIR . 'templates/default/bbpress/form-' . $type . '-search.php';
+				$output = ob_get_clean();
+
+				$this->assertStringContainsString( 'name="bbp_user" value="42"', $output );
+				$this->assertStringContainsString( 'name="bbp_subs" value="subscriptions"', $output );
+			}
+
+			$this->set_permalink_structure( '/%postname%/' );
+			$_SERVER['REQUEST_URI'] = '/forums/users/admin/subscriptions/page/3/';
+			ob_start();
+			include BBP_PLUGIN_DIR . 'templates/default/bbpress/form-forum-search.php';
+			$output = ob_get_clean();
+
+			$this->assertStringContainsString( 'action="' . esc_url( home_url( '/forums/users/admin/subscriptions/' ) ) . '"', $output );
+			$this->assertStringNotContainsString( 'name="bbp_user"', $output );
+		} finally {
+			remove_filter( 'bbp_allow_search', '__return_true' );
+			$this->set_permalink_structure( $permalinks );
+			$wp_query->query_vars = $query_vars;
+			$_SERVER['REQUEST_URI'] = $request_uri;
+
+			if ( null === $single_user ) {
+				unset( $wp_query->bbp_is_single_user );
+			} else {
+				$wp_query->bbp_is_single_user = $single_user;
+			}
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_search_terms
 	 * @covers ::bbp_search_terms
 	 * @covers ::bbp_get_search_results_url
