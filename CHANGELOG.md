@@ -190,6 +190,11 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Let bbPress pages use the available content width in Twenty Seventeen.
+- Corrected profile search popover positioning in right-to-left layouts.
+- Corrected topic, reply, and profile content widths in right-to-left layouts.
+- Corrected author avatar alignment in narrow right-to-left topic and reply
+  views.
 - Aligned topic metadata more consistently when it includes an author avatar.
 - Prevented forum, topic, and reply status checks from using an unrelated
   WordPress post when no bbPress content is selected.

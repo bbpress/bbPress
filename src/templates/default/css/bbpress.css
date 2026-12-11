@@ -39,6 +39,12 @@
 	line-height: 18px;
 }
 
+/* Twenty Seventeen marks bbPress views as having a sidebar, but page.php has none. */
+body.wp-theme-twentyseventeen.bbpress.has-sidebar .site-content-contain .wrap > #primary:only-child {
+	float: none;
+	width: 100%;
+}
+
 #bbpress-forums a,
 #bbpress-forums a:hover {
 	box-shadow: none;
@@ -295,6 +301,7 @@ li.bbp-topic-freshness {
 #bbpress-forums li.bbp-header .bbp-reply-content,
 #bbpress-forums li.bbp-footer .bbp-reply-content {
 	margin-left: 140px;
+	margin-right: 0;
 	padding: 0;
 	text-align: left;
 }
@@ -329,6 +336,7 @@ span.bbp-author-ip {
 #bbpress-forums div.bbp-topic-content,
 #bbpress-forums div.bbp-reply-content {
 	margin-left: 130px;
+	margin-right: 0;
 	padding: 12px 12px 12px 0;
 	text-align: left;
 	position: relative;
@@ -337,6 +345,7 @@ span.bbp-author-ip {
 #bbpress-forums .bbp-body div.bbp-topic-content,
 #bbpress-forums .bbp-body div.bbp-reply-content {
 	margin-left: 140px;
+	margin-right: 0;
 }
 
 /* Clearing hack */
@@ -484,6 +493,7 @@ span.bbp-author-ip {
 
 #bbpress-forums div.bbp-reply-to {
 	margin-left: 130px;
+	margin-right: 0;
 	padding: 12px 12px 12px 0;
 	text-align: right;
 }
@@ -628,6 +638,7 @@ div.bbp-topic-tags {
 	position: absolute;
 	top: 23px;
 	right: 0;
+	left: auto;
 	z-index: 1;
 	box-sizing: border-box;
 	width: 22em;
@@ -1511,6 +1522,7 @@ fieldset div.avatar {
 
 #bbpress-forums #bbp-user-body {
 	margin-left: 180px;
+	margin-right: 0;
 }
 
 body.my-account #bbpress-forums {
@@ -1626,6 +1638,7 @@ body.my-account #bbpress-forums {
 		margin: 10px;
 		min-height: 80px;
 		padding-left: 80px;
+		padding-right: 0;
 		position: relative;
 		text-align: left;
 		width: calc(100% - 100px);
@@ -1646,6 +1659,7 @@ body.my-account #bbpress-forums {
 		position: absolute;
 		top: 0;
 		left: 0;
+		right: auto;
 		width: 60px;
 		height: auto;
 		margin-top: 0;
@@ -1759,6 +1773,7 @@ body.my-account #bbpress-forums {
 	#bbpress-forums li.bbp-header div.bbp-topic-content,
 	#bbpress-forums li.bbp-header div.bbp-reply-content {
 		margin-left: 25%;
+		margin-right: 0;
 	}
 
 	#bbpress-forums div.bbp-template-notice img.avatar,
