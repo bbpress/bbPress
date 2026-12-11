@@ -190,6 +190,7 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Aligned topic metadata more consistently when it includes an author avatar.
 - Prevented forum, topic, and reply status checks from using an unrelated
   WordPress post when no bbPress content is selected.
 - Kept malformed profile URLs out of user links and malformed statistics out of

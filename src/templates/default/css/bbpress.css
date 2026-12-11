@@ -761,7 +761,7 @@ td.bbp-topic-counts {
 	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	vertical-align: bottom;
+	vertical-align: top;
 }
 
 /* Reveal full metadata when a link receives focus. */
