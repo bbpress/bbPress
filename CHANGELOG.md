@@ -196,8 +196,9 @@ Development for the next bbPress release is in progress. See the active
 - Corrected author avatar alignment in narrow right-to-left topic and reply
   views.
 - Aligned topic metadata more consistently when it includes an author avatar.
-- Prevented forum, topic, and reply status checks from using an unrelated
-  WordPress post when no bbPress content is selected.
+- Prevented forum, topic, and reply conditionals from treating an unrelated
+  WordPress post as bbPress content when no content is selected or another post
+  type's ID is passed.
 - Kept malformed profile URLs out of user links and malformed statistics out of
   forum count displays.
 - Restored public topic and reply statuses when saved previous statuses are

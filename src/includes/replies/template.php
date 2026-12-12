@@ -1198,7 +1198,7 @@ function bbp_is_reply_public( $reply_id = 0 ) {
 	$reply_id  = bbp_get_reply_id( $reply_id );
 	$status    = bbp_get_reply_status( $reply_id );
 	$public    = bbp_get_public_reply_statuses();
-	$is_public = in_array( $status, $public, true );
+	$is_public = bbp_is_reply( $reply_id ) && in_array( $status, $public, true );
 
 	/**
 	 * Filters whether the reply is publicly viewable.
@@ -1226,7 +1226,7 @@ function bbp_is_reply_published( $reply_id = 0 ) {
 	$status       = bbp_get_public_status_id();
 	$topic_status = bbp_is_topic_published( $topic_id );
 	$reply_status = ( bbp_get_reply_status( $reply_id ) === $status );
-	$retval       = ( $reply_status && $topic_status );
+	$retval       = bbp_is_reply( $reply_id ) && $reply_status && $topic_status;
 
 	/**
 	 * Filters whether the reply is not spam or deleted.
@@ -1250,7 +1250,7 @@ function bbp_is_reply_published( $reply_id = 0 ) {
 function bbp_is_reply_spam( $reply_id = 0 ) {
 	$reply_id     = bbp_get_reply_id( $reply_id );
 	$status       = bbp_get_spam_status_id();
-	$reply_status = bbp_get_reply_status( $reply_id ) === $status;
+	$reply_status = bbp_is_reply( $reply_id ) && ( bbp_get_reply_status( $reply_id ) === $status );
 
 	/**
 	 * Filters whether the reply is marked as spam.
@@ -1274,7 +1274,7 @@ function bbp_is_reply_spam( $reply_id = 0 ) {
 function bbp_is_reply_trash( $reply_id = 0 ) {
 	$reply_id     = bbp_get_reply_id( $reply_id );
 	$status       = bbp_get_trash_status_id();
-	$reply_status = bbp_get_reply_status( $reply_id ) === $status;
+	$reply_status = bbp_is_reply( $reply_id ) && ( bbp_get_reply_status( $reply_id ) === $status );
 
 	/**
 	 * Filters whether the reply is trashed.
@@ -1298,7 +1298,7 @@ function bbp_is_reply_trash( $reply_id = 0 ) {
 function bbp_is_reply_pending( $reply_id = 0 ) {
 	$reply_id     = bbp_get_reply_id( $reply_id );
 	$status       = bbp_get_pending_status_id();
-	$reply_status = bbp_get_reply_status( $reply_id ) === $status;
+	$reply_status = bbp_is_reply( $reply_id ) && ( bbp_get_reply_status( $reply_id ) === $status );
 
 	/**
 	 * Filters whether the reply is pending.
@@ -1322,7 +1322,7 @@ function bbp_is_reply_pending( $reply_id = 0 ) {
 function bbp_is_reply_private( $reply_id = 0 ) {
 	$reply_id     = bbp_get_reply_id( $reply_id );
 	$status       = bbp_get_private_status_id();
-	$reply_status = bbp_get_reply_status( $reply_id ) === $status;
+	$reply_status = bbp_is_reply( $reply_id ) && ( bbp_get_reply_status( $reply_id ) === $status );
 
 	/**
 	 * Filters whether the reply is private.
@@ -1347,7 +1347,7 @@ function bbp_is_reply_anonymous( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
 	$retval   = false;
 
-	if ( ! empty( $reply_id ) ) {
+	if ( ! empty( $reply_id ) && ( bbp_is_reply( $reply_id ) || bbp_is_topic( $reply_id ) ) ) {
 		if ( ! bbp_get_reply_author_id( $reply_id ) ) {
 			$retval = true;
 

@@ -1437,12 +1437,13 @@ function bbp_get_topic_revision_count( $topic_id = 0, $integer = false ) {
  */
 function bbp_is_topic_sticky( $topic_id = 0, $check_super = true ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
+	$is_topic = bbp_is_topic( $topic_id );
 	$forum_id = bbp_get_topic_forum_id( $topic_id );
 	$stickies = bbp_get_stickies( $forum_id );
-	$retval   = in_array( $topic_id, $stickies, true );
+	$retval   = $is_topic && in_array( $topic_id, $stickies, true );
 
 	// Maybe check super stickies
-	if ( ( false === $retval ) && ( true === $check_super ) ) {
+	if ( $is_topic && ( false === $retval ) && ( true === $check_super ) ) {
 		$retval = bbp_is_topic_super_sticky( $topic_id );
 	}
 
@@ -1469,7 +1470,7 @@ function bbp_is_topic_sticky( $topic_id = 0, $check_super = true ) {
 function bbp_is_topic_super_sticky( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
 	$stickies = bbp_get_super_stickies();
-	$retval   = in_array( $topic_id, $stickies, true );
+	$retval   = bbp_is_topic( $topic_id ) && in_array( $topic_id, $stickies, true );
 
 	/**
 	 * Filters whether the topic is a super sticky.
@@ -1531,7 +1532,7 @@ function bbp_get_topic_status( $topic_id = 0 ) {
 function bbp_is_topic_closed( $topic_id = 0 ) {
 	$topic_id     = bbp_get_topic_id( $topic_id );
 	$status       = bbp_get_closed_status_id();
-	$topic_status = ( bbp_get_topic_status( $topic_id ) === $status );
+	$topic_status = bbp_is_topic( $topic_id ) && ( bbp_get_topic_status( $topic_id ) === $status );
 
 	/**
 	 * Filters whether the topic is closed to new replies.
@@ -1556,7 +1557,7 @@ function bbp_is_topic_closed( $topic_id = 0 ) {
 function bbp_is_topic_open( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
 
-	return ! empty( $topic_id ) && ! bbp_is_topic_closed( $topic_id );
+	return bbp_is_topic( $topic_id ) && ! bbp_is_topic_closed( $topic_id );
 }
 
 /**
@@ -1577,7 +1578,7 @@ function bbp_is_topic_public( $topic_id = 0 ) {
 	$topic_id  = bbp_get_topic_id( $topic_id );
 	$status    = bbp_get_topic_status( $topic_id );
 	$public    = bbp_get_public_topic_statuses();
-	$is_public = in_array( $status, $public, true );
+	$is_public = bbp_is_topic( $topic_id ) && in_array( $status, $public, true );
 
 	/**
 	 * Filters whether the topic is publicly viewable.
@@ -1601,7 +1602,7 @@ function bbp_is_topic_public( $topic_id = 0 ) {
 function bbp_is_topic_published( $topic_id = 0 ) {
 	$topic_id     = bbp_get_topic_id( $topic_id );
 	$status       = bbp_get_public_status_id();
-	$topic_status = ( bbp_get_topic_status( $topic_id ) === $status );
+	$topic_status = bbp_is_topic( $topic_id ) && ( bbp_get_topic_status( $topic_id ) === $status );
 
 	/**
 	 * Filters whether a topic is published.
@@ -1625,7 +1626,7 @@ function bbp_is_topic_published( $topic_id = 0 ) {
 function bbp_is_topic_spam( $topic_id = 0 ) {
 	$topic_id     = bbp_get_topic_id( $topic_id );
 	$status       = bbp_get_spam_status_id();
-	$topic_status = ( bbp_get_topic_status( $topic_id ) === $status );
+	$topic_status = bbp_is_topic( $topic_id ) && ( bbp_get_topic_status( $topic_id ) === $status );
 
 	/**
 	 * Filters whether the topic is marked as spam.
@@ -1649,7 +1650,7 @@ function bbp_is_topic_spam( $topic_id = 0 ) {
 function bbp_is_topic_trash( $topic_id = 0 ) {
 	$topic_id     = bbp_get_topic_id( $topic_id );
 	$status       = bbp_get_trash_status_id();
-	$topic_status = ( bbp_get_topic_status( $topic_id ) === $status );
+	$topic_status = bbp_is_topic( $topic_id ) && ( bbp_get_topic_status( $topic_id ) === $status );
 
 	/**
 	 * Filters whether the topic is trashed.
@@ -1673,7 +1674,7 @@ function bbp_is_topic_trash( $topic_id = 0 ) {
 function bbp_is_topic_pending( $topic_id = 0 ) {
 	$topic_id     = bbp_get_topic_id( $topic_id );
 	$status       = bbp_get_pending_status_id();
-	$topic_status = ( bbp_get_topic_status( $topic_id ) === $status );
+	$topic_status = bbp_is_topic( $topic_id ) && ( bbp_get_topic_status( $topic_id ) === $status );
 
 	/**
 	 * Filters whether the topic is pending.
@@ -1697,7 +1698,7 @@ function bbp_is_topic_pending( $topic_id = 0 ) {
 function bbp_is_topic_private( $topic_id = 0 ) {
 	$topic_id     = bbp_get_topic_id( $topic_id );
 	$status       = bbp_get_private_status_id();
-	$topic_status = ( bbp_get_topic_status( $topic_id ) === $status );
+	$topic_status = bbp_is_topic( $topic_id ) && ( bbp_get_topic_status( $topic_id ) === $status );
 
 	/**
 	 * Filters whether the topic is private.
@@ -1722,7 +1723,7 @@ function bbp_is_topic_anonymous( $topic_id = 0 ) {
 	$topic_id = bbp_get_topic_id( $topic_id );
 	$retval   = false;
 
-	if ( ! empty( $topic_id ) ) {
+	if ( ! empty( $topic_id ) && bbp_is_topic( $topic_id ) ) {
 		if ( ! bbp_get_topic_author_id( $topic_id ) ) {
 			$retval = true;
 

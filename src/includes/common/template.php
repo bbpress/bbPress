@@ -294,9 +294,10 @@ function bbp_is_forum( $post_id = 0 ) {
 
 	// Assume false
 	$retval = false;
+	$type   = ! empty( $post_id ) ? get_post_type( $post_id ) : '';
 
 	// Supplied ID is a forum
-	if ( ! empty( $post_id ) && ( bbp_get_forum_post_type() === get_post_type( $post_id ) ) ) {
+	if ( ! empty( $type ) && ( 0 === strcasecmp( bbp_get_forum_post_type(), $type ) ) ) {
 		$retval = true;
 	}
 
@@ -427,9 +428,10 @@ function bbp_is_topic( $post_id = 0 ) {
 
 	// Assume false
 	$retval = false;
+	$type   = ! empty( $post_id ) ? get_post_type( $post_id ) : '';
 
 	// Supplied ID is a topic
-	if ( ! empty( $post_id ) && ( bbp_get_topic_post_type() === get_post_type( $post_id ) ) ) {
+	if ( ! empty( $type ) && ( 0 === strcasecmp( bbp_get_topic_post_type(), $type ) ) ) {
 		$retval = true;
 	}
 
@@ -746,9 +748,10 @@ function bbp_is_reply( $post_id = 0 ) {
 
 	// Assume false
 	$retval = false;
+	$type   = ! empty( $post_id ) ? get_post_type( $post_id ) : '';
 
 	// Supplied ID is a reply
-	if ( ! empty( $post_id ) && ( bbp_get_reply_post_type() === get_post_type( $post_id ) ) ) {
+	if ( ! empty( $type ) && ( 0 === strcasecmp( bbp_get_reply_post_type(), $type ) ) ) {
 		$retval = true;
 	}
 

@@ -2143,7 +2143,7 @@ function bbp_get_forum_type( $forum_id = 0 ) {
 function bbp_is_forum_category( $forum_id = 0 ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
 	$type     = bbp_get_forum_type( $forum_id );
-	$retval   = ( ! empty( $type ) && 'category' === $type );
+	$retval   = bbp_is_forum( $forum_id ) && ( 'category' === $type );
 
 	/**
 	 * Filters whether the forum is a category.
@@ -2169,7 +2169,7 @@ function bbp_is_forum_category( $forum_id = 0 ) {
 function bbp_is_forum_open( $forum_id = 0, $check_ancestors = true ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
 
-	return ! empty( $forum_id ) && ! bbp_is_forum_closed( $forum_id, $check_ancestors );
+	return bbp_is_forum( $forum_id ) && ! bbp_is_forum_closed( $forum_id, $check_ancestors );
 }
 
 /**
@@ -2222,16 +2222,17 @@ function bbp_is_forum_status( $forum_id, $status_name, $check_ancestors = true, 
 	$retval       = false;
 	$operator     = strtoupper( $operator );
 	$forum_id     = bbp_get_forum_id( $forum_id );
+	$is_forum     = bbp_is_forum( $forum_id );
 	$forum_status = bbp_get_forum_status( $forum_id );
 
 	// Quickly compare statuses of first forum ID
-	if ( $status_name === $forum_status ) {
+	if ( $is_forum && ( $status_name === $forum_status ) ) {
 		$retval = true;
 		++$count;
 	}
 
 	// Let's check the forum's ancestors too
-	if ( ! empty( $check_ancestors ) ) {
+	if ( $is_forum && ! empty( $check_ancestors ) ) {
 
 		// Adjust the ancestor check based on the count
 		switch ( $operator ) {
@@ -2305,8 +2306,8 @@ function bbp_is_forum_public( $forum_id = 0, $check_ancestors = true ) {
 	$forum_id = bbp_get_forum_id( $forum_id );
 
 	// Check if the forum and all of its ancestors are public
-	$forum_ids = ! empty( $forum_id ) ? array( $forum_id ) : array();
-	if ( $check_ancestors && ! empty( $forum_id ) ) {
+	$forum_ids = bbp_is_forum( $forum_id ) ? array( $forum_id ) : array();
+	if ( $check_ancestors && ! empty( $forum_ids ) ) {
 		$forum_ids = array_merge( $forum_ids, bbp_get_forum_ancestors( $forum_id ) );
 	}
 
@@ -2425,7 +2426,8 @@ function bbp_is_forum_restricted( $forum_id = 0, $check_ancestors = false ) {
 
 	foreach ( $visibility_ids as $visibility_id ) {
 		if ( ! bbp_is_forum( $visibility_id ) ) {
-			continue;
+			$unclassified = true;
+			break;
 		}
 
 		$is_classified = bbp_is_forum_public( $visibility_id, false )
@@ -2510,16 +2512,17 @@ function bbp_is_forum_visibility( $forum_id, $status_name, $check_ancestors = tr
 	$retval     = false;
 	$operator   = strtoupper( $operator );
 	$forum_id   = bbp_get_forum_id( $forum_id );
+	$is_forum   = bbp_is_forum( $forum_id );
 	$visibility = bbp_get_forum_visibility( $forum_id );
 
 	// Quickly compare visibility of first forum ID
-	if ( $status_name === $visibility ) {
+	if ( $is_forum && ( $status_name === $visibility ) ) {
 		$retval = true;
 		++$count;
 	}
 
 	// Let's check the forum's ancestors too
-	if ( ! empty( $check_ancestors ) ) {
+	if ( $is_forum && ! empty( $check_ancestors ) ) {
 
 		// Adjust the ancestor check based on the count
 		switch ( $operator ) {
