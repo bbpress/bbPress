@@ -1546,6 +1546,53 @@ class BBP_Tests_Extend_BuddyPress_Groups extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_user_topics_started
+	 * @covers ::bbp_get_user_replies_created
+	 * @covers ::bbp_repair_forum_visibility
+	 * @ticket 2829
+	 */
+	public function test_private_group_forum_content_appears_on_member_profile_after_visibility_repair() {
+		$creator_id  = $this->factory->user->create();
+		$member_id   = $this->factory->user->create();
+		$outsider_id = $this->factory->user->create();
+		$group_id   = $this->bp_factory->group->create( array( 'creator_id' => $creator_id, 'status' => 'private' ) );
+		$forum_id   = $this->factory->forum->create();
+		$child_id   = $this->factory->forum->create( array( 'post_parent' => $forum_id, 'post_status' => bbp_get_private_status_id() ) );
+		$topic_id   = $this->factory->topic->create( array(
+			'post_author' => $member_id,
+			'post_parent' => $child_id,
+			'topic_meta'  => array( 'forum_id' => $child_id ),
+		) );
+		$reply_id   = $this->factory->reply->create( array(
+			'post_author' => $member_id,
+			'post_parent' => $topic_id,
+			'reply_meta'  => array( 'forum_id' => $child_id, 'topic_id' => $topic_id ),
+		) );
+
+		bbp_set_user_role( $member_id, bbp_get_participant_role() );
+		bbp_set_user_role( $outsider_id, bbp_get_participant_role() );
+		groups_join_group( $group_id, $member_id );
+		$this->attach_forum_to_group( $forum_id, $group_id );
+		bbp_privatize_forum( $forum_id );
+		$this->group_extension = new BBP_Forums_Group_Extension();
+		delete_option( '_bbp_private_forums' );
+		delete_option( '_bbp_hidden_forums' );
+		$this->assertTrue( bbp_repair_forum_visibility() );
+		$this->assertEqualSets( array( $forum_id, $child_id ), bbp_get_private_forum_ids() );
+		$this->assertSame( array(), bbp_get_hidden_forum_ids() );
+
+		$this->set_current_user( $member_id );
+		$this->assertTrue( bbp_get_user_topics_started( array( 'author' => $member_id ) ) );
+		$this->assertContains( $topic_id, wp_list_pluck( bbpress()->topic_query->posts, 'ID' ) );
+		$this->assertTrue( bbp_get_user_replies_created( array( 'author' => $member_id ) ) );
+		$this->assertContains( $reply_id, wp_list_pluck( bbpress()->reply_query->posts, 'ID' ) );
+
+		$this->set_current_user( $outsider_id );
+		$this->assertFalse( bbp_get_user_topics_started( array( 'author' => $member_id ) ) );
+		$this->assertFalse( bbp_get_user_replies_created( array( 'author' => $member_id ) ) );
+	}
+
+	/**
 	 * @covers ::BBP_Forums_Group_Extension::exclude_group_forum_ids
 	 */
 	public function test_private_group_forum_excludes_descendants_below_trashed_forum() {

@@ -166,6 +166,64 @@ class BBP_Tests_Users_Functions_Profile_Content_Visibility extends BBP_UnitTestC
 	/**
 	 * @covers ::bbp_get_user_topics_started
 	 * @covers ::bbp_get_user_replies_created
+	 * @covers ::bbp_admin_repair_forum_visibility
+	 * @ticket 2829
+	 */
+	public function test_participant_sees_own_content_in_private_forum_after_visibility_repair() {
+		$user_id = $this->factory->user->create( array( 'role' => bbp_get_participant_role() ) );
+		$posts   = array();
+
+		foreach ( array( 'public', 'private', 'hidden' ) as $visibility ) {
+			$forum_id = $this->factory->forum->create( array( 'post_status' => $visibility ) );
+			$topic_id = $this->factory->topic->create( array(
+				'post_author' => $user_id,
+				'post_parent' => $forum_id,
+				'topic_meta'  => array( 'forum_id' => $forum_id ),
+			) );
+			$reply_id = $this->factory->reply->create( array(
+				'post_author' => $user_id,
+				'post_parent' => $topic_id,
+				'reply_meta'  => array( 'forum_id' => $forum_id, 'topic_id' => $topic_id ),
+			) );
+
+			$posts[ "{$visibility}_forum" ] = $forum_id;
+			$posts[ "{$visibility}_topic" ] = $topic_id;
+			$posts[ "{$visibility}_reply" ] = $reply_id;
+		}
+
+		$this->set_current_user( $user_id );
+		$this->assertTrue( current_user_can( 'read_private_forums' ) );
+		$this->assertFalse( current_user_can( 'read_hidden_forums' ) );
+		update_option( '_bbp_private_forums', array() );
+		update_option( '_bbp_hidden_forums', array( $posts['private_forum'], $posts['hidden_forum'] ) );
+		$this->assertContains( $posts['private_forum'], bbp_get_hidden_forum_ids() );
+		$this->assertNotContains( $posts['private_forum'], bbp_get_excluded_forum_ids() );
+		$this->assertSame( $posts['private_forum'], bbp_get_topic_forum_id( $posts['private_topic'] ) );
+		$this->assertTrue( bbp_get_user_topics_started( array( 'author' => $user_id ) ) );
+		$this->assertContains( $posts['private_topic'], wp_list_pluck( bbpress()->topic_query->posts, 'ID' ) );
+		$this->assertTrue( bbp_get_user_replies_created( array( 'author' => $user_id ) ) );
+		$this->assertContains( $posts['private_reply'], wp_list_pluck( bbpress()->reply_query->posts, 'ID' ) );
+
+		$this->assertSame( 0, bbp_admin_repair_forum_visibility()[0] );
+		$this->assertSame( array( $posts['private_forum'] ), bbp_get_private_forum_ids() );
+		$this->assertSame( array( $posts['hidden_forum'] ), bbp_get_hidden_forum_ids() );
+
+		$this->assertTrue( bbp_get_user_topics_started( array( 'author' => $user_id ) ) );
+		$topic_ids = wp_list_pluck( bbpress()->topic_query->posts, 'ID' );
+		$this->assertContains( $posts['public_topic'], $topic_ids );
+		$this->assertContains( $posts['private_topic'], $topic_ids );
+		$this->assertNotContains( $posts['hidden_topic'], $topic_ids );
+
+		$this->assertTrue( bbp_get_user_replies_created( array( 'author' => $user_id ) ) );
+		$reply_ids = wp_list_pluck( bbpress()->reply_query->posts, 'ID' );
+		$this->assertContains( $posts['public_reply'], $reply_ids );
+		$this->assertContains( $posts['private_reply'], $reply_ids );
+		$this->assertNotContains( $posts['hidden_reply'], $reply_ids );
+	}
+
+	/**
+	 * @covers ::bbp_get_user_topics_started
+	 * @covers ::bbp_get_user_replies_created
 	 */
 	public function test_logged_out_user_does_not_see_pending_content() {
 		$author_id     = $this->factory->user->create();
