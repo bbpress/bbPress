@@ -1415,12 +1415,15 @@ function bbp_get_group_forums_root_id( $default = 0 ) {
 }
 
 /**
- * Checks if BuddyPress Group Forums are enabled.
+ * Checks whether BuddyPress Group Forums are enabled in bbPress.
+ *
+ * Returns the filtered setting even when BuddyPress or its Groups component
+ * is inactive. Callers that need runtime availability must check separately.
  *
  * @since 2.1.0 bbPress (r3575)
  *
  * @param bool|int $default Optional. Default value true.
- * @return bool Is group forums enabled or not.
+ * @return bool Whether Group Forums are enabled in bbPress.
  */
 function bbp_is_group_forums_active( $default = 1 ) {
 
