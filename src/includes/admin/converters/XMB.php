@@ -643,7 +643,7 @@ class XMB extends BBP_Converter_Base {
 	}
 
 	/**
-	 * Translate the forum type from XMB v1.9.11.13 Capitalised case to WordPress's non-capatilise case strings.
+	 * Translate the forum type from XMB v1.9.11.13 Capitalised case to WordPress's non-capitalised case strings.
 	 *
 	 * @param int $status XMB v1.9.11.13 numeric forum type.
 	 * @return string bbPress forum type.

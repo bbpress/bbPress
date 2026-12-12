@@ -1437,7 +1437,7 @@ function bbp_repair_forum_visibility() {
 		)
 	);
 
-	// Enable forum visibilty normalization
+	// Enable forum visibility normalization
 	add_action( 'pre_get_posts', 'bbp_pre_get_posts_normalize_forum_visibility', 4 );
 
 	// Reset the $post global

@@ -36,7 +36,7 @@ function bbp_add_user_form_role_field() {
 					? sanitize_key( $_POST['bbp-forums-role'] )
 					: bbp_get_default_role();
 
-				// Get the folum roles
+				// Get the forum roles
 				$dynamic_roles = bbp_get_dynamic_roles();
 
 				// Only keymasters can set other keymasters

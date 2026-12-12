@@ -1731,7 +1731,7 @@ function bbp_reply_author_url( $reply_id = 0 ) {
 function bbp_get_reply_author_url( $reply_id = 0 ) {
 	$reply_id = bbp_get_reply_id( $reply_id );
 
-	// Check for anonymous user or non-existant user
+	// Check for anonymous user or non-existent user
 	if ( ! bbp_is_reply_anonymous( $reply_id ) && bbp_user_has_profile( bbp_get_reply_author_id( $reply_id ) ) ) {
 		$author_url = bbp_get_user_profile_url( bbp_get_reply_author_id( $reply_id ) );
 	} else {
@@ -1856,7 +1856,7 @@ function bbp_get_reply_author_role( $args = array() ) {
 	$after_html  = bbp_get_string_arg( $r, 'after' );
 	$role_class  = bbp_get_string_arg( $r, 'class' );
 
-	// Backwards compatibilty with old 'class' argument
+	// Backwards compatibility with old 'class' argument
 	if ( ! empty( $role_class ) ) {
 		$author_role = sprintf( '%1$s<div class="%2$s">%3$s</div>%4$s', $before_html, esc_attr( $role_class ), esc_html( $role ), $after_html );
 

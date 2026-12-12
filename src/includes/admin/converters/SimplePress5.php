@@ -589,7 +589,7 @@ class SimplePress5 extends BBP_Converter_Base {
 		$simplepress_markup = $field;
 		$simplepress_markup = html_entity_decode( $simplepress_markup );
 
-		// Replace any SimplePress smilies from path '/sp-resources/forum-smileys/sf-smily.gif' with the equivelant WordPress Smilie
+		// Replace any SimplePress smilies from path '/sp-resources/forum-smileys/sf-smily.gif' with the equivalent WordPress Smilie
 		$simplepress_markup = $this->replace_string( '/\<img src=(.*?)\/sp-resources\/forum-smileys\/sf-confused\.gif(.*?)\" \/>/',     ':?',      $simplepress_markup );
 		$simplepress_markup = $this->replace_string( '/\<img src=(.*?)\/sp-resources\/forum-smileys\/sf-cool\.gif(.*?)\" \/>/',        ':cool:',   $simplepress_markup );
 		$simplepress_markup = $this->replace_string( '/\<img src=(.*?)\/sp-resources\/forum-smileys\/sf-cry\.gif(.*?)\" \/>/',         ':cry:',    $simplepress_markup );

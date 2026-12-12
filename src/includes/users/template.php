@@ -3149,7 +3149,7 @@ function bbp_edit_user_forums_role() {
 		? $all_roles[ $user_role ]['name']
 		: '';
 
-	// Get the folum roles
+	// Get the forum roles
 	$dynamic_roles = bbp_get_user_editable_forum_roles( bbp_get_displayed_user_id() ); ?>
 
 	<select name="bbp-forums-role" id="bbp-forums-role">
@@ -4271,7 +4271,7 @@ function bbp_get_forums_for_current_user( $args = array() ) {
 	// Get the forums
 	$forums = get_posts( $r );
 
-	// No availabe forums
+	// No available forums
 	if ( empty( $forums ) ) {
 		$forums = false;
 	}

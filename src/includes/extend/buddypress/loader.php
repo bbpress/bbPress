@@ -80,7 +80,7 @@ class BBP_Forums_Component extends BP_Component {
 		// Members modifications
 		$includes[] = 'members.php';
 
-		// BuddyPress Notfications Extension functions
+		// BuddyPress Notifications Extension functions
 		if ( bp_is_active( 'notifications' ) ) {
 			$includes[] = 'notifications.php';
 		}

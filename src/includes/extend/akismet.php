@@ -1002,7 +1002,7 @@ class BBP_Akismet {
 	/** Admin *****************************************************************/
 
 	/**
-	 * Add Aksimet History meta-boxes to topics and replies.
+	 * Add Akismet History meta-boxes to topics and replies.
 	 *
 	 * @since 2.4.0 bbPress (r5050)
 	 * @return void

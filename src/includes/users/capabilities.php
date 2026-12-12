@@ -1322,7 +1322,7 @@ function bbp_make_spam_user( $user_id = 0 ) {
 		return false;
 	}
 
-	// Arm the torpedos
+	// Arm the torpedoes
 	$bbp_db = bbp_db();
 
 	// Get the blog IDs of the user to mark as spam
@@ -1410,7 +1410,7 @@ function bbp_make_ham_user( $user_id = 0 ) {
 		return false;
 	}
 
-	// Arm the torpedos
+	// Arm the torpedoes
 	$bbp_db = bbp_db();
 
 	// Get the blog IDs of the user to mark as spam

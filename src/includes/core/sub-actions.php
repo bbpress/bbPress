@@ -8,7 +8,7 @@
  * own in a safe and reliable way.
  *
  * We do this in bbPress by mirroring existing WordPress hooks in many places
- * allowing dependant plugins to hook into the bbPress specific ones, thus
+ * allowing dependent plugins to hook into the bbPress specific ones, thus
  * guaranteeing proper code execution only when bbPress is active.
  *
  * The following functions are wrappers for hooks, allowing them to be

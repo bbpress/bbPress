@@ -671,7 +671,7 @@ class Invision extends BBP_Converter_Base {
 		// Replace '[/font]' with ''
 		$invision_markup = $this->replace_string( '/\[\/font\]/', '',     $invision_markup );
 
-		// Replace any Invision smilies from path '/sp-resources/forum-smileys/sf-smily.gif' with the equivelant WordPress Smilie
+		// Replace any Invision smilies from path '/sp-resources/forum-smileys/sf-smily.gif' with the equivalent WordPress Smilie
 		$invision_markup = $this->replace_string( '/\<img src=(.*?)EMO\_DIR(.*?)bbc_emoticon(.*?)alt=\'(.*?)\' \/\>/', '$4', $invision_markup );
 		$invision_markup = $this->replace_string( '/\:angry\:/',    ':mad:',     $invision_markup );
 		$invision_markup = $this->replace_string( '/\:mellow\:/',   ':neutral:', $invision_markup );

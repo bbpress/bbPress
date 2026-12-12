@@ -1319,7 +1319,7 @@ class BBP_Topics_Admin {
 			}
 
 			// Sticky
-			// Dont show sticky if topic is spam, trash or pending
+			// Don't show sticky if topic is spam, trash or pending
 			if ( ! bbp_is_topic_spam( $topic->ID ) && ! bbp_is_topic_trash( $topic->ID ) && ! bbp_is_topic_pending( $topic->ID ) && ( ! bbp_is_topic_super_sticky( $topic->ID ) || current_user_can( 'moderate' ) ) ) {
 				$args = array(
 					'topic_id' => $topic->ID,

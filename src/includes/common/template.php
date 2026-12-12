@@ -2212,7 +2212,7 @@ function bbp_get_dropdown( $args = array() ) {
 		$retval .= walk_page_dropdown_tree( $r['posts'], 0, $r );
 	}
 
-	// Close the selecet tag
+	// Close the select tag
 	if ( empty( $r['options_only'] ) ) {
 		$retval .= '</select>';
 	}
@@ -2485,7 +2485,7 @@ function bbp_get_the_content( $args = array() ) {
 	$post_content     = is_callable( $content_callback ) ? call_user_func( $content_callback ) : '';
 	$post_content     = bbp_parse_string( $post_content );
 
-	// Start an output buffor
+	// Start an output buffer
 	ob_start();
 
 	// Output something before the editor

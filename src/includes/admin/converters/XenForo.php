@@ -102,7 +102,7 @@ class XenForo extends BBP_Converter_Base {
 		);
 
 		// Forum slug (Clean name to avoid conflicts)
-		// 'node_name' only has slug for explictly named forums
+		// 'node_name' only has slug for explicitly named forums
 		$this->field_map[] = array(
 			'from_tablename'  => 'node',
 			'from_fieldname'  => 'node_name',
@@ -728,7 +728,7 @@ class XenForo extends BBP_Converter_Base {
 	}
 
 	/**
-	 * Translate the forum type from XenForo Capitalised case to WordPress's non-capatilise case strings.
+	 * Translate the forum type from XenForo Capitalised case to WordPress's non-capitalised case strings.
 	 *
 	 * @param int $status XenForo numeric forum type.
 	 * @return string bbPress forum type.

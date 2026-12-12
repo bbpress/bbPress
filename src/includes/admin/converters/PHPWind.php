@@ -651,7 +651,7 @@ class PHPWind extends BBP_Converter_Base {
 	}
 
 	/**
-	 * Translate the forum type from PHPWind v9.x Capitalised case to WordPress's non-capatilise case strings.
+	 * Translate the forum type from PHPWind v9.x Capitalised case to WordPress's non-capitalised case strings.
 	 *
 	 * @param int $status PHPWind v9.x numeric forum type.
 	 * @return string bbPress forum type.

@@ -1947,7 +1947,7 @@ function bbp_split_topic_handler( $action = '' ) {
 	/** Split Replies *********************************************************/
 
 	// get_posts() is not used because it doesn't allow us to use '>='
-	// comparision without a filter.
+	// comparison without a filter.
 	$bbp_db        = bbp_db();
 	$query         = $bbp_db->prepare( "SELECT * FROM {$bbp_db->posts} WHERE {$bbp_db->posts}.post_date >= %s AND {$bbp_db->posts}.post_parent = %d AND {$bbp_db->posts}.post_type = %s ORDER BY {$bbp_db->posts}.post_date ASC", $from_reply->post_date, $source_topic->ID, bbp_get_reply_post_type() );
 	$replies       = (array) $bbp_db->get_results( $query );
