@@ -321,6 +321,10 @@ function bbp_get_forum_id( $forum_id = 0 ) {
 	} elseif ( bbp_is_single_topic() ) {
 		$bbp_forum_id = bbp_get_topic_forum_id();
 
+	// Currently viewing a reply
+	} elseif ( bbp_is_single_reply() ) {
+		$bbp_forum_id = bbp_get_reply_forum_id();
+
 	// Fallback
 	} else {
 		$bbp_forum_id = 0;

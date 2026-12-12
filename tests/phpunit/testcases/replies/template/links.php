@@ -56,6 +56,61 @@ class BBP_Tests_Replies_Template_Links extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_reply_to_link
+	 * @ticket 3275
+	 */
+	public function test_reply_to_link_on_single_reply_opens_topic_form() {
+		$this->with_keymaster_reply( function ( $reply_id, $topic_id ) {
+			add_filter( 'bbp_is_single_reply', '__return_true' );
+			add_filter( 'bbp_thread_replies', '__return_true' );
+
+			try {
+				$link = bbp_get_reply_to_link( array( 'id' => $reply_id ) );
+
+				$this->assertNotNull( $link );
+				$this->assertStringContainsString( esc_url( bbp_get_topic_permalink( $topic_id ) ), $link );
+				$this->assertStringContainsString( 'bbp_reply_to=' . $reply_id, $link );
+				$this->assertStringContainsString( '#new-post', $link );
+				$this->assertStringNotContainsString( 'onclick=', $link );
+			} finally {
+				remove_filter( 'bbp_is_single_reply', '__return_true' );
+				remove_filter( 'bbp_thread_replies', '__return_true' );
+			}
+		} );
+	}
+
+	/**
+	 * @covers ::bbp_get_reply_to_link
+	 * @covers ::bbp_get_forum_id
+	 * @ticket 3275
+	 */
+	public function test_participant_can_reply_from_single_reply_page() {
+		$this->with_keymaster_reply( function ( $reply_id, $topic_id, $forum_id ) {
+			$user_id = $this->factory->user->create();
+			bbp_set_user_role( $user_id, bbp_get_participant_role() );
+			$this->set_current_user( $user_id );
+			wp_update_post( array( 'ID' => $reply_id, 'post_author' => $user_id ) );
+			remove_action( 'bbp_register', 'bbp_register_blocks', 10 );
+			try {
+				$this->go_to( bbp_get_reply_permalink( $reply_id ) );
+			} finally {
+				add_action( 'bbp_register', 'bbp_register_blocks', 10 );
+			}
+
+			$this->assertTrue( bbp_is_single_reply() );
+			$this->assertSame( $forum_id, bbp_get_forum_id() );
+			$this->assertTrue( bbp_current_user_can_access_create_reply_form() );
+
+			$link = bbp_get_reply_to_link( array( 'id' => $reply_id ) );
+			$this->assertNotNull( $link );
+			$this->assertStringContainsString( esc_url( bbp_get_topic_permalink( $topic_id ) ), $link );
+			$this->assertStringContainsString( '#new-post', $link );
+			wp_update_post( array( 'ID' => $topic_id, 'post_status' => bbp_get_closed_status_id() ) );
+			$this->assertNull( bbp_get_reply_to_link( array( 'id' => $reply_id ) ) );
+		} );
+	}
+
+	/**
 	 * @covers ::bbp_cancel_reply_to_link
 	 * @covers ::bbp_get_cancel_reply_to_link
 	 */

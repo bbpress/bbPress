@@ -2144,7 +2144,7 @@ function bbp_get_reply_to_link( $args = array() ) {
 	$topic_id = bbp_get_reply_topic_id( $reply->ID );
 
 	// Bail if no topic or user cannot reply
-	if ( empty( $topic_id ) || bbp_is_single_reply() || ! bbp_current_user_can_access_create_reply_form() ) {
+	if ( empty( $topic_id ) || ! bbp_current_user_can_access_create_reply_form() ) {
 		return null;
 	}
 
@@ -2157,8 +2157,8 @@ function bbp_get_reply_to_link( $args = array() ) {
 		$uri = $uri . '#new-post';
 	}
 
-	// Only add onclick if replies are threaded
-	if ( bbp_thread_replies() ) {
+	// Only move the form when it is on the current page
+	if ( bbp_thread_replies() && ! bbp_is_single_reply() ) {
 
 		// Array of classes to pass to moveForm
 		$move_form = array(
