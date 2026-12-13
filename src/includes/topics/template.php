@@ -4610,13 +4610,14 @@ function bbp_single_topic_description( $args = array() ) {
  * @return string Filtered topic description.
  */
 function bbp_get_single_topic_description( $args = array() ) {
+	$default_before = '<div class="bbp-template-notice info"><ul><li class="bbp-topic-description">';
 
 	// Parse arguments against default values
 	$r = bbp_parse_args(
 		$args,
 		array(
 			'topic_id'  => 0,
-			'before'    => '<div class="bbp-template-notice info"><ul><li class="bbp-topic-description">',
+			'before'    => $default_before,
 			'after'     => '</li></ul></div>',
 			'size'      => 14
 		),
@@ -4729,7 +4730,10 @@ function bbp_get_single_topic_description( $args = array() ) {
 	// Combine the elements together
 	$before_html = bbp_get_string_arg( $r, 'before' );
 	$after_html  = bbp_get_string_arg( $r, 'after' );
-	$retstr     = $before_html . $retstr . $after_html;
+	if ( $default_before === $before_html ) {
+		$before_html = '<div class="' . bbp_get_template_notice_class( 'info', 'topic-description' ) . '"><ul><li class="bbp-topic-description">';
+	}
+	$retstr = $before_html . $retstr . $after_html;
 
 	/**
 	 * Filters the description of a single topic.

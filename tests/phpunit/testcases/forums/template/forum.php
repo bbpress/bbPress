@@ -944,6 +944,34 @@ class BBP_Tests_Forums_Template_Forum extends BBP_UnitTestCase {
 	/**
 	 * @covers ::bbp_get_single_forum_description
 	 */
+	public function test_forum_description_notice_class_filter_preserves_custom_wrapper() {
+		$forum_id = $this->factory->forum->create();
+		$seen     = array();
+		$filter   = static function( $classes, $extra, $notice ) use ( &$seen ) {
+			$seen[] = $notice;
+			$classes[] = 'custom-forum';
+			return $classes;
+		};
+
+		add_filter( 'bbp_get_template_notice_class', $filter, 10, 3 );
+
+		try {
+			$default = bbp_get_single_forum_description( array( 'forum_id' => $forum_id ) );
+			$this->assertStringContainsString( 'class="bbp-template-notice info custom-forum"', $default );
+			$this->assertSame( array( 'forum-description' ), $seen );
+
+			$seen   = array();
+			$custom = bbp_get_single_forum_description( array( 'forum_id' => $forum_id, 'before' => '<p>', 'after' => '</p>' ) );
+			$this->assertSame( '<p>This forum is empty.</p>', $custom );
+			$this->assertSame( array(), $seen );
+		} finally {
+			remove_filter( 'bbp_get_template_notice_class', $filter, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_single_forum_description
+	 */
 	public function test_forum_description_skips_non_string_wrappers() {
 		$forum_id = $this->factory->forum->create();
 		$args     = array( 'forum_id' => $forum_id, 'before' => array( 'invalid' ), 'after' => array( 'invalid' ) );

@@ -2108,6 +2108,53 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_template_notice_class
+	 * @covers ::bbp_template_notice_class
+	 * @covers ::bbp_template_notices
+	 */
+	public function test_template_notice_classes_can_be_filtered_in_rendered_notices() {
+		$this->assertSame( 'bbp-template-notice', bbp_get_template_notice_class() );
+		$this->assertSame( 'bbp-template-notice error', bbp_get_template_notice_class( 'error', 'errors' ) );
+		$this->assertSame( 'bbp-template-notice info custom', bbp_get_template_notice_class( array( 'info', 'custom' ) ) );
+
+		$bbp         = bbpress();
+		$old_errors  = $bbp->errors;
+		$seen        = array();
+		$level       = ob_get_level();
+		$bbp->errors = new WP_Error();
+		$filter      = static function( $classes, $extra, $notice ) use ( &$seen ) {
+			$seen[ $notice ] = $extra;
+			$classes[]       = 'custom-' . $notice;
+			return $classes;
+		};
+
+		add_filter( 'bbp_get_template_notice_class', $filter, 10, 3 );
+
+		try {
+			$bbp->errors->add( 'error', 'An error' );
+			$bbp->errors->add( 'message', 'A message', 'message' );
+
+			ob_start();
+			bbp_template_notices();
+			$output = ob_get_clean();
+
+			$this->assertStringContainsString( 'class="bbp-template-notice error custom-errors"', $output );
+			$this->assertStringContainsString( 'class="bbp-template-notice custom-messages"', $output );
+			$this->assertSame( array( 'errors' => 'error', 'messages' => '' ), $seen );
+
+			ob_start();
+			bbp_template_notice_class( 'info', 'user-pending-email' );
+			$this->assertSame( 'bbp-template-notice info custom-user-pending-email', ob_get_clean() );
+		} finally {
+			remove_filter( 'bbp_get_template_notice_class', $filter, 10 );
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+			$bbp->errors = $old_errors;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_logout_link
 	 * @covers ::bbp_get_logout_link
 	 */

@@ -3439,7 +3439,7 @@ function bbp_template_notices( $context = '' ) {
 	// Display errors first...
 	if ( ! empty( $errors ) ) { ?>
 
-		<div class="bbp-template-notice error" role="alert" tabindex="-1">
+		<div class="<?php bbp_template_notice_class( 'error', 'errors' ); ?>" role="alert" tabindex="-1">
 			<ul>
 				<li><?php echo implode( "</li>\n<li>", $errors ); ?></li>
 			</ul>
@@ -3450,7 +3450,7 @@ function bbp_template_notices( $context = '' ) {
 	// ...and messages last
 	if ( ! empty( $messages ) ) { ?>
 
-		<div class="bbp-template-notice">
+		<div class="<?php bbp_template_notice_class( '', 'messages' ); ?>">
 			<ul>
 				<li><?php echo implode( "</li>\n<li>", $messages ); ?></li>
 			</ul>
@@ -3459,6 +3459,49 @@ function bbp_template_notices( $context = '' ) {
 	<?php
 
 	}
+}
+
+/**
+ * Output the CSS classes for a template notice container.
+ *
+ * @since 2.7.0 bbPress (r8780)
+ *
+ * @param string|array<int, string> $classes Optional. Extra CSS classes.
+ * @param string                    $notice  Optional. Notice identifier.
+ * @return void
+ */
+function bbp_template_notice_class( $classes = array(), $notice = '' ) {
+	echo bbp_get_template_notice_class( $classes, $notice );
+}
+
+/**
+ * Return the CSS classes for a template notice container.
+ *
+ * @since 2.7.0 bbPress (r8780)
+ *
+ * @param string|array<int, string> $classes Optional. Extra CSS classes.
+ * @param string                    $notice  Optional. Notice identifier.
+ * @return string Escaped CSS classes for a class attribute.
+ */
+function bbp_get_template_notice_class( $classes = array(), $notice = '' ) {
+	$extra_classes = is_string( $classes )
+		? preg_split( '/\s+/', trim( $classes ) )
+		: (array) $classes;
+	$notice_classes = array_merge( array( 'bbp-template-notice' ), array_filter( $extra_classes ) );
+
+	/**
+	 * Filters the CSS classes for a template notice container.
+	 *
+	 * @since 2.7.0 bbPress (r8780)
+	 *
+	 * @param array<int, string>        $notice_classes Notice CSS classes.
+	 * @param string|array<int, string> $classes        Extra CSS classes passed to the function.
+	 * @param string                    $notice         Notice identifier.
+	 */
+	$notice_classes = (array) apply_filters( 'bbp_get_template_notice_class', $notice_classes, $classes, $notice );
+	$notice_classes = array_filter( array_map( 'sanitize_html_class', $notice_classes ) );
+
+	return esc_attr( implode( ' ', array_unique( $notice_classes ) ) );
 }
 
 /** Login/logout/register/lost pass *******************************************/

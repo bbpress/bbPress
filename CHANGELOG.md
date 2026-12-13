@@ -15,6 +15,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Added
 
+- Added a filter for CSS classes on dynamic template notices, including user,
+  forum, and topic notices, so themes can style them without replacing markup.
 - Added a context-aware form encoding filter for forum, topic, reply, and user
   editing forms while preserving their existing defaults.
 - Added a profile form for unsubscribing from selected kinds of content or

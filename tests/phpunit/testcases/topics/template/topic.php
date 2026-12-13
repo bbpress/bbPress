@@ -686,6 +686,35 @@ class BBP_Tests_Topics_Template_Topic extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_get_single_topic_description
+	 */
+	public function test_topic_description_notice_class_filter_preserves_custom_wrapper() {
+		$topic_id = $this->factory->topic->create();
+		$seen     = array();
+		$filter   = static function( $classes, $extra, $notice ) use ( &$seen ) {
+			$seen[] = $notice;
+			$classes[] = 'custom-topic';
+			return $classes;
+		};
+
+		add_filter( 'bbp_get_template_notice_class', $filter, 10, 3 );
+
+		try {
+			$default = bbp_get_single_topic_description( array( 'topic_id' => $topic_id ) );
+			$this->assertStringContainsString( 'class="bbp-template-notice info custom-topic"', $default );
+			$this->assertSame( array( 'topic-description' ), $seen );
+
+			$seen   = array();
+			$custom = bbp_get_single_topic_description( array( 'topic_id' => $topic_id, 'before' => '<p>', 'after' => '</p>' ) );
+			$this->assertStringStartsWith( '<p>', $custom );
+			$this->assertStringEndsWith( '</p>', $custom );
+			$this->assertSame( array(), $seen );
+		} finally {
+			remove_filter( 'bbp_get_template_notice_class', $filter, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_single_topic_description
 	 * @ticket 3432
 	 */
 	public function test_bbp_get_single_topic_description_for_spam_topic() {
