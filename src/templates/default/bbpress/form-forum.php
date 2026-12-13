@@ -24,7 +24,7 @@ if ( bbp_is_forum_edit() ) : ?>
 
 	<div id="new-forum-<?php bbp_forum_id(); ?>" class="bbp-forum-form">
 
-		<form id="new-post" name="new-post" method="post">
+		<form id="new-post" name="new-post" method="post"<?php bbp_form_enctype( 'forum' ); ?>>
 
 			<?php
 			/**

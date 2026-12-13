@@ -32,7 +32,7 @@ if ( ! bbp_is_single_forum() ) : ?>
 
 	<div id="new-topic-<?php bbp_topic_id(); ?>" class="bbp-topic-form">
 
-		<form id="new-post" name="new-post" method="post">
+		<form id="new-post" name="new-post" method="post"<?php bbp_form_enctype( 'topic' ); ?>>
 
 			<?php
 			/**

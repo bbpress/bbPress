@@ -22,7 +22,7 @@ if ( bbp_is_reply_edit() ) : ?>
 
 	<div id="new-reply-<?php bbp_topic_id(); ?>" class="bbp-reply-form">
 
-		<form id="new-post" name="new-post" method="post">
+		<form id="new-post" name="new-post" method="post"<?php bbp_form_enctype( 'reply' ); ?>>
 
 			<?php
 			/**

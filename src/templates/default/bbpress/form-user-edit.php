@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 ?>
 
-<form id="bbp-your-profile" method="post" enctype="multipart/form-data">
+<form id="bbp-your-profile" method="post"<?php bbp_form_enctype( 'user-edit' ); ?>>
 
 	<h2 class="entry-title"><?php esc_html_e( 'Name', 'bbpress' ); ?></h2>
 

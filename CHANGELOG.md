@@ -15,6 +15,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Added
 
+- Added a context-aware form encoding filter for forum, topic, reply, and user
+  editing forms while preserving their existing defaults.
 - Added a profile form for unsubscribing from selected kinds of content or
   everything at once.
 - Added choices to save mapped forum roles, grant them without saving, or do

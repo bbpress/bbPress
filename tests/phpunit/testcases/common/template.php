@@ -1217,6 +1217,76 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_form_enctype
+	 * @covers ::bbp_get_form_enctype
+	 */
+	public function test_form_enctype_preserves_default_encodings() {
+		$this->assertSame( '', bbp_get_form_enctype() );
+		$this->assertSame( '', bbp_get_form_enctype( 'forum' ) );
+		$this->assertSame( '', bbp_get_form_enctype( 'topic' ) );
+		$this->assertSame( '', bbp_get_form_enctype( 'reply' ) );
+		$this->assertSame( 'multipart/form-data', bbp_get_form_enctype( 'user-edit' ) );
+		$this->assertSame( '', bbp_get_form_enctype( 'unknown' ) );
+
+		$this->expectOutputString( ' enctype="multipart/form-data"' );
+		bbp_form_enctype( 'forum' );
+		bbp_form_enctype( 'topic' );
+		bbp_form_enctype( 'reply' );
+		bbp_form_enctype( 'unknown' );
+		bbp_form_enctype( 'user-edit' );
+	}
+
+	/**
+	 * @covers ::bbp_form_enctype
+	 * @covers ::bbp_get_form_enctype
+	 */
+	public function test_form_enctype_filter_receives_context() {
+		$seen   = array();
+		$filter = function( $enctype, $context ) use ( &$seen ) {
+			$seen[ $context ] = $enctype;
+
+			return 'topic' === $context
+				? 'multipart/form-data'
+				: $enctype;
+		};
+		add_filter( 'bbp_get_form_enctype', $filter, 10, 2 );
+
+		try {
+			$this->assertSame( '', bbp_get_form_enctype( 'forum' ) );
+			$this->assertSame( 'multipart/form-data', bbp_get_form_enctype( 'topic' ) );
+			$this->assertSame( 'multipart/form-data', bbp_get_form_enctype( 'user-edit' ) );
+			$this->assertSame( array(
+				'forum'     => '',
+				'topic'     => '',
+				'user-edit' => 'multipart/form-data',
+			), $seen );
+		} finally {
+			remove_filter( 'bbp_get_form_enctype', $filter, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_form_enctype
+	 * @covers ::bbp_get_form_enctype
+	 */
+	public function test_form_enctype_escapes_filtered_output() {
+		$filter = function( $enctype, $context ) {
+			return 'forum' === $context
+				? 'multipart/form-data" data-unsafe="yes'
+				: $enctype;
+		};
+		add_filter( 'bbp_get_form_enctype', $filter, 10, 2 );
+
+		try {
+			$this->assertSame( 'multipart/form-data" data-unsafe="yes', bbp_get_form_enctype( 'forum' ) );
+			$this->expectOutputString( ' enctype="multipart/form-data&quot; data-unsafe=&quot;yes"' );
+			bbp_form_enctype( 'forum' );
+		} finally {
+			remove_filter( 'bbp_get_form_enctype', $filter, 10 );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_tab_index_attribute
 	 * @covers ::bbp_get_tab_index_attribute
 	 */

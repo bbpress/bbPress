@@ -2230,6 +2230,47 @@ function bbp_get_dropdown( $args = array() ) {
 }
 
 /**
+ * Output a form enctype attribute when the context has an encoding.
+ *
+ * @since 2.7.0 bbPress (r8778)
+ *
+ * @param string $context Form context.
+ * @return void
+ */
+function bbp_form_enctype( $context = '' ) {
+	$enctype = bbp_get_form_enctype( $context );
+
+	if ( ! empty( $enctype ) ) {
+		echo ' enctype="' . esc_attr( $enctype ) . '"';
+	}
+}
+
+/**
+ * Return the encoding for a form context.
+ *
+ * @since 2.7.0 bbPress (r8778)
+ *
+ * @param string $context Form context. Accepts 'forum', 'topic', 'reply', or
+ *                        'user-edit'.
+ * @return string Form encoding, or an empty string for the browser default.
+ */
+function bbp_get_form_enctype( $context = '' ) {
+	$enctype = 'user-edit' === $context
+		? 'multipart/form-data'
+		: '';
+
+	/**
+	 * Filters the encoding for a form context.
+	 *
+	 * @since 2.7.0 bbPress (r8778)
+	 *
+	 * @param string $enctype Form encoding, or an empty string for the browser default.
+	 * @param string $context Form context.
+	 */
+	return apply_filters( 'bbp_get_form_enctype', $enctype, $context );
+}
+
+/**
  * Output the required hidden fields when creating/editing a forum.
  *
  * @since 2.1.0 bbPress (r3553)
