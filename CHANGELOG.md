@@ -192,6 +192,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Fixed BuddyPress group forum toggling so re-enabling a forum reconnects its
+  existing content instead of creating a duplicate forum.
 - Made Reply links on standalone reply pages open the topic's reply form.
 - Let bbPress pages use the available content width in Twenty Seventeen.
 - Corrected profile search popover positioning in right-to-left layouts.

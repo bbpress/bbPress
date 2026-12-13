@@ -490,6 +490,107 @@ class BBP_Tests_Extend_BuddyPress_Groups extends BBP_UnitTestCase {
 			$this->assertSame( bbp_get_hidden_status_id(), get_post_status( $forum_id ) );
 			$this->assertFalse( user_can( $outsider_id, 'read_forum', $forum_id ) );
 		}
+
+		$this->assertEmpty( groups_get_groupmeta( $group_id, '_bbp_previous_forum_ids' ) );
+	}
+
+	/**
+	 * @ticket BBP3399
+	 * @covers ::BBP_Forums_Group_Extension::edit_screen_save
+	 * @covers ::BBP_Forums_Group_Extension::toggle_group_forum
+	 */
+	public function test_toggling_group_forum_reuses_its_forum() {
+		$creator_id = $this->factory->user->create();
+		$group_id   = $this->bp_factory->group->create( array( 'creator_id' => $creator_id ) );
+		$forum_id   = $this->factory->forum->create();
+
+		bbp_set_user_role( $creator_id, bbp_get_participant_role() );
+		$this->attach_forum_to_group( $forum_id, $group_id );
+		$this->set_group_context( $group_id, $creator_id );
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$this->set_request_url();
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'groups_edit_save_forum' );
+
+		$this->group_extension->edit_screen_save( $group_id );
+		$this->assertSame( array(), bbp_get_group_forum_ids( $group_id ) );
+		$this->assertSame( array(), bbp_get_forum_group_ids( $forum_id ) );
+		$this->assertTrue( bbp_is_forum( $forum_id ) );
+		$this->assertSame( array( $forum_id ), groups_get_groupmeta( $group_id, '_bbp_previous_forum_ids' ) );
+
+		$_POST['bbp-edit-group-forum'] = '1';
+		$this->group_extension->edit_screen_save( $group_id );
+
+		$this->assertSame( array( $forum_id ), bbp_get_group_forum_ids( $group_id ) );
+		$this->assertSame( array( $group_id ), bbp_get_forum_group_ids( $forum_id ) );
+		$this->assertEmpty( groups_get_groupmeta( $group_id, '_bbp_previous_forum_ids' ) );
+	}
+
+	/**
+	 * @ticket BBP3399
+	 * @covers ::BBP_Forums_Group_Extension::edit_screen_save
+	 * @covers ::BBP_Forums_Group_Extension::toggle_group_forum
+	 */
+	public function test_toggling_private_group_forum_restores_all_forums() {
+		$creator_id = $this->factory->user->create();
+		$group_id   = $this->bp_factory->group->create( array( 'creator_id' => $creator_id, 'status' => 'private' ) );
+		$forum_ids  = $this->factory->forum->create_many( 2 );
+
+		bbp_set_user_role( $creator_id, bbp_get_participant_role() );
+		foreach ( $forum_ids as $forum_id ) {
+			$this->attach_forum_to_group( $forum_id, $group_id );
+			bbp_privatize_forum( $forum_id );
+		}
+		$this->set_group_context( $group_id, $creator_id );
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$this->set_request_url();
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'groups_edit_save_forum' );
+
+		$this->group_extension->edit_screen_save( $group_id );
+		$this->assertSame( $forum_ids, groups_get_groupmeta( $group_id, '_bbp_previous_forum_ids' ) );
+
+		$_POST['bbp-edit-group-forum'] = '1';
+		$this->group_extension->edit_screen_save( $group_id );
+
+		$this->assertSame( $forum_ids, bbp_get_group_forum_ids( $group_id ) );
+		foreach ( $forum_ids as $forum_id ) {
+			$this->assertSame( array( $group_id ), bbp_get_forum_group_ids( $forum_id ) );
+			$this->assertSame( bbp_get_private_status_id(), get_post_status( $forum_id ) );
+		}
+	}
+
+	/**
+	 * @ticket BBP3399
+	 * @covers ::BBP_Forums_Group_Extension::edit_screen_save
+	 * @covers ::BBP_Forums_Group_Extension::toggle_group_forum
+	 */
+	public function test_toggling_group_forum_skips_deleted_and_trashed_forums() {
+		$creator_id = $this->factory->user->create();
+		$group_id   = $this->bp_factory->group->create( array( 'creator_id' => $creator_id ) );
+		$forum_ids  = $this->factory->forum->create_many( 3 );
+
+		bbp_set_user_role( $creator_id, bbp_get_participant_role() );
+		foreach ( $forum_ids as $forum_id ) {
+			$this->attach_forum_to_group( $forum_id, $group_id );
+		}
+		$this->set_group_context( $group_id, $creator_id );
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$this->set_request_url();
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'groups_edit_save_forum' );
+
+		$this->group_extension->edit_screen_save( $group_id );
+		wp_delete_post( $forum_ids[0], true );
+		wp_trash_post( $forum_ids[1] );
+		$this->assertSame( 'trash', get_post_status( $forum_ids[1] ) );
+
+		$_POST['bbp-edit-group-forum'] = '1';
+		$this->group_extension->edit_screen_save( $group_id );
+
+		$this->assertSame( array( $forum_ids[2] ), bbp_get_group_forum_ids( $group_id ) );
+		$this->assertSame( array( $group_id ), bbp_get_forum_group_ids( $forum_ids[2] ) );
+		$this->assertEmpty( groups_get_groupmeta( $group_id, '_bbp_previous_forum_ids' ) );
 	}
 
 	public function setUp(): void {

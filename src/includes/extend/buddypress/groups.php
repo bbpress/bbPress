@@ -1061,9 +1061,10 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 			return;
 		}
 
-		$edit_forum = ! empty( $_POST['bbp-edit-group-forum'] ) ? true : false;
-		$forum_id   = 0;
-		$group_id   = ! empty( $group_id ) ? $group_id : bp_get_current_group_id();
+		$edit_forum       = ! empty( $_POST['bbp-edit-group-forum'] ) ? true : false;
+		$forum_id         = 0;
+		$group_id         = ! empty( $group_id ) ? $group_id : bp_get_current_group_id();
+		$restoring_forums = false;
 
 		// Keymasters have the ability to reconfigure forums
 		if ( bbp_is_user_keymaster() ) {
@@ -1100,9 +1101,27 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 			$forum_id  = ! empty( $forum_ids ) ? (int) $forum_ids[0] : 0;
 		}
 
+		// Reconnect forums saved when the group forum was disabled.
+		if ( $edit_forum && empty( $forum_ids ) ) {
+			$previous_ids = bbp_parse_id_list( groups_get_groupmeta( $group_id, '_bbp_previous_forum_ids' ) );
+
+			foreach ( $previous_ids as $previous_id ) {
+				if ( bbp_is_forum( $previous_id ) && 'trash' !== get_post_status( $previous_id ) ) {
+					$forum_ids[] = $previous_id;
+				}
+			}
+
+			$forum_id = ! empty( $forum_ids ) ? (int) $forum_ids[0] : 0;
+			$restoring_forums = ! empty( $forum_ids );
+		}
+
 		// Update the group ID and forum ID relationships
 		bbp_update_group_forum_ids( $group_id, (array) $forum_ids );
-		if ( ! empty( $forum_id ) ) {
+		if ( $restoring_forums ) {
+			foreach ( $forum_ids as $attached_id ) {
+				bbp_add_group_id_to_forum( $attached_id, $group_id );
+			}
+		} elseif ( ! empty( $forum_id ) ) {
 			bbp_update_forum_group_ids( $forum_id, (array) $group_id );
 		}
 
@@ -1149,6 +1168,11 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 			// Run the BP-specific functions for new groups
 			$this->new_forum( $new_forum_args );
+		}
+
+		// A later enable should not restore forums replaced by this save.
+		if ( $edit_forum && bbp_is_forum( $forum_id ) ) {
+			groups_delete_groupmeta( $group_id, '_bbp_previous_forum_ids' );
 		}
 
 		// Redirect after save when not in admin
@@ -1553,6 +1577,12 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 
 		// Maybe disconnect forum from group
 		if ( empty( $enabled ) ) {
+			$forum_ids = bbp_get_group_forum_ids( $group_id );
+
+			if ( ! empty( $forum_ids ) ) {
+				groups_update_groupmeta( $group_id, '_bbp_previous_forum_ids', $forum_ids );
+			}
+
 			$this->disconnect_forum_from_group( $group_id );
 		}
 
