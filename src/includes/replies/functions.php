@@ -2873,7 +2873,9 @@ function bbp_reply_enforce_visibility() {
  * @return void
  */
 function bbp_display_replies_feed_rss2( $replies_query = array() ) {
-	$replies_query = wp_parse_args( $replies_query, array( 'no_found_rows' => true ) );
+	if ( ! array_key_exists( 'no_found_rows', $replies_query ) ) {
+		$replies_query['no_found_rows'] = true;
+	}
 
 	// User cannot access forum this topic is in
 	if ( bbp_is_single_topic() && ! bbp_user_can_view_forum( array( 'forum_id' => bbp_get_topic_forum_id() ) ) ) {

@@ -4956,7 +4956,9 @@ function bbp_topic_content_autoembed() {
  * @return void
  */
 function bbp_display_topics_feed_rss2( $topics_query = array() ) {
-	$topics_query = wp_parse_args( $topics_query, array( 'no_found_rows' => true ) );
+	if ( ! array_key_exists( 'no_found_rows', $topics_query ) ) {
+		$topics_query['no_found_rows'] = true;
+	}
 
 	// User cannot access this forum
 	if ( bbp_is_single_forum() && ! bbp_user_can_view_forum( array( 'forum_id' => bbp_get_forum_id() ) ) ) {
