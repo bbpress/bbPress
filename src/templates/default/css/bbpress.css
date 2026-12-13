@@ -1332,6 +1332,7 @@ div.bbp-template-notice li {
 #bbpress-forums .bbp-reply-content ul.bbp-topic-revision-log,
 #bbpress-forums .bbp-reply-content ul.bbp-reply-revision-log {
 	border-top: 1px dotted #ddd;
+	clear: both;
 	width: 100%;
 	margin: 0;
 	padding: 8px 0 0;
