@@ -101,6 +101,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Changed
 
+- Skip unused total-row counts in topic and reply RSS feeds, reducing query
+  work on large forums while preserving an explicit count request.
 - Show collapsible profile searches beside their headings, and add separate
   forum and topic searches to Subscriptions.
 - Shorten profile list headings and use the standard empty notice for Mentions.

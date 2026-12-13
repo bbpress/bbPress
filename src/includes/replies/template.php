@@ -249,7 +249,7 @@ function bbp_has_replies( $args = array() ) {
 	}
 
 	// Only add reply to if query returned results
-	if ( ! empty( $bbp->reply_query->found_posts ) && is_array( $bbp->reply_query->posts ) ) {
+	if ( ! empty( $bbp->reply_query->post_count ) && is_array( $bbp->reply_query->posts ) ) {
 
 		// Get reply to for each reply
 		foreach ( $bbp->reply_query->posts as &$post ) {

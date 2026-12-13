@@ -62,6 +62,24 @@ class BBP_Tests_Topics_Template_Topic_Loop extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_has_topics
+	 */
+	public function test_bbp_has_topics_includes_stickies_without_found_rows() {
+		$forum_id  = $this->factory->forum->create();
+		$normal_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$sticky_id = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		bbp_stick_topic( $sticky_id );
+
+		$this->assertTrue( bbp_has_topics( array(
+			'post_parent'    => $forum_id,
+			'posts_per_page' => 1,
+			'show_stickies'  => true,
+			'no_found_rows'  => true,
+		) ) );
+		$this->assertSame( array( $sticky_id, $normal_id ), wp_list_pluck( bbpress()->topic_query->posts, 'ID' ) );
+	}
+
+	/**
+	 * @covers ::bbp_has_topics
 	 * @ticket 2763
 	 */
 	public function test_bbp_has_topics_with_post_in_does_not_repeat_stickies() {
