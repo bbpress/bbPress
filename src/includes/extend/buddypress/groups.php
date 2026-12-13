@@ -1171,7 +1171,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 		}
 
 		// A later enable should not restore forums replaced by this save.
-		if ( $edit_forum && bbp_is_forum( $forum_id ) ) {
+		if ( $edit_forum && ! empty( $forum_id ) && bbp_is_forum( $forum_id ) ) {
 			groups_delete_groupmeta( $group_id, '_bbp_previous_forum_ids' );
 		}
 

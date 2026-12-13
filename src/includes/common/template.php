@@ -3485,7 +3485,7 @@ function bbp_template_notice_class( $classes = array(), $notice = '' ) {
  */
 function bbp_get_template_notice_class( $classes = array(), $notice = '' ) {
 	$extra_classes = is_string( $classes )
-		? preg_split( '/\s+/', trim( $classes ) )
+		? (array) preg_split( '/\s+/', trim( $classes ) )
 		: (array) $classes;
 	$notice_classes = array_merge( array( 'bbp-template-notice' ), array_filter( $extra_classes ) );
 
