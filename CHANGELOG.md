@@ -196,6 +196,7 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Keep subscription emails private when plugins add shared recipient headers.
 - Fixed BuddyPress group forum toggling so re-enabling a forum reconnects its
   existing content instead of creating a duplicate forum.
 - Made Reply links on standalone reply pages open the topic's reply form.

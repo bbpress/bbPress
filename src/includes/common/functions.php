@@ -3047,9 +3047,99 @@ function bbp_get_subscription_email_receipt( $user_id = 0, $object_id = 0, $obje
 }
 
 /**
+ * Get the address of a single subscription recipient, with or without a name.
+ *
+ * @since 2.6.24 bbPress (r8786)
+ * @access private
+ *
+ * @param mixed $recipient Email address or a formatted recipient such as Jane <jane@example.org>.
+ * @return string Email address, or an empty string for an invalid recipient.
+ */
+function bbp_get_subscription_email_address( $recipient ) {
+	// wp_mail() splits a string of recipients at commas
+	if ( ! is_string( $recipient ) || false !== strpbrk( $recipient, ",\r\n" ) ) {
+		return '';
+	}
+
+	// Extract the address from one pair of angle brackets. Allow a display
+	// name before the brackets and only whitespace after them.
+	if ( preg_match( '/^[^<>]*<([^<>]+)>\s*$/D', $recipient, $matches ) ) {
+		$recipient = $matches[1];
+	}
+
+	$address = trim( $recipient );
+
+	return is_email( $address ) ? $address : '';
+}
+
+/**
+ * Prepare the recipients and shared headers for a subscription notification.
+ *
+ * @since 2.6.24 bbPress (r8786)
+ * @access private
+ *
+ * @param array<array-key, mixed> $email_addresses Subscriber email addresses.
+ * @return array{recipients: list<string>, headers: mixed} Arguments for bbp_send_subscription_emails().
+ */
+function bbp_get_subscription_mail_args( $email_addresses = array() ) {
+	$headers  = array( bbp_get_email_header() );
+	$no_reply = bbp_get_do_not_reply_address();
+
+	/**
+	 * Filters the sender address for subscription emails.
+	 *
+	 * @since 2.5.6 bbPress (r5409)
+	 *
+	 * @param string $no_reply The sender address for subscription emails.
+	 */
+	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
+	$from_email = bbp_parse_string( $from_email );
+	$headers[]  = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
+
+	// Keep the first occurrence of each mailbox, including its display name
+	$recipients = array();
+	foreach ( (array) $email_addresses as $recipient ) {
+		if ( ! is_string( $recipient ) ) {
+			continue;
+		}
+
+		$key = strtolower( bbp_get_subscription_email_address( $recipient ) );
+		if ( '' !== $key && ! isset( $recipients[ $key ] ) ) {
+			$recipients[ $key ] = trim( $recipient );
+		}
+	}
+
+	/**
+	 * Filters shared subscription headers before personalizing each email.
+	 *
+	 * Shared To, Cc, and Bcc headers are removed before adding personal
+	 * unsubscribe links. Use bbp_subscription_email for individual deliveries.
+	 *
+	 * @since 2.2.0 bbPress (r4268)
+	 *
+	 * @param array $headers The subscription email headers.
+	 */
+	$headers = apply_filters( 'bbp_subscription_mail_headers', $headers );
+
+	// The shared To address is incompatible with per-recipient unsubscribe links
+	apply_filters_deprecated(
+		'bbp_subscription_to_email',
+		array( $no_reply ),
+		'2.7.0',
+		'bbp_subscription_email'
+	);
+
+	return array(
+		'recipients' => array_values( $recipients ),
+		'headers'    => $headers
+	);
+}
+
+/**
  * Send a subscription email to each recipient with an unsubscribe link.
  *
- * @since 2.7.0 bbPress (r8349)
+ * @since 2.6.24 bbPress (r8786)
+ * @since 2.7.0 bbPress (r8349) Add personal unsubscribe links.
  *
  * @param array<array-key, mixed>           $email_addresses Email addresses.
  * @param string                           $subject         Email subject.
@@ -3059,6 +3149,18 @@ function bbp_get_subscription_email_receipt( $user_id = 0, $object_id = 0, $obje
  * @return bool Whether any email was sent.
  */
 function bbp_send_subscription_emails( $email_addresses = array(), $subject = '', $message = '', $headers = array(), $subscriptions = array() ) {
+	$shared_headers = ! empty( $headers ) ? bbp_parse_mail_headers( $headers ) : array();
+
+	if ( ! empty( $shared_headers ) ) {
+		// Keep each delivery private. Drop an entry if any line starts with a
+		// To, Cc, or Bcc field, ignoring case and spacing. Keep Reply-To.
+		$shared_headers = preg_grep( '/^\s*(?:to|cc|bcc)\s*:/im', $shared_headers, PREG_GREP_INVERT );
+	}
+
+	if ( false === $shared_headers ) {
+		return false;
+	}
+
 	$sent         = false;
 	$valid_emails = array();
 	foreach ( (array) $email_addresses as $key => $email_address ) {
@@ -3069,9 +3171,9 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
 	$email_addresses = $valid_emails;
 	$subscriptions   = bbp_get_subscription_email_contexts( $subscriptions, $email_addresses );
 
-	foreach ( $email_addresses as $email_address ) {
-		$email_address = sanitize_email( $email_address );
-		if ( empty( $email_address ) ) {
+	foreach ( $email_addresses as $recipient ) {
+		$email_address = bbp_get_subscription_email_address( $recipient );
+		if ( '' === $email_address ) {
 			continue;
 		}
 
@@ -3099,12 +3201,7 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
 		$unsubscribe   = ! empty( $object_id )
 			? bbp_get_subscription_unsubscribe_url( $user_id, $object_id, $object_type )
 			: false;
-		$email_headers = empty( $headers )
-			? array()
-			: bbp_parse_mail_headers( $headers );
-		if ( false === $email_headers ) {
-			continue;
-		}
+		$email_headers = $shared_headers;
 		$email_message = ! empty( $receipt )
 			? $message . "\n\n" . $receipt
 			: $message;
@@ -3119,7 +3216,7 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
 		}
 
 		$email = array(
-			'to'          => $email_address,
+			'to'          => trim( $recipient ),
 			'subject'     => $subject,
 			'message'     => $email_message,
 			'headers'     => $email_headers,
@@ -3128,6 +3225,8 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
 
 		/**
 		 * Filters an individual subscription email before it is sent.
+		 *
+		 * Empty the 'to' field to skip this recipient without affecting others.
 		 *
 		 * @since 2.7.0 bbPress (r8349)
 		 *
@@ -3183,7 +3282,8 @@ function bbp_send_subscription_emails( $email_addresses = array(), $subject = ''
  * if there are, send notifications.
  *
  * @since 2.6.0 bbPress (r5413)
- * @since 2.7.0 bbPress (r8349) Send individual emails with unsubscribe links.
+ * @since 2.6.24 bbPress (r8786) Send individual emails by default.
+ * @since 2.7.0 bbPress (r8349) Add personal unsubscribe links.
  * @since 2.7.0 bbPress (r8361) Add instructions for replying to notifications.
  *
  * @param int   $reply_id ID of the newly made reply.
@@ -3380,49 +3480,9 @@ Post Link: %3$s
 		return null;
 	}
 
-	/** Headers ***************************************************************/
-
-	// Default bbPress X-header
-	$headers    = array( bbp_get_email_header() );
-
-	// Get the noreply@ address
-	$no_reply   = bbp_get_do_not_reply_address();
-
-	// Setup "From" email address
-
-	/**
-	 * Filters the sender address for subscription emails.
-	 *
-	 * @since 2.5.6 bbPress (r5409)
-	 *
-	 * @param string $no_reply The sender address for subscription emails.
-	 */
-	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
-	$from_email = bbp_parse_string( $from_email );
-
-	// Setup the From header
-	$headers[]  = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
-
 	/** Send it ***************************************************************/
 
-	// Custom headers
-
-	/**
-	 * Filters the subscription email headers.
-	 *
-	 * @since 2.2.0 bbPress (r4268)
-	 *
-	 * @param array $headers The subscription email headers.
-	 */
-	$headers = apply_filters( 'bbp_subscription_mail_headers', $headers );
-
-	// The shared To address is incompatible with per-recipient unsubscribe links
-	apply_filters_deprecated(
-		'bbp_subscription_to_email',
-		array( $no_reply ),
-		'2.7.0',
-		'bbp_subscription_email'
-	);
+	$mail = bbp_get_subscription_mail_args( $email_addresses );
 
 	// Identify the topic or term subscription represented by each email
 	$subscriptions = array();
@@ -3464,7 +3524,7 @@ Post Link: %3$s
 	do_action( 'bbp_pre_notify_subscribers', $reply_id, $topic_id, $user_ids );
 
 	// Send notification emails
-	bbp_send_subscription_emails( $email_addresses, $subject, $message, $headers, $subscriptions );
+	bbp_send_subscription_emails( $mail['recipients'], $subject, $message, $mail['headers'], $subscriptions );
 
 	// After
 	/**
@@ -3493,8 +3553,9 @@ Post Link: %3$s
  * if there are, send notifications.
  *
  * @since 2.5.0 bbPress (r5156)
+ * @since 2.6.24 bbPress (r8786) Send individual emails by default.
  * @since 2.7.0 bbPress (r8335) Include active taxonomy subscribers.
- * @since 2.7.0 bbPress (r8349) Send individual emails with unsubscribe links.
+ * @since 2.7.0 bbPress (r8349) Add personal unsubscribe links.
  * @since 2.7.0 bbPress (r8361) Add instructions for replying to notifications.
  *
  * @param int   $topic_id ID of the newly made topic.
@@ -3691,35 +3752,9 @@ Topic Link: %3$s
 		return null;
 	}
 
-	/** Headers ***************************************************************/
-
-	// Default bbPress X-header
-	$headers    = array( bbp_get_email_header() );
-
-	// Get the noreply@ address
-	$no_reply   = bbp_get_do_not_reply_address();
-
-	// Setup "From" email address
-	/** This filter is documented in src/includes/common/functions.php. */
-	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
-	$from_email = bbp_parse_string( $from_email );
-
-	// Setup the From header
-	$headers[] = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
-
 	/** Send it ***************************************************************/
 
-	// Custom headers
-	/** This filter is documented in src/includes/common/functions.php. */
-	$headers = apply_filters( 'bbp_subscription_mail_headers', $headers );
-
-	// The shared To address is incompatible with per-recipient unsubscribe links
-	apply_filters_deprecated(
-		'bbp_subscription_to_email',
-		array( $no_reply ),
-		'2.7.0',
-		'bbp_subscription_email'
-	);
+	$mail = bbp_get_subscription_mail_args( $email_addresses );
 
 	// Identify the forum or term subscription represented by each email
 	$subscriptions = array();
@@ -3761,7 +3796,7 @@ Topic Link: %3$s
 	do_action( 'bbp_pre_notify_forum_subscribers', $topic_id, $forum_id, $user_ids );
 
 	// Send notification emails
-	bbp_send_subscription_emails( $email_addresses, $subject, $message, $headers, $subscriptions );
+	bbp_send_subscription_emails( $mail['recipients'], $subject, $message, $mail['headers'], $subscriptions );
 
 	// After
 	/**
@@ -3863,7 +3898,7 @@ function bbp_get_email_addresses_from_user_ids( $user_ids = array() ) {
 /**
  * Split mail headers into lines using the same rules as wp_mail().
  *
- * @since 2.7.0 bbPress (r8670)
+ * @since 2.6.24 bbPress (r8786)
  * @access private
  *
  * @param mixed $headers String or array of mail headers.
