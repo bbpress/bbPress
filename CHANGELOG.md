@@ -410,6 +410,10 @@ Development for the next bbPress release is in progress. See the active
   forum content replaces archive excerpts or underlying post content.
 - Prevented WordPress adjacent-post navigation on bbPress pages.
 - Preserved code markup containing backticks through topic and reply edits.
+- Applied Mint and Evergreen toolbar colors to SVG icons and keyboard-focused
+  labels on WordPress 7.2.
+- Preserved the white dot in selected radio buttons with Mint and Evergreen on
+  WordPress 7.0 and later.
 - Kept toolbar hover backgrounds square with bbPress admin color schemes on
   WordPress 7.2.
 - Prevented a fatal error when excerpt filters supply only the excerpt, as some

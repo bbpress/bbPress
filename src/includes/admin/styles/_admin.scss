@@ -34,7 +34,8 @@ input[type=checkbox]:checked:before {
 	color: $form-checked;
 }
 
-input[type=radio]:checked:before {
+// WordPress 7.0 and later use a white dot on a colored background.
+:where(body[class*=" version-6-"]) input[type="radio"]:checked::before {
 	background: $form-checked;
 }
 
@@ -279,11 +280,13 @@ ul#adminmenu > li.current > a.current:after {
 
 #wpadminbar:not(.mobile) > #wp-toolbar li:hover span.ab-label,
 #wpadminbar:not(.mobile) > #wp-toolbar li.hover span.ab-label,
-#wpadminbar:not(.mobile) > #wp-toolbar a:focus span.ab-label {
+#wpadminbar:not(.mobile) > #wp-toolbar :focus span.ab-label {
 	color: $menu-submenu-focus-text;
 }
 
-#wpadminbar:not(.mobile) li:hover .ab-icon:before,
+// WordPress 7.2 toolbar SVGs use the icon element’s color.
+#wpadminbar:not(.mobile) li:hover .ab-icon.svg-icon,
+#wpadminbar:not(.mobile) li:hover .ab-icon::before,
 #wpadminbar:not(.mobile) li:hover .ab-item:before,
 #wpadminbar:not(.mobile) li:hover .ab-item:after,
 #wpadminbar:not(.mobile) li:hover #adminbarsearch:before {
@@ -325,13 +328,17 @@ ul#adminmenu > li.current > a.current:after {
 #wpadminbar.nojs .quicklinks .menupop:hover ul li a:focus,
 #wpadminbar li:hover .ab-icon:before,
 #wpadminbar li:hover .ab-item:before,
-#wpadminbar li a:focus .ab-icon:before,
+#wpadminbar li a:focus .ab-icon.svg-icon,
+#wpadminbar li a:focus .ab-icon::before,
 #wpadminbar li .ab-item:focus:before,
-#wpadminbar li .ab-item:focus .ab-icon:before,
-#wpadminbar li.hover .ab-icon:before,
+#wpadminbar li .ab-item:focus .ab-icon.svg-icon,
+#wpadminbar li .ab-item:focus .ab-icon::before,
+#wpadminbar li.hover .ab-icon.svg-icon,
+#wpadminbar li.hover .ab-icon::before,
 #wpadminbar li.hover .ab-item:before,
 #wpadminbar li:hover #adminbarsearch:before,
-#wpadminbar li #adminbarsearch.adminbar-focused:before {
+#wpadminbar li #adminbarsearch.adminbar-focused .ab-icon,
+#wpadminbar li #adminbarsearch.adminbar-focused::before {
 	color: $menu-submenu-focus-text;
 }
 
@@ -339,12 +346,14 @@ ul#adminmenu > li.current > a.current:after {
 #wpadminbar .quicklinks li a:focus .blavatar,
 #wpadminbar .quicklinks .ab-sub-wrapper .menupop.hover > a .blavatar,
 #wpadminbar .menupop .menupop > .ab-item:hover:before,
-#wpadminbar.mobile .quicklinks .ab-icon:before,
+#wpadminbar.mobile .quicklinks .ab-icon.svg-icon,
+#wpadminbar.mobile .quicklinks .ab-icon::before,
 #wpadminbar.mobile .quicklinks .ab-item:before {
 	color: $menu-submenu-focus-text;
 }
 
-#wpadminbar.mobile .quicklinks .hover .ab-icon:before,
+#wpadminbar.mobile .quicklinks .hover .ab-icon.svg-icon,
+#wpadminbar.mobile .quicklinks .hover .ab-icon::before,
 #wpadminbar.mobile .quicklinks .hover .ab-item:before {
 	color: $menu-icon;
 }
@@ -489,7 +498,8 @@ div#wp-responsive-toggle a:before {
 	background: $menu-submenu-background;
 }
 
-.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon:before {
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon.svg-icon,
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon::before {
 	color: $menu-icon;
 }
 
