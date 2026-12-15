@@ -101,6 +101,9 @@ Development for the next bbPress release is in progress. See the active
 
 ### Changed
 
+- Linked bbPress profiles and their sections to BuddyPress forum routes,
+  including plain permalinks and a filter for site-specific destinations. Added
+  Mentions to the BuddyPress forum admin bar for authorized users.
 - Skip unused total-row counts in topic and reply RSS feeds, reducing query
   work on large forums while preserving an explicit count request.
 - Show collapsible profile searches beside their headings, and add separate

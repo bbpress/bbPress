@@ -36,7 +36,7 @@ class BBP_Forums_Component extends BP_Component {
 	 *
 	 * @since 2.6.14 bbPress (r7305)
 	 *
-	 * @var void|BBP_BuddyPress_Members
+	 * @var BBP_BuddyPress_Members|null
 	 */
 	public $members;
 
@@ -244,13 +244,11 @@ class BBP_Forums_Component extends BP_Component {
 	 */
 	public function setup_nav( $main_nav = array(), $sub_nav = array() ) {
 
-		// Stop if there is no user displayed or logged in
-		if ( ! is_user_logged_in() && ! bp_displayed_user_id() ) {
+		// Prefer the displayed member when viewing another user's profile.
+		$user_id = bp_displayed_user_id() ? bp_displayed_user_id() : bp_loggedin_user_id();
+		if ( ! $user_id ) {
 			return;
 		}
-
-		// Define local variable(s)
-		$user_domain = '';
 
 		// Add 'Forums' to the main navigation
 		$main_nav = array(
@@ -262,22 +260,19 @@ class BBP_Forums_Component extends BP_Component {
 			'item_css_id'         => $this->id
 		);
 
-		// Determine user to use
-		if ( bp_displayed_user_id() ) {
-			$user_domain = bp_displayed_user_domain();
-		} elseif ( bp_loggedin_user_domain() ) {
-			$user_domain = bp_loggedin_user_domain();
-		} else {
-			return;
+		// Legacy BuddyPress sets up navigation before our member filters load.
+		$use_member_links = isset( $this->members ) && bp_is_root_blog();
+		$forums_link      = false;
+		if ( ! function_exists( 'bp_members_get_user_url' ) ) {
+			$user_domain = bp_displayed_user_id() ? bp_displayed_user_domain() : bp_loggedin_user_domain();
+			$forums_link = trailingslashit( $user_domain . $this->slug );
 		}
-
-		// User link
-		$forums_link = trailingslashit( $user_domain . $this->slug );
 
 		// Topics started
 		$sub_nav[] = array(
 			'name'            => esc_html__( 'Topics Started', 'bbpress' ),
 			'slug'            => bbp_get_topic_archive_slug(),
+			'link'            => $use_member_links ? bbp_get_user_topics_created_url( $user_id ) : false,
 			'parent_url'      => $forums_link,
 			'parent_slug'     => $this->slug,
 			'screen_function' => 'bbp_member_forums_screen_topics',
@@ -289,6 +284,7 @@ class BBP_Forums_Component extends BP_Component {
 		$sub_nav[] = array(
 			'name'            => esc_html__( 'Replies Created', 'bbpress' ),
 			'slug'            => bbp_get_reply_archive_slug(),
+			'link'            => $use_member_links ? bbp_get_user_replies_created_url( $user_id ) : false,
 			'parent_url'      => $forums_link,
 			'parent_slug'     => $this->slug,
 			'screen_function' => 'bbp_member_forums_screen_replies',
@@ -301,6 +297,7 @@ class BBP_Forums_Component extends BP_Component {
 			$sub_nav[] = array(
 				'name'            => esc_html__( 'Engagements', 'bbpress' ),
 				'slug'            => bbp_get_user_engagements_slug(),
+				'link'            => $use_member_links ? bbp_get_user_engagements_url( $user_id ) : false,
 				'parent_url'      => $forums_link,
 				'parent_slug'     => $this->slug,
 				'screen_function' => 'bbp_member_forums_screen_engagements',
@@ -313,12 +310,13 @@ class BBP_Forums_Component extends BP_Component {
 		$sub_nav[] = array(
 			'name'            => esc_html__( 'Mentions', 'bbpress' ),
 			'slug'            => bbp_get_user_mentions_slug(),
+			'link'            => $use_member_links ? bbp_get_user_mentions_url( $user_id ) : false,
 			'parent_url'      => $forums_link,
 			'parent_slug'     => $this->slug,
 			'screen_function' => 'bbp_member_forums_screen_mentions',
 			'position'        => 70,
 			'item_css_id'     => 'mentions',
-			'user_has_access' => bbp_current_user_can_view_mentions( bp_displayed_user_id() ? bp_displayed_user_id() : bp_loggedin_user_id() )
+			'user_has_access' => bbp_current_user_can_view_mentions( $user_id )
 		);
 
 		// Favorite topics
@@ -326,6 +324,7 @@ class BBP_Forums_Component extends BP_Component {
 			$sub_nav[] = array(
 				'name'            => esc_html__( 'Favorites', 'bbpress' ),
 				'slug'            => bbp_get_user_favorites_slug(),
+				'link'            => $use_member_links ? bbp_get_favorites_permalink( $user_id ) : false,
 				'parent_url'      => $forums_link,
 				'parent_slug'     => $this->slug,
 				'screen_function' => 'bbp_member_forums_screen_favorites',
@@ -339,6 +338,7 @@ class BBP_Forums_Component extends BP_Component {
 			$sub_nav[] = array(
 				'name'            => esc_html__( 'Subscriptions', 'bbpress' ),
 				'slug'            => bbp_get_user_subscriptions_slug(),
+				'link'            => $use_member_links ? bbp_get_subscriptions_permalink( $user_id ) : false,
 				'parent_url'      => $forums_link,
 				'parent_slug'     => $this->slug,
 				'screen_function' => 'bbp_member_forums_screen_subscriptions',
@@ -363,29 +363,13 @@ class BBP_Forums_Component extends BP_Component {
 		// Menus for logged in user
 		if ( is_user_logged_in() ) {
 
-			// If BuddyPress is network activated and bbPress is
-			// not activated on a the root blog but on any child one
-			if ( ! bp_is_root_blog() ) {
-				$user_id               = bbp_get_current_user_id();
-				$my_account_link       = bbp_get_user_profile_url( $user_id );
-				$my_topics_link        = bbp_get_user_topics_created_url( $user_id );
-				$my_replies_link       = bbp_get_user_replies_created_url( $user_id );
-				$my_engagements_link   = bbp_get_user_engagements_url( $user_id );
-				$my_favorites_link     = bbp_get_favorites_permalink( $user_id );
-				$my_subscriptions_link = bbp_get_subscriptions_permalink( $user_id );
-			} else {
-
-				// Setup the logged in user variables
-				$user_domain = bp_loggedin_user_domain();
-				$forums_link = trailingslashit( $user_domain . $this->slug );
-
-				$my_account_link       = trailingslashit( $forums_link );
-				$my_topics_link        = trailingslashit( $forums_link . bbp_get_topic_archive_slug() );
-				$my_replies_link       = trailingslashit( $forums_link . bbp_get_reply_archive_slug() );
-				$my_engagements_link   = trailingslashit( $forums_link . bbp_get_user_engagements_slug() );
-				$my_favorites_link     = trailingslashit( $forums_link . bbp_get_user_favorites_slug() );
-				$my_subscriptions_link = trailingslashit( $forums_link . bbp_get_user_subscriptions_slug() );
-			}
+			$user_id               = bp_loggedin_user_id();
+			$my_account_link       = bbp_get_user_profile_url( $user_id );
+			$my_topics_link        = bbp_get_user_topics_created_url( $user_id );
+			$my_replies_link       = bbp_get_user_replies_created_url( $user_id );
+			$my_engagements_link   = bbp_get_user_engagements_url( $user_id );
+			$my_favorites_link     = bbp_get_favorites_permalink( $user_id );
+			$my_subscriptions_link = bbp_get_subscriptions_permalink( $user_id );
 
 			// Add the "My Account" sub menus
 			$wp_admin_nav[] = array(
@@ -418,6 +402,17 @@ class BBP_Forums_Component extends BP_Component {
 					'id'     => 'my-account-' . $this->id . '-engagements',
 					'title'  => esc_html__( 'Engagements', 'bbpress' ),
 					'href'   => $my_engagements_link
+				);
+			}
+
+			// Mentions
+			if ( bbp_current_user_can_view_mentions( $user_id ) ) {
+				$my_mentions_link = bbp_get_user_mentions_url( $user_id );
+				$wp_admin_nav[] = array(
+					'parent' => 'my-account-' . $this->id,
+					'id'     => 'my-account-' . $this->id . '-mentions',
+					'title'  => esc_html__( 'Mentions', 'bbpress' ),
+					'href'   => $my_mentions_link
 				);
 			}
 

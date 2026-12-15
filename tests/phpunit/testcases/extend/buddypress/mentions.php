@@ -144,10 +144,16 @@ class BBP_Tests_Extend_BuddyPress_Mentions extends BBP_UnitTestCase {
 
 	public function test_member_mentions_url_uses_the_forum_component() {
 		$url = bbp_get_user_mentions_url( $this->recipient );
-		$this->assertStringContainsString( '/forums/mentions/', $url );
+		$expected = function_exists( 'bp_members_get_user_url' )
+			? bp_members_get_user_url( $this->recipient, array( 'single_item_component' => bbpress()->extend->buddypress->slug, 'single_item_action' => bbp_get_user_mentions_slug() ) )
+			: trailingslashit( bp_core_get_user_domain( $this->recipient ) . bbpress()->extend->buddypress->slug . '/' . bbp_get_user_mentions_slug() );
+		$this->assertSame( $expected, $url );
 		$this->assertSame( $url, bbpress()->extend->buddypress->members->get_mentions_permalink( $this->recipient ) );
 		$settings = apply_filters( 'bbp_mention_email_settings_url', '', $this->recipient );
-		$this->assertStringContainsString( '/settings/notifications/', $settings );
+		$expected = function_exists( 'bp_members_get_user_url' )
+			? bp_members_get_user_url( $this->recipient, bp_members_get_path_chunks( array( bp_get_settings_slug(), 'notifications' ) ) )
+			: trailingslashit( bp_core_get_user_domain( $this->recipient ) . bp_get_settings_slug() . '/notifications' );
+		$this->assertSame( $expected, $settings );
 	}
 
 	public function test_member_mentions_pagination_preserves_the_forum_component() {

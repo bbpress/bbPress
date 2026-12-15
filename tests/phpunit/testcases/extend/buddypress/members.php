@@ -9,6 +9,7 @@
  */
 class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 
+	protected $bp_factory;
 	protected $displayed_user;
 	protected $current_action;
 	protected $members;
@@ -134,17 +135,273 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
+	 */
+	public function test_buddypress_profile_url_uses_forums_component_route() {
+		$user      = $this->factory->user->create_and_get();
+		$component = bbpress()->extend->buddypress;
+		$old_slug  = $component->slug;
+
+		try {
+			$this->set_permalink_structure( '/%postname%/' );
+			$component->slug = 'community-forums';
+			$expected = function_exists( 'bp_members_get_user_url' )
+				? bp_members_get_user_url( $user->ID, array( 'single_item_component' => $component->slug ) )
+				: trailingslashit( bp_core_get_user_domain( $user->ID ) . $component->slug );
+
+			$this->assertStringContainsString( 'community-forums', $expected );
+			$this->assertSame( $expected, bbp_get_user_profile_url( $user->ID ) );
+
+			if ( function_exists( 'bp_members_get_user_url' ) ) {
+				$this->set_permalink_structure();
+				$this->assertSame( bp_members_get_user_url( $user->ID, array( 'single_item_component' => $component->slug ) ), bbp_get_user_profile_url( $user->ID ) );
+
+				$path_chunks = null;
+				$filter      = static function( $url, $user_id, $user_slug, $chunks ) use ( &$path_chunks ) {
+					$path_chunks = $chunks;
+					return home_url( '/custom-forums-profile/' );
+				};
+				add_filter( 'bp_members_get_user_url', $filter, 10, 4 );
+
+				try {
+					$this->assertSame( home_url( '/custom-forums-profile/' ), bbp_get_user_profile_url( $user->ID ) );
+					$this->assertSame( $component->slug, $path_chunks['single_item_component'] );
+				} finally {
+					remove_filter( 'bp_members_get_user_url', $filter, 10 );
+				}
+			}
+		} finally {
+			$component->slug = $old_slug;
+		}
+	}
+
+	/**
 	 * @covers ::BBP_BuddyPress_Members::get_topics_created_url
+	 * @covers ::BBP_BuddyPress_Members::get_replies_created_url
+	 * @covers ::BBP_BuddyPress_Members::get_engagements_permalink
+	 * @covers ::BBP_BuddyPress_Members::get_mentions_permalink
+	 * @covers ::BBP_BuddyPress_Members::get_favorites_permalink
+	 * @covers ::BBP_BuddyPress_Members::get_subscriptions_permalink
+	 */
+	public function test_buddypress_forum_sections_use_member_routes() {
+		$user      = $this->factory->user->create_and_get();
+		$component = bbpress()->extend->buddypress;
+		$sections  = array(
+			'bbp_get_user_topics_created_url'  => bbp_get_topic_archive_slug(),
+			'bbp_get_user_replies_created_url' => bbp_get_reply_archive_slug(),
+			'bbp_get_user_engagements_url'     => bbp_get_user_engagements_slug(),
+			'bbp_get_user_mentions_url'        => bbp_get_user_mentions_slug(),
+			'bbp_get_favorites_permalink'      => bbp_get_user_favorites_slug(),
+			'bbp_get_subscriptions_permalink'  => bbp_get_user_subscriptions_slug(),
+		);
+
+		foreach ( array( '/%postname%/', '' ) as $permalink_structure ) {
+			$this->set_permalink_structure( $permalink_structure );
+
+			foreach ( $sections as $getter => $slug ) {
+				$url = $getter( $user->ID );
+				if ( $permalink_structure || ! function_exists( 'bp_members_get_user_url' ) ) {
+					$this->assertStringEndsWith( "/{$user->user_nicename}/{$component->slug}/{$slug}/", $url, $getter );
+				} else {
+					$rewrite = buddypress()->members->rewrite_ids;
+					parse_str( wp_parse_url( $url, PHP_URL_QUERY ), $query );
+					$this->assertSame( $user->user_nicename, $query[ $rewrite['single_item'] ], $getter );
+					$this->assertSame( $component->slug, $query[ $rewrite['single_item_component'] ], $getter );
+					$this->assertSame( $slug, $query[ $rewrite['single_item_action'] ], $getter );
+				}
+			}
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_user_profile_edit_url
+	 */
+	public function test_profile_editor_is_outside_the_forum_component() {
+		$user = $this->factory->user->create_and_get();
+		buddypress()->displayed_user = (object) array( 'id' => $user->ID, 'userdata' => $user );
+
+		foreach ( array( '/%postname%/', '' ) as $structure ) {
+			$this->set_permalink_structure( $structure );
+			$expected = function_exists( 'bp_members_get_user_url' )
+				? bp_members_get_user_url( $user->ID, bp_members_get_path_chunks( array( bp_get_profile_slug(), 'edit' ) ) )
+				: trailingslashit( bp_core_get_user_domain( $user->ID ) . bp_get_profile_slug() . '/edit' );
+			$this->assertSame( $expected, bbp_get_user_profile_edit_url() );
+			$this->assertSame( $expected, bbp_get_user_profile_edit_url( $user->ID ) );
+		}
+	}
+
+	/**
+	 * @covers ::BBP_BuddyPress_Members::get_user_edit_profile_url
+	 */
+	public function test_profile_editor_without_extended_profiles_uses_wordpress() {
+		$user_id = $this->factory->user->create();
+		$this->set_current_user( $user_id );
+		$disable_xprofile = static function( $active, $component ) {
+			return 'xprofile' === $component ? false : $active;
+		};
+		add_filter( 'bp_is_active', $disable_xprofile, 10, 2 );
+
+		try {
+			$this->assertNotEmpty( get_edit_user_link( $user_id ) );
+			$this->assertSame( get_edit_user_link( $user_id ), bbp_get_user_profile_edit_url( $user_id ) );
+		} finally {
+			remove_filter( 'bp_is_active', $disable_xprofile, 10 );
+			$this->set_current_user( 0 );
+		}
+	}
+
+	/**
+	 * @covers ::BBP_Forums_Component::setup_nav
+	 */
+	public function test_member_navigation_uses_the_displayed_members_plain_routes() {
+		$user      = $this->factory->user->create_and_get();
+		$component = clone bbpress()->extend->buddypress;
+		$old_nav   = buddypress()->members->nav;
+
+		$this->set_permalink_structure();
+		$this->set_current_user( $this->factory->user->create() );
+		buddypress()->displayed_user = (object) array( 'id' => $user->ID, 'userdata' => $user );
+		buddypress()->members->nav   = new BP_Core_Nav( $user->ID );
+		$component->main_nav         = array();
+
+		try {
+			$component->setup_nav();
+			$items = buddypress()->members->nav->get_secondary( array( 'parent_slug' => $component->slug ) );
+			$links = wp_list_pluck( $items, 'link', 'slug' );
+			$this->assertSame( bbp_get_user_topics_created_url( $user->ID ), $links[ bbp_get_topic_archive_slug() ] );
+			$this->assertSame( bbp_get_favorites_permalink( $user->ID ), $links[ bbp_get_user_favorites_slug() ] );
+			$this->assertArrayNotHasKey( bbp_get_user_subscriptions_slug(), $links );
+		} finally {
+			buddypress()->members->nav = $old_nav;
+			$this->set_current_user( 0 );
+		}
+	}
+
+	/**
+	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
+	 * @covers ::BBP_BuddyPress_Members::get_favorites_permalink
+	 * @covers ::BBP_BuddyPress_Members::get_subscriptions_permalink
+	 */
+	public function test_buddypress_forum_url_filter_can_override_one_section() {
+		$user      = $this->factory->user->create_and_get();
+		$favorites = bbp_get_user_favorites_slug();
+		$custom    = home_url( '/custom-favorites/' );
+		$observed  = array();
+		$filter    = static function( $url, $user_id, $slug, $component_slug ) use ( $favorites, $custom, &$observed ) {
+			$observed[ $slug ] = array( $user_id, $component_slug );
+			return $slug === $favorites ? $custom : $url;
+		};
+		add_filter( 'bbp_buddypress_member_forum_url', $filter, 10, 4 );
+
+		try {
+			$this->assertSame( $custom, bbp_get_favorites_permalink( $user->ID ) );
+			$this->assertNotSame( $custom, bbp_get_subscriptions_permalink( $user->ID ) );
+			$this->assertNotSame( $custom, bbp_get_user_profile_url( $user->ID ) );
+			$this->assertSame( array( $user->ID, bbpress()->extend->buddypress->slug ), $observed[ $favorites ] );
+			$this->assertArrayHasKey( '', $observed );
+		} finally {
+			remove_filter( 'bbp_buddypress_member_forum_url', $filter, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
+	 * @covers ::BBP_BuddyPress_Members::get_favorites_permalink
+	 */
+	public function test_profile_links_use_the_displayed_member() {
+		$displayed = $this->factory->user->create_and_get();
+		$logged_in = $this->factory->user->create_and_get();
+		$this->set_current_user( $logged_in->ID );
+		buddypress()->displayed_user = (object) array( 'id' => $displayed->ID, 'userdata' => $displayed );
+
+		$this->assertSame( $displayed->ID, bp_displayed_user_id() );
+		$this->assertSame( $displayed->ID, bbp_get_user_id() );
+
+		$getters = array(
+			'bbp_get_user_profile_url',
+			'bbp_get_user_topics_created_url',
+			'bbp_get_user_replies_created_url',
+			'bbp_get_user_engagements_url',
+			'bbp_get_user_mentions_url',
+			'bbp_get_favorites_permalink',
+			'bbp_get_subscriptions_permalink',
+		);
+
+		foreach ( $getters as $getter ) {
+			$displayed_url = $getter( $displayed->ID );
+			$this->assertNotFalse( $displayed_url, $getter );
+			$this->assertSame( $displayed_url, $getter(), $getter );
+			$this->assertSame( $displayed_url, $getter( 0 ), $getter );
+			$this->assertNotSame( $getter( $logged_in->ID ), $displayed_url, $getter );
+		}
+	}
+
+	/**
+	 * @covers ::BBP_Forums_Component::setup_admin_bar
+	 */
+	public function test_buddypress_admin_bar_uses_filtered_forum_routes() {
+		$user          = $this->factory->user->create_and_get( array( 'role' => bbp_get_participant_role() ) );
+		$displayed     = $this->factory->user->create_and_get();
+		$component     = bbpress()->extend->buddypress;
+		$old_admin_bar = $GLOBALS['wp_admin_bar'] ?? null;
+		$old_menu      = $component->admin_menu;
+		$custom        = home_url( '/custom-favorites/' );
+		$filter        = static function( $url, $user_id, $slug ) use ( $custom ) {
+			return bbp_get_user_favorites_slug() === $slug ? $custom : $url;
+		};
+		$deny_spectate = static function( $allcaps ) {
+			$allcaps['spectate'] = false;
+			return $allcaps;
+		};
+
+		$this->set_current_user( $user->ID );
+		buddypress()->displayed_user = (object) array( 'id' => $displayed->ID, 'userdata' => $displayed );
+		$this->set_permalink_structure();
+		$GLOBALS['wp_admin_bar'] = new class {
+			public function add_node( $node ) {}
+		};
+		add_filter( 'bbp_buddypress_member_forum_url', $filter, 10, 3 );
+
+		try {
+			$component->setup_admin_bar();
+			$links = wp_list_pluck( $component->admin_menu, 'href', 'id' );
+
+			$this->assertSame( bbp_get_user_profile_url( $user->ID ), $links['my-account-forums'] );
+			$this->assertNotSame( bbp_get_user_profile_url( $displayed->ID ), $links['my-account-forums'] );
+			$this->assertSame( bbp_get_user_topics_created_url( $user->ID ), $links['my-account-forums-topics'] );
+			$this->assertSame( bbp_get_user_mentions_url( $user->ID ), $links['my-account-forums-mentions'] );
+			$this->assertSame( $custom, $links['my-account-forums-favorites'] );
+			$this->assertSame( bbp_get_subscriptions_permalink( $user->ID ), $links['my-account-forums-subscriptions'] );
+
+			add_filter( 'user_has_cap', $deny_spectate );
+			$this->assertFalse( bbp_current_user_can_view_mentions( $user->ID ) );
+			$component->setup_admin_bar();
+			$this->assertArrayNotHasKey( 'my-account-forums-mentions', wp_list_pluck( $component->admin_menu, 'href', 'id' ) );
+		} finally {
+			remove_filter( 'user_has_cap', $deny_spectate );
+			remove_filter( 'bbp_buddypress_member_forum_url', $filter, 10 );
+			$GLOBALS['wp_admin_bar'] = $old_admin_bar;
+			$component->admin_menu   = $old_menu;
+			$this->set_current_user( 0 );
+		}
+	}
+
+	/**
+	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
+	 * @covers ::BBP_BuddyPress_Members::get_topics_created_url
+	 * @covers ::BBP_Forums_Component::setup_admin_bar
 	 */
 	public function test_non_root_blog_uses_bbpress_profile_urls() {
-		$user = $this->factory->user->create_and_get();
+		$user              = $this->factory->user->create_and_get();
+		$component         = bbpress()->extend->buddypress;
+		$old_admin_bar     = $GLOBALS['wp_admin_bar'] ?? null;
+		$old_menu          = $component->admin_menu;
 		$buddy_profile_url = function_exists( 'bp_members_get_user_url' )
-			? bp_members_get_user_url( $user->ID )
-			: bp_core_get_user_domain( $user->ID );
+			? bp_members_get_user_url( $user->ID, array( 'single_item_component' => $component->slug ) )
+			: trailingslashit( bp_core_get_user_domain( $user->ID ) . $component->slug );
 
 		$this->assertTrue( bp_is_root_blog() );
 		$this->assertSame( 10, has_filter( 'bbp_pre_get_user_profile_url', array( bbpress()->extend->buddypress->members, 'get_user_profile_url' ) ) );
-		$this->assertSame( trailingslashit( $buddy_profile_url ), bbp_get_user_profile_url( $user->ID ) );
+		$this->assertSame( $buddy_profile_url, bbp_get_user_profile_url( $user->ID ) );
 
 		$blog = is_multisite() ? $this->factory->blog->create() : 0;
 		$filtered_user_id = null;
@@ -165,16 +422,41 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 
 		try {
 			$this->set_permalink_structure( '/%postname%/' );
+			buddypress()->displayed_user = (object) array( 'id' => $user->ID, 'userdata' => $user );
 			$profile_url = home_url( '/forums/users/' . $user->user_nicename . '/' );
 			$settings_url = home_url( '/forums/settings/' );
 
 			$this->assertFalse( bp_is_root_blog() );
 			$this->assertTrue( bp_is_active( 'settings' ) );
 			$this->assertSame( $profile_url, bbp_get_user_profile_url( $user->ID ) );
+			$this->assertSame( $profile_url, bbp_get_user_profile_url() );
+			$this->assertSame( $profile_url . 'edit/', bbp_get_user_profile_edit_url() );
 			$this->assertSame( $user->ID, $filtered_user_id );
 			$this->assertSame( $profile_url . 'topics/', bbp_get_user_topics_created_url( $user->ID ) );
+			$this->assertSame( $profile_url . 'favorites/', bbp_get_favorites_permalink( $user->ID ) );
+			$this->assertSame( $profile_url . 'subscriptions/', bbp_get_subscriptions_permalink( $user->ID ) );
 			$this->assertSame( $settings_url, $this->members->mention_email_settings_url( $settings_url, $user->ID ) );
+
+			$this->set_current_user( $user->ID );
+			$GLOBALS['wp_admin_bar'] = new class {
+				public function add_node( $node ) {}
+			};
+			$component->setup_admin_bar();
+			$links = wp_list_pluck( $component->admin_menu, 'href', 'id' );
+
+			$this->assertSame( $profile_url, $links['my-account-forums'] );
+			$this->assertSame( $profile_url . 'topics/', $links['my-account-forums-topics'] );
+			$this->assertSame( $profile_url . 'replies/', $links['my-account-forums-replies'] );
+			if ( bbp_is_favorites_active() ) {
+				$this->assertSame( $profile_url . 'favorites/', $links['my-account-forums-favorites'] );
+			}
+			if ( bbp_is_subscriptions_active() ) {
+				$this->assertSame( $profile_url . 'subscriptions/', $links['my-account-forums-subscriptions'] );
+			}
 		} finally {
+			$GLOBALS['wp_admin_bar'] = $old_admin_bar;
+			$component->admin_menu   = $old_menu;
+			$this->set_current_user( 0 );
 			if ( $settings_was_active ) {
 				buddypress()->active_components['settings'] = $settings_value;
 			} else {

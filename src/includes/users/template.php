@@ -1169,7 +1169,8 @@ function bbp_get_user_profile_url( $user_id = 0, $user_nicename = '' ) {
 	}
 
 	// Bail if intercepted
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_profile_url', func_get_args() );
+	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_profile_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}
@@ -1755,7 +1756,8 @@ function bbp_get_favorites_permalink( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_favorites_permalink', func_get_args() );
+	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_favorites_permalink', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}
@@ -1977,7 +1979,8 @@ function bbp_get_subscriptions_permalink( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_subscriptions_permalink', func_get_args() );
+	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_subscriptions_permalink', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}
@@ -3305,7 +3308,8 @@ function bbp_get_user_topics_created_url( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_topics_created_url', func_get_args() );
+	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_topics_created_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}
@@ -3373,7 +3377,8 @@ function bbp_get_user_replies_created_url( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_replies_created_url', func_get_args() );
+	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_replies_created_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}
@@ -3441,7 +3446,8 @@ function bbp_get_user_engagements_url( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_engagements_url', func_get_args() );
+	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_engagements_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}
@@ -3494,7 +3500,8 @@ function bbp_get_user_mentions_url( $user_id = 0 ) {
 		return false;
 	}
 
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_mentions_url', func_get_args() );
+	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_mentions_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}

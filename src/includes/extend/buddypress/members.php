@@ -99,6 +99,7 @@ class BBP_BuddyPress_Members {
 	 */
 	private function setup_filters() {
 		add_filter( 'bbp_pre_get_user_profile_url',         array( $this, 'get_user_profile_url'        ) );
+		add_filter( 'bbp_get_user_edit_profile_url',        array( $this, 'get_user_edit_profile_url'   ), 1, 2 );
 		add_filter( 'bbp_pre_get_user_topics_created_url',  array( $this, 'get_topics_created_url'      ) );
 		add_filter( 'bbp_pre_get_user_replies_created_url', array( $this, 'get_replies_created_url'     ) );
 		add_filter( 'bbp_pre_get_user_engagements_url',     array( $this, 'get_engagements_permalink'   ) );
@@ -131,16 +132,38 @@ class BBP_BuddyPress_Members {
 	/** Filters ***************************************************************/
 
 	/**
-	 * Override bbPress profile URL with BuddyPress profile URL.
+	 * Override bbPress profile URL with the BuddyPress forum URL.
 	 *
 	 * @since 2.6.0 bbPress (r6804)
 	 * @since 2.6.0 bbPress (r6320) Add engagements support
+	 * @since 2.7.0 bbPress (r8793) Point to the forum component.
 	 *
 	 * @param int $user_id Profile owner ID.
 	 * @return string|int|false Profile URL, unchanged user ID, or false if unavailable.
 	 */
 	public function get_user_profile_url( $user_id = 0 ) {
 		return $this->get_profile_url( $user_id );
+	}
+
+	/**
+	 * Keep profile editing outside the member's forum component.
+	 *
+	 * @since 2.7.0 bbPress (r8793)
+	 *
+	 * @param string|false $url     Profile edit URL.
+	 * @param int          $user_id Profile owner ID.
+	 * @return string|false Profile edit URL, or false if unavailable.
+	 */
+	public function get_user_edit_profile_url( $url, $user_id ) {
+		if ( ! bp_is_root_blog() || false === $url ) {
+			return $url;
+		}
+
+		if ( ! bp_is_active( 'xprofile' ) ) {
+			return bbp_validate_url( get_edit_user_link( $user_id ) );
+		}
+
+		return $this->get_member_url( $user_id, bp_get_profile_slug(), 'edit' );
 	}
 
 	/**
@@ -326,12 +349,13 @@ class BBP_BuddyPress_Members {
 	 * @return string
 	 */
 	public function mention_email_settings_url( $url, $user_id ) {
-		$profile = $this->get_profile_url( $user_id );
-		if ( bp_is_root_blog() && is_string( $profile ) && ! empty( $profile ) && bp_is_active( 'settings' ) ) {
-			$url = trailingslashit( $profile ) . bp_get_settings_slug() . '/notifications/';
+		if ( ! bp_is_root_blog() || ! bp_is_active( 'settings' ) ) {
+			return $url;
 		}
 
-		return $url;
+		$settings_url = $this->get_member_url( $user_id, bp_get_settings_slug(), 'notifications' );
+
+		return false !== $settings_url ? $settings_url : $url;
 	}
 
 	/**
@@ -392,54 +416,86 @@ class BBP_BuddyPress_Members {
 	/** Private Methods *******************************************************/
 
 	/**
-	 * Private method used to concatenate user IDs and slugs into URLs.
+	 * Build a BuddyPress member's forum URL.
 	 *
 	 * @since 2.6.0 bbPress (r6804)
+	 * @since 2.7.0 bbPress (r8793) Route the profile itself to the forum component.
 	 *
-	 * @param int    $user_id Profile owner ID.
-	 * @param string $slug    Optional profile section slug.
-	 *
+	 * @param int    $user_id            Profile owner ID.
+	 * @param string $forum_section_slug Forum section slug, or empty for its landing page.
 	 * @return string|int|false Profile URL, unchanged user ID, or false if unavailable.
 	 */
-	private function get_profile_url( $user_id = 0, $slug = '' ) {
+	private function get_profile_url( $user_id = 0, $forum_section_slug = '' ) {
 
 		if ( empty( $user_id ) ) {
 			return false;
 		}
 
-		// Return the unchanged value when BuddyPress should not override the URL
+		// Leave the intercepted value unchanged so bbPress builds its local URL.
 		if ( ! bp_is_root_blog() ) {
 			return $user_id;
 		}
 
-		// Default URL value
-		$url = array();
-
-		// BuddyPress 12.0 and newer (rewrite rules)
-		if ( function_exists( 'bp_members_get_user_url' ) ) {
-			$url = array( bp_members_get_user_url( $user_id ) );
-
-		// BuddyPress before 12.0 (deprecated code is intentionally included)
-		} elseif ( function_exists( 'bp_core_get_user_domain' ) ) {
-			$url = array( bp_core_get_user_domain( $user_id ) );
-		}
-		$url = bbp_get_string_array_values( $url );
-		if ( empty( $url ) ) {
+		$component      = bbpress()->extend->buddypress ?? null;
+		$component_slug = is_object( $component ) ? ( $component->slug ?? '' ) : '';
+		if ( ! is_string( $component_slug ) || '' === $component_slug ) {
 			return false;
 		}
 
-		// Maybe push slug to end of URL array
-		if ( ! empty( $slug ) ) {
-			$component = bbpress()->extend->buddypress ?? null;
-			if ( ! is_object( $component ) || ! isset( $component->slug ) || ! is_string( $component->slug ) ) {
-				return false;
-			}
-			$url[] = $component->slug;
-			$url[] = $slug;
+		$url = $this->get_member_url( $user_id, $component_slug, $forum_section_slug );
+
+		/**
+		 * Filters a BuddyPress member forum URL, including its section URLs.
+		 *
+		 * @since 2.7.0 bbPress (r8793)
+		 *
+		 * @param string|false $url                BuddyPress member forum URL.
+		 * @param int          $user_id            Profile owner ID.
+		 * @param string       $forum_section_slug Forum section slug, or empty for its landing page.
+		 * @param string       $component_slug     BuddyPress forum component slug.
+		 */
+		$url = apply_filters( 'bbp_buddypress_member_forum_url', $url, $user_id, $forum_section_slug, $component_slug );
+
+		return bbp_validate_url( $url );
+	}
+
+	/**
+	 * Build a member URL using the active BuddyPress permalink structure.
+	 *
+	 * @since 2.7.0 bbPress (r8793)
+	 *
+	 * @param int    $user_id        Profile owner ID.
+	 * @param string $component_slug Member component slug.
+	 * @param string $action_slug    Optional component action slug.
+	 * @return string|false Member URL, or false if unavailable.
+	 */
+	private function get_member_url( $user_id, $component_slug, $action_slug = '' ) {
+		if ( empty( $user_id ) ) {
+			return false;
 		}
 
-		// Return
-		return implode( '', array_map( 'trailingslashit', $url ) );
+		// BuddyPress 12.0 and newer support custom slugs and plain permalinks.
+		if ( function_exists( 'bp_members_get_user_url' ) ) {
+			$path = bp_members_get_path_chunks( array( $component_slug, $action_slug ) );
+			return bbp_validate_url( bp_members_get_user_url( $user_id, $path ) );
+		}
+
+		// BuddyPress before 12.0 requires pretty permalinks.
+		if ( ! function_exists( 'bp_core_get_user_domain' ) ) {
+			return false;
+		}
+
+		$domain = bbp_validate_url( bp_core_get_user_domain( $user_id ) );
+		if ( false === $domain ) {
+			return false;
+		}
+
+		$url = trailingslashit( $domain ) . $component_slug;
+		if ( '' !== $action_slug ) {
+			$url = trailingslashit( $url ) . $action_slug;
+		}
+
+		return bbp_validate_url( trailingslashit( $url ) );
 	}
 }
 endif;
