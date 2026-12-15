@@ -13,6 +13,13 @@ a WordPress plugin. Earlier standalone releases are preserved in the
 Development for the next bbPress release is in progress. See the active
 [Trac milestones](https://bbpress.trac.wordpress.org/roadmap) for planned work.
 
+### Fixed
+
+- Applied Mint and Evergreen toolbar colors to SVG icons and keyboard-focused
+  labels on WordPress 7.2.
+- Preserved the white dot in selected radio buttons with Mint and Evergreen on
+  WordPress 7.0 and later.
+
 ## 2.6.24 - 2026-12-15
 
 [Source tag](https://bbpress.svn.wordpress.org/tags/2.6.24) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.24)
