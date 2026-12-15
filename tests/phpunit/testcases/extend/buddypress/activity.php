@@ -1907,69 +1907,169 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * Group and sitewide activity share the same topic and reply filters.
+	 *
+	 * @ticket BBP3705
+	 */
+	public function test_bp_activity_forum_filters_are_unique() {
+		foreach ( array( 'activity', 'member', 'member_groups', 'group' ) as $context ) {
+			$keys = wp_list_pluck( bp_activity_get_actions_for_context( $context ), 'key' );
+
+			foreach ( array( 'bbp_topic_create', 'bbp_reply_create' ) as $type ) {
+				$this->assertCount( 1, array_keys( $keys, $type, true ), $context . ' ' . $type );
+			}
+		}
+	}
+
+	/**
+	 * Disabling Groups should leave the sitewide registrations intact.
+	 *
+	 * @ticket BBP3705
+	 */
+	public function test_bp_activity_forum_actions_without_groups() {
+		$actions = bp_activity_get_actions();
+		$groups  = clone $actions->groups;
+		$forums  = clone $actions->bbpress;
+		$disable = static function ( $active, $component ) {
+			return 'groups' === $component ? false : $active;
+		};
+
+		add_filter( 'bp_is_active', $disable, 10, 2 );
+
+		try {
+			unset( $actions->groups->bbp_topic_create, $actions->groups->bbp_reply_create );
+			unset( $actions->bbpress->bbp_topic_create, $actions->bbpress->bbp_reply_create );
+			bbpress()->extend->buddypress->activity->register_activity_actions();
+
+			foreach ( array( 'bbp_topic_create', 'bbp_reply_create' ) as $type ) {
+				$this->assertFalse( bp_activity_get_action( 'groups', $type ) );
+				$this->assertSame( $forums->{$type}, bp_activity_get_action( 'bbpress', $type ) );
+			}
+		} finally {
+			remove_filter( 'bp_is_active', $disable, 10 );
+			$actions->groups  = $groups;
+			$actions->bbpress = $forums;
+		}
+	}
+
+	/**
+	 * Create group activity with an empty body so the admin table displays the action.
+	 *
+	 * @return array Group, forum ID, topic ID and activity IDs keyed by post type.
+	 */
+	private function create_group_forum_activity() {
+		$group_id = $this->bp_factory->group->create();
+		$group    = groups_get_group( array( 'group_id' => $group_id ) );
+		$user_id  = $group->creator_id;
+		$forum_id = $this->factory->forum->create( array( 'post_title' => 'Group Forum' ) );
+		$topic_id = $this->factory->topic->create( array(
+			'post_parent'  => $forum_id,
+			'post_author'  => $user_id,
+			'post_title'   => 'Group Topic',
+			'post_name'    => 'group-topic',
+			'post_content' => '',
+		) );
+		$reply_id = $this->factory->reply->create( array(
+			'post_parent'  => $topic_id,
+			'post_author'  => $user_id,
+			'post_content' => '',
+		) );
+
+		$this->attach_forum_to_group( $forum_id, $group_id );
+		$activity = bbpress()->extend->buddypress->activity;
+		$activity->topic_create( $topic_id, $forum_id, array(), $user_id );
+		$activity->reply_create( $reply_id, $topic_id, $forum_id, array(), $user_id );
+
+		$ids = array(
+			'topic' => (int) get_post_meta( $topic_id, '_bbp_activity_id', true ),
+			'reply' => (int) get_post_meta( $reply_id, '_bbp_activity_id', true ),
+		);
+
+		foreach ( array( 'topic' => $topic_id, 'reply' => $reply_id ) as $type => $post_id ) {
+			$item = new BP_Activity_Activity( $ids[ $type ] );
+			$this->assertSame( 'groups', $item->component );
+			$this->assertSame( $group_id, (int) $item->item_id );
+			$this->assertSame( $post_id, (int) $item->secondary_item_id );
+		}
+
+		return array( $group, $forum_id, $topic_id, $ids );
+	}
+
+	/**
+	 * The Activity screen prepares its rows before building the filter dropdown.
+	 *
+	 * @ticket BBP3705
+	 */
+	public function test_bp_activity_admin_forum_filters_are_unique() {
+		list( $group, $forum_id, $topic_id, $ids ) = $this->create_group_forum_activity();
+		wp_update_user( array( 'ID' => $group->creator_id, 'display_name' => 'New Name' ) );
+		wp_update_post( array( 'ID' => $forum_id, 'post_title' => 'New Forum Title' ) );
+
+		$actions = bp_activity_get_actions();
+		$groups  = clone $actions->groups;
+		$forums  = clone $actions->bbpress;
+
+		try {
+			$table = new BP_Activity_List_Table();
+			$table->prepare_items();
+			do_action( 'bp_activity_admin_index', array() );
+
+			ob_start();
+			$table->extra_tablenav( 'top' );
+			$html = ob_get_clean();
+
+			$rows = array_column( $table->items, null, 'id' );
+			foreach ( $ids as $type => $id ) {
+				$key = 'bbp_' . $type . '_create';
+				$this->assertSame( 1, substr_count( $html, 'value="' . $key . '"' ) );
+				$this->assertSame( $forums->{$key}, bp_activity_get_action( 'bbpress', $key ) );
+				$this->assertArrayHasKey( $id, $rows );
+
+				ob_start();
+				$table->column_comment( $rows[ $id ] );
+				$content = ob_get_clean();
+
+				$this->assertStringContainsString( 'New Name', $content );
+				$this->assertStringContainsString( 'New Forum Title', $content );
+			}
+		} finally {
+			$actions->groups = $groups;
+		}
+	}
+
+	/**
+	 * Preserve group actions that extensions customize for the Activity screen.
+	 *
+	 * @ticket BBP3705
+	 */
+	public function test_bp_activity_admin_preserves_custom_group_actions() {
+		$actions = bp_activity_get_actions();
+		$groups  = clone $actions->groups;
+
+		try {
+			$actions->groups->bbp_topic_create['format_callback'] = '__return_empty_string';
+			$actions->groups->bbp_reply_create['context']         = array( 'group' );
+			$custom = clone $actions->groups;
+
+			do_action( 'bp_activity_admin_index', array() );
+
+			$this->assertSame( $custom->bbp_topic_create, bp_activity_get_action( 'groups', 'bbp_topic_create' ) );
+			$this->assertSame( $custom->bbp_reply_create, bp_activity_get_action( 'groups', 'bbp_reply_create' ) );
+		} finally {
+			$actions->groups = $groups;
+		}
+	}
+
+	/**
 	 * Dynamic activity actions for group forum topics.
 	 *
 	 * @since 2.6.0 bbPress (r6370)
 	 *
 	 * @ticket BBP2794
+	 * @ticket BBP3705
 	 */
 	public function test_bp_activity_actions_for_group_forum_topic() {
-
-		// See https://bbpress.trac.wordpress.org/ticket/2794.
-		// See https://bbpress.trac.wordpress.org/ticket/3089.
-		$this->markTestSkipped( 'Dynamic actions are not registered for group forum activity; see #3089.' );
-
-		$g = $this->bp_factory->group->create();
-		$group = groups_get_group( array( 'group_id' => $g ) );
-		$u = $group->creator_id;
-		$f = $this->factory->forum->create();
-		$t = $this->factory->topic->create( array(
-			'post_parent' => $f,
-			'post_author' => $u,
-		) );
-		$r = $this->factory->reply->create( array(
-			'post_parent' => $t,
-			'post_author' => $u,
-		) );
-		$this->attach_forum_to_group( $f, $g );
-		buddypress()->groups->current_group = $group;
-
-		// Set up our activity text test string.
-		$user_link       = bbp_get_user_profile_link( $u );
-		$topic_permalink = bbp_get_topic_permalink( $t );
-		$topic_title     = get_post_field( 'post_title', $t, 'raw' );
-		$topic_link      = '<a href="' . $topic_permalink . '">' . $topic_title . '</a>';
-		$forum_permalink = bbp_get_forum_permalink( $f );
-		$forum_title     = get_post_field( 'post_title', $f, 'raw' );
-		$forum_link      = '<a href="' . $forum_permalink . '">' . $forum_title . '</a>';
-		$activity_text   = sprintf( esc_html__( '%1$s started the topic %2$s in the forum %3$s', 'bbpress' ), $user_link, $topic_link, $forum_link );
-
-		// Create the activity.
-		bbpress()->extend->buddypress->activity->topic_create( $t, $f, array(), $u );
-
-		$activity_id = (int) get_post_meta( $t, '_bbp_activity_id', true );
-		$activity    = new BP_Activity_Activity( $activity_id );
-
-		// Test the default generated string.
-		$this->assertEquals( $activity_text, $activity->action );
-
-		// Update a few items for testing.
-		wp_update_user( array( 'ID' => $u, 'display_name' => 'New Name' ) );
-		$user_link = bbp_get_user_profile_link( $u );
-
-		wp_update_post( array( 'ID' => $f, 'post_title' => 'New Forum Title' ) );
-		$forum_link = '<a href="' . $forum_permalink . '">New Forum Title</a>';
-
-		wp_update_post( array( 'ID' => $t, 'post_title' => 'New Topic Title' ) );
-		$topic_link = '<a href="' . $topic_permalink . '">New Topic Title</a>';
-
-		// Set up our new test string.
-		$activity_text = sprintf( esc_html__( '%1$s started the topic %2$s in the forum %3$s', 'bbpress' ), $user_link, $topic_link, $forum_link );
-
-		$activity = new BP_Activity_Activity( $activity_id );
-
-		// Are we dynamic?
-		$this->assertEquals( $activity_text, $activity->action );
+		$this->assert_group_forum_action( 'topic', esc_html__( '%1$s started the topic %2$s in the forum %3$s', 'bbpress' ) );
 	}
 
 	/**
@@ -1978,63 +2078,56 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 	 * @since 2.6.0 bbPress (r6370)
 	 *
 	 * @ticket BBP2794
+	 * @ticket BBP3705
 	 */
 	public function test_bp_activity_actions_for_reply_to_group_forum_topic() {
+		$this->assert_group_forum_action( 'reply', esc_html__( '%1$s replied to the topic %2$s in the forum %3$s', 'bbpress' ) );
+	}
 
-		// See https://bbpress.trac.wordpress.org/ticket/2794.
-		// See https://bbpress.trac.wordpress.org/ticket/3089.
-		$this->markTestSkipped( 'Dynamic actions are not registered for group forum activity; see #3089.' );
+	/**
+	 * Check each change independently against the group's forum and topic routes.
+	 *
+	 * @param string $type   Topic or reply.
+	 * @param string $format Expected activity format.
+	 */
+	private function assert_group_forum_action( $type, $format ) {
+		list( $group, $forum_id, $topic_id, $ids ) = $this->create_group_forum_activity();
 
-		$g = $this->bp_factory->group->create();
-		$group = groups_get_group( array( 'group_id' => $g ) );
-		$u = $group->creator_id;
-		$f = $this->factory->forum->create();
-		$t = $this->factory->topic->create( array(
-			'post_parent' => $f,
-			'post_author' => $u,
-		) );
-		$r = $this->factory->reply->create( array(
-			'post_parent' => $t,
-			'post_author' => $u,
-		) );
-		$this->attach_forum_to_group( $f, $g );
-		buddypress()->groups->current_group = $group;
-
-		// Set up our activity text test string.
-		$user_link       = bbp_get_user_profile_link( $u );
-		$topic_permalink = bbp_get_topic_permalink( $t );
-		$topic_title     = get_post_field( 'post_title',   $t, 'raw' );
-		$topic_link      = '<a href="' . $topic_permalink . '">' . $topic_title . '</a>';
-		$forum_permalink = bbp_get_forum_permalink( $f );
-		$forum_title     = get_post_field( 'post_title', $f, 'raw' );
-		$forum_link      = '<a href="' . $forum_permalink . '">' . $forum_title . '</a>';
-		$activity_text   = sprintf( esc_html__( '%1$s replied to the topic %2$s in the forum %3$s', 'bbpress' ), $user_link, $topic_link, $forum_link );
-
-		// Create the activity.
-		bbpress()->extend->buddypress->activity->reply_create( $r, $t, $f, array(), $u );
-
-		$activity_id = (int) get_post_meta( $r, '_bbp_activity_id', true );
-		$activity    = new BP_Activity_Activity( $activity_id );
-
-		// Test the default generated string.
-		$this->assertEquals( $activity_text, $activity->action );
-
-		// Update a few items for testing.
-		wp_update_user( array( 'ID' => $u, 'display_name' => 'New Name' ) );
-		$user_link = bbp_get_user_profile_link( $u );
-
-		wp_update_post( array( 'ID' => $f, 'post_title' => 'New Forum Title' ) );
-		$forum_link = '<a href="' . $forum_permalink . '">New Forum Title</a>';
-
-		wp_update_post( array( 'ID' => $t, 'post_title' => 'New Topic Title' ) );
-		$topic_link = '<a href="' . $topic_permalink . '">New Topic Title</a>';
-
-		// Set up our new test string.
-		$activity_text = sprintf( esc_html__( '%1$s replied to the topic %2$s in the forum %3$s', 'bbpress' ), $user_link, $topic_link, $forum_link );
+		$activity_id = $ids[ $type ];
+		$group_url   = function_exists( 'bp_get_group_url' ) ? bp_get_group_url( $group ) : bp_get_group_permalink( $group );
+		$forum_url   = trailingslashit( $group_url ) . 'forum/';
+		$forum_link  = '<a href="' . esc_url( $forum_url ) . '">Group Forum</a>';
+		$topic_link  = '<a href="' . esc_url( $forum_url . 'topic/group-topic/' ) . '">Group Topic</a>';
+		$user_link   = bbp_get_user_profile_link( $group->creator_id );
 
 		$activity = new BP_Activity_Activity( $activity_id );
+		$this->assertSame( sprintf( $format, $user_link, $topic_link, $forum_link ), $activity->action );
 
-		// Are we dynamic?
-		$this->assertEquals( $activity_text, $activity->action );
+		wp_update_user( array( 'ID' => $group->creator_id, 'display_name' => 'New Name' ) );
+		$user_link = bbp_get_user_profile_link( $group->creator_id );
+		$activity  = new BP_Activity_Activity( $activity_id );
+		$this->assertStringContainsString( 'New Name', $user_link );
+		$this->assertSame( sprintf( $format, $user_link, $topic_link, $forum_link ), $activity->action );
+
+		wp_update_post( array( 'ID' => $forum_id, 'post_title' => 'New Forum Title' ) );
+		$forum_link = '<a href="' . esc_url( $forum_url ) . '">New Forum Title</a>';
+		$activity   = new BP_Activity_Activity( $activity_id );
+		$this->assertSame( sprintf( $format, $user_link, $topic_link, $forum_link ), $activity->action );
+
+		// Prevent topic_update() from rewriting the stored action during the edit.
+		add_filter( 'bbp_allow_revisions', '__return_false' );
+		try {
+			wp_update_post( array(
+				'ID'         => $topic_id,
+				'post_title' => 'New Topic Title',
+				'post_name'  => 'new-topic-slug',
+			) );
+		} finally {
+			remove_filter( 'bbp_allow_revisions', '__return_false' );
+		}
+
+		$topic_link = '<a href="' . esc_url( $forum_url . 'topic/new-topic-slug/' ) . '">New Topic Title</a>';
+		$activity   = new BP_Activity_Activity( $activity_id );
+		$this->assertSame( sprintf( $format, $user_link, $topic_link, $forum_link ), $activity->action );
 	}
 }

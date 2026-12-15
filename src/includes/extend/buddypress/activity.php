@@ -90,6 +90,7 @@ class BBP_BuddyPress_Activity {
 
 		// Register the activity stream actions
 		add_action( 'bp_register_activity_actions',      array( $this, 'register_activity_actions' )        );
+		add_action( 'bp_activity_admin_index',           array( $this, 'remove_duplicate_group_filters' )   );
 
 		// Hook into topic and reply creation
 		add_action( 'bbp_new_topic',                     array( $this, 'topic_create'              ), 10, 4 );
@@ -598,25 +599,64 @@ class BBP_BuddyPress_Activity {
 	 */
 	public function register_activity_actions() {
 
-		// Sitewide topic
-		bp_activity_set_action(
-			$this->component,
-			$this->topic_create,
-			esc_html__( 'New forum topic', 'bbpress' ),
-			'bbp_format_activity_action_new_topic',
-			esc_html__( 'Topics', 'bbpress' ),
-			array( 'activity', 'member', 'member_groups', 'group' )
+		// Only the sitewide actions supply filters. BuddyPress looks up formatters by component.
+		$components = array(
+			$this->component => array( 'activity', 'member', 'member_groups', 'group' ),
 		);
 
-		// Sitewide reply
-		bp_activity_set_action(
-			$this->component,
-			$this->reply_create,
-			esc_html__( 'New forum reply', 'bbpress' ),
-			'bbp_format_activity_action_new_reply',
-			esc_html__( 'Replies', 'bbpress' ),
-			array( 'activity', 'member', 'member_groups', 'group' )
-		);
+		if ( bp_is_active( 'groups' ) ) {
+			$components[ buddypress()->groups->id ] = array();
+		}
+
+		foreach ( $components as $component => $contexts ) {
+			bp_activity_set_action(
+				$component,
+				$this->topic_create,
+				esc_html__( 'New forum topic', 'bbpress' ),
+				'bbp_format_activity_action_new_topic',
+				esc_html__( 'Topics', 'bbpress' ),
+				$contexts
+			);
+
+			bp_activity_set_action(
+				$component,
+				$this->reply_create,
+				esc_html__( 'New forum reply', 'bbpress' ),
+				'bbp_format_activity_action_new_reply',
+				esc_html__( 'Replies', 'bbpress' ),
+				$contexts
+			);
+		}
+	}
+
+	/**
+	 * The Activity list table enumerates every component without checking contexts.
+	 * Remove the extra formatters after BuddyPress has prepared the activity rows.
+	 *
+	 * @since 2.7.0 bbPress (r8796)
+	 *
+	 * @return void
+	 */
+	public function remove_duplicate_group_filters() {
+		if ( ! bp_is_active( 'groups' ) ) {
+			return;
+		}
+
+		$actions = bp_activity_get_actions();
+		$groups  = buddypress()->groups->id;
+
+		foreach ( array( $this->topic_create, $this->reply_create ) as $type ) {
+			$group    = $actions->{$groups}->{$type} ?? null;
+			$sitewide = $actions->{$this->component}->{$type} ?? null;
+
+			if ( ! is_array( $group ) || ! is_array( $sitewide ) || ! empty( $group['context'] ) ) {
+				continue;
+			}
+
+			if ( isset( $group['format_callback'], $sitewide['format_callback'] ) && ( $group['format_callback'] === $sitewide['format_callback'] ) ) {
+				unset( $actions->{$groups}->{$type} );
+			}
+		}
 	}
 
 	/**

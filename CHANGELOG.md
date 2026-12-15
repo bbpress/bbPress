@@ -201,6 +201,10 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Fixed stale author names, titles, and links in BuddyPress group activity
+  for forum topics and replies. Formatting at display time overrides stored
+  action text. Extensions can customize the displayed text with
+  `bbp_format_activity_action_new_topic` and `bbp_format_activity_action_new_reply`.
 - Removed shared To, Cc, and Bcc headers from subscription emails to keep
   each subscriber's signed unsubscribe link private.
 - Avoided block editor choice queries when their target script is unavailable.
