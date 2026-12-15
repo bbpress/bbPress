@@ -108,8 +108,6 @@ Development for the next bbPress release is in progress. See the active
 - Shorten profile list headings and use the standard empty notice for Mentions.
 - Raised the minimum supported PHP version to 7.4 for bbPress 2.7.
 - Show when a topic is spammed or trashed in its single-topic description.
-- Changed subscription notifications to send one email per recipient, and
-  deprecated `bbp_subscription_to_email` in favor of `bbp_subscription_email`.
 - Keep unfinished automatic upgrades durably pending, and retry storage failures
   without advancing the database version. Recheck completed forum recount nodes
   after source changes so moved forums do not contribute stale totals.
@@ -186,6 +184,10 @@ Development for the next bbPress release is in progress. See the active
   WP-CLI translation generation, installed-package smoke tests, and guarded
   WordPress.org deployment preparation.
 
+### Deprecated
+
+- Deprecated `bbp_subscription_to_email` in favor of `bbp_subscription_email`.
+
 ### Security
 
 - Kept unsafe markup out of forum, topic, and reply titles across import and direct
@@ -196,7 +198,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
-- Keep subscription emails private when plugins add shared recipient headers.
+- Removed shared To, Cc, and Bcc headers from subscription emails to keep
+  each subscriber's signed unsubscribe link private.
 - Avoided block editor choice queries when their target script is unavailable.
 - Fixed BuddyPress group forum toggling so re-enabling a forum reconnects its
   existing content instead of creating a duplicate forum.
@@ -301,6 +304,22 @@ Development for the next bbPress release is in progress. See the active
   variables.
 - Prevented PHP deprecation notices in Akismet history and reply-position
   calculations.
+
+## 2.6.24 - 2026-12-15
+
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.24) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.24)
+
+### Fixed
+
+- Restored new topic and reply notifications for mailers that require a To
+  address. Each subscriber now receives a separate email by default. Filtered
+  Cc and Bcc recipients receive private copies unless a plugin sets a shared
+  To address.
+
+### Security
+
+- Strengthened permission checks when plugins filter required capabilities
+  while preserving the ability to edit your own profile.
 
 ## 2.6.23 - 2026-12-01
 

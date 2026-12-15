@@ -6,7 +6,7 @@ License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP:      7.4
 Requires at least: 6.0
 Tested up to:      7.1
-Stable tag:        2.6.23
+Stable tag:        2.6.24
 
 bbPress is forum software for WordPress.
 
@@ -96,6 +96,10 @@ The upgrade does not synchronously recount every forum. Sites with known stale m
 Check out the [releases page](https://codex.bbpress.org/releases/)
 
 == Upgrade Notice ==
+
+= 2.6.24 =
+
+Restores subscription emails for mailers that require a To address and strengthens permission checks. Each subscriber now receives a separate email by default. WordPress 6.0 and PHP 7.2 remain the minimum requirements. No database upgrade is required.
 
 = 2.6.23 =
 
