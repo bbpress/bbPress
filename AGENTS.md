@@ -414,6 +414,13 @@ URL, checksum, test result, and manual approval.
    its checksum and file manifest with the candidate.
 11. Verify activation and a front-end forum from the public ZIP.
 12. Confirm Translate WordPress recognizes the source and the bundled POT exists.
+    Language packs can take time to appear, even when no translatable strings
+    changed. Replace `VERSION` in
+    `https://api.wordpress.org/translations/plugins/1.0/?slug=bbpress&version=VERSION`
+    with the release number. Check that each locale's `version` and `package`
+    URL match the release. The `updated` timestamp may stay the same. If the
+    API returns older packs, check again later and record any remaining
+    discrepancies in the release log.
 13. Complete the Trac administration for the release. Audit the release milestone
    and `Awaiting Review` for tickets whose changes shipped in the release. Move
    any such tickets into the release milestone and confirm their resolutions
