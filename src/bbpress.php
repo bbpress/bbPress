@@ -23,8 +23,8 @@
  * Domain Path:       /languages/
  * Requires PHP:      7.2
  * Requires at least: 6.0
- * Tested up to:      7.1
- * Version:           2.6.23
+ * Tested up to:      7.2
+ * Version:           2.6.24
  */
 
 // Exit if accessed directly
@@ -224,7 +224,7 @@ final class bbPress {
 
 		/** Versions **********************************************************/
 
-		$this->version    = '2.6.23';
+		$this->version    = '2.6.24';
 		$this->db_version = '264';
 
 		/** Paths *************************************************************/

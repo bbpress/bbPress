@@ -5,8 +5,8 @@ License:           GNU General Public License v2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP:      7.2
 Requires at least: 6.0
-Tested up to:      7.1
-Stable tag:        2.6.23
+Tested up to:      7.2
+Stable tag:        2.6.24
 
 bbPress is forum software for WordPress.
 
@@ -44,6 +44,12 @@ bbPress is intentionally simple yet infinitely powerful forum software, built by
 * bbPress also comes with built-in support for Akismet and BuddyPress, two very popular and very powerful WordPress plugins. If you're using either, visit your Forum Settings page and ensure that integration appears correct.
 
 == Developer Notes ==
+
+= Subscription emails in 2.6.24 =
+
+By default, bbPress now calls `wp_mail()` once per recipient for new topics and replies. Sites with many subscribers may need to review their mail provider's sending limits.
+
+The `bbp_subscription_mail_headers` filter still receives the subscriber list in Bcc headers. bbPress honors removals, combines duplicate addresses, and sends each remaining Cc and Bcc recipient a private copy. Plugins that return a custom To address through `bbp_subscription_to_email` retain shared delivery.
 
 = Count updates in 2.6.17 =
 
@@ -86,6 +92,10 @@ The upgrade does not synchronously recount every forum. Sites with known stale m
 Check out the [releases page](https://codex.bbpress.org/releases/)
 
 == Upgrade Notice ==
+
+= 2.6.24 =
+
+Restores subscription emails for mailers that require a To address and strengthens permission checks. Each subscriber now receives a separate email by default. WordPress 6.0 and PHP 7.2 remain the minimum requirements. No database upgrade is required.
 
 = 2.6.23 =
 

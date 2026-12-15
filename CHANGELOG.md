@@ -13,11 +13,21 @@ a WordPress plugin. Earlier standalone releases are preserved in the
 Development for the next bbPress release is in progress. See the active
 [Trac milestones](https://bbpress.trac.wordpress.org/roadmap) for planned work.
 
+## 2.6.24 - 2026-12-15
+
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.24) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.24)
+
 ### Fixed
 
-- Restored subscription notifications for mailers that require a To address
-  by sending each subscriber a separate email. Filtered Cc and Bcc recipients
-  receive private copies unless a plugin sets a shared To address.
+- Restored new topic and reply notifications for mailers that require a To
+  address. Each subscriber now receives a separate email by default. Filtered
+  Cc and Bcc recipients receive private copies unless a plugin sets a shared
+  To address.
+
+### Security
+
+- Strengthened permission checks when plugins filter required capabilities
+  while preserving the ability to edit your own profile.
 
 ## 2.6.23 - 2026-12-01
 
