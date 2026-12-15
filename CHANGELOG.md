@@ -813,6 +813,7 @@ addressed in this release.
 
 ### Fixed
 
+- Corrected the option name for strict moderation checks to `disallowed_keys`.
 - Corrected multiword and malformed search handling.
 - Prevented invalid query values from causing PHP errors.
 - Corrected forum visibility exclusions, reply-to links, hidden topic counts,
@@ -846,13 +847,13 @@ addressed in this release.
 
 ### Changed
 
-- Improved HTML escaping in topic and reply forms.
-- Updated deprecated WordPress moderation terminology and compatibility code.
+- Raised the minimum supported WordPress version to 6.0.
 
 ### Fixed
 
 - Prevented public, logged-out requests from being incorrectly handled as 404s.
-- Prevented several PHP notices and deprecated notices.
+- Stopped reading the deprecated `blacklist_keys` option during strict
+  moderation checks. The replacement option name was corrected in 2.6.14.
 
 [Release announcement](https://bbpress.org/blog/2024/06/bbpress-2-6-11-is-out/)
 
@@ -862,8 +863,7 @@ addressed in this release.
 
 - Improved topic and reply status updates, statistics, repair tools, converter
   authentication, subscription email subjects, and no-JavaScript styling.
-- Raised the minimum supported WordPress version to 6.0 and updated plugin
-  headers and compatibility with current PHP releases.
+- Updated plugin headers and improved compatibility with current PHP releases.
 
 ### Fixed
 
@@ -896,7 +896,6 @@ This release introduced a public-query regression corrected in 2.6.11.
 ### Changed
 
 - Improved Akismet and BuddyPress integration.
-- Allowed moderators to reply to unapproved topics.
 
 ### Fixed
 
@@ -909,7 +908,8 @@ This release introduced a public-query regression corrected in 2.6.11.
 
 ### Changed
 
-- Improved several moderator workflows.
+- Raised the minimum WordPress version in the plugin header to 5.0.
+- Allowed moderators to access the reply form on unapproved topics.
 
 ### Fixed
 
@@ -954,7 +954,7 @@ This release introduced a public-query regression corrected in 2.6.11.
 
 ### Changed
 
-- Raised the required WordPress version to 5.3.
+- Raised the minimum PHP version to 5.6.20.
 
 ### Fixed
 
