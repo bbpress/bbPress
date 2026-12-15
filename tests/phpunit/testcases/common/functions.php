@@ -1822,9 +1822,9 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		bbp_add_user_topic_subscription( $participant_id, $topic_id );
 		bbp_add_user_topic_subscription( $moderator_id, $topic_id );
 
-		$mail = null;
-		$pre_wp_mail = function( $return, $atts ) use ( &$mail ) {
-			$mail = $atts;
+		$mails       = array();
+		$pre_wp_mail = function( $return, $atts ) use ( &$mails ) {
+			$mails[] = $atts;
 			return true;
 		};
 		add_filter( 'pre_wp_mail', $pre_wp_mail, 10, 2 );
@@ -1833,10 +1833,12 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		remove_filter( 'pre_wp_mail', $pre_wp_mail, 10 );
 
 		$this->assertTrue( $result );
-		$this->assertSame( array(), $mail['to'] );
-		$this->assertContains( 'Bcc: moderator@example.org', $mail['headers'] );
-		$this->assertNotContains( 'Bcc: participant@example.org', $mail['headers'] );
+		$this->assertCount( 1, $mails );
+		$this->assertSame( 'moderator@example.org', $mails[0]['to'] );
+		$this->assertNotContains( 'Bcc: moderator@example.org', $mails[0]['headers'] );
+		$this->assertNotContains( 'Bcc: participant@example.org', $mails[0]['headers'] );
 
+		$mails        = array();
 		$filter_input = null;
 		$custom_to    = function( $to ) use ( &$filter_input ) {
 			$filter_input = $to;
@@ -1853,7 +1855,9 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 
 		$this->assertTrue( $result );
 		$this->assertSame( bbp_get_do_not_reply_address(), $filter_input );
-		$this->assertSame( 'archive@example.org', $mail['to'] );
+		$this->assertCount( 1, $mails );
+		$this->assertSame( 'archive@example.org', $mails[0]['to'] );
+		$this->assertContains( 'Bcc: moderator@example.org', $mails[0]['headers'] );
 	}
 
 	/**
@@ -1885,9 +1889,9 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		bbp_add_user_forum_subscription( $participant_id, $forum_id );
 		bbp_add_user_forum_subscription( $moderator_id, $forum_id );
 
-		$mail = null;
-		$pre_wp_mail = function( $return, $atts ) use ( &$mail ) {
-			$mail = $atts;
+		$mails       = array();
+		$pre_wp_mail = function( $return, $atts ) use ( &$mails ) {
+			$mails[] = $atts;
 			return true;
 		};
 		add_filter( 'pre_wp_mail', $pre_wp_mail, 10, 2 );
@@ -1896,19 +1900,35 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		remove_filter( 'pre_wp_mail', $pre_wp_mail, 10 );
 
 		$this->assertTrue( $result );
-		$this->assertSame( array(), $mail['to'] );
-		$this->assertContains( 'Bcc: moderator@example.org', $mail['headers'] );
-		$this->assertNotContains( 'Bcc: participant@example.org', $mail['headers'] );
+		$this->assertCount( 1, $mails );
+		$this->assertSame( 'moderator@example.org', $mails[0]['to'] );
+		$this->assertNotContains( 'Bcc: moderator@example.org', $mails[0]['headers'] );
+		$this->assertNotContains( 'Bcc: participant@example.org', $mails[0]['headers'] );
+
+		$mails     = array();
+		$custom_to = function() { return array( 'archive@example.org', 'records@example.org' ); };
+		add_filter( 'bbp_subscription_to_email', $custom_to );
+		add_filter( 'pre_wp_mail', $pre_wp_mail, 10, 2 );
+		try {
+			$result = bbp_notify_forum_subscribers( $topic_id, $forum_id, array(), $author_id );
+		} finally {
+			remove_filter( 'bbp_subscription_to_email', $custom_to );
+			remove_filter( 'pre_wp_mail', $pre_wp_mail, 10 );
+		}
+
+		$this->assertTrue( $result );
+		$this->assertCount( 1, $mails );
+		$this->assertSame( array( 'archive@example.org', 'records@example.org' ), $mails[0]['to'] );
+		$this->assertContains( 'Bcc: moderator@example.org', $mails[0]['headers'] );
+		$this->assertNotContains( 'Bcc: participant@example.org', $mails[0]['headers'] );
 	}
 
 	/**
 	 * @covers ::bbp_notify_forum_subscribers
 	 * @ticket 2671
 	 */
-	public function test_bbp_notify_forum_subscribers_sends_bcc_without_to() {
-		$subscriber_id = $this->factory->user->create( array( 'user_email' => 'subscriber@example.org' ) );
-		$author_id     = $this->factory->user->create();
-		bbp_set_user_role( $subscriber_id, bbp_get_participant_role() );
+	public function test_bbp_notify_forum_subscribers_addresses_each_subscriber_privately() {
+		$author_id = $this->factory->user->create();
 		bbp_set_user_role( $author_id, bbp_get_keymaster_role() );
 		$forum_id = $this->factory->forum->create();
 		$topic_id = $this->factory->topic->create( array(
@@ -1916,7 +1936,13 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			'post_parent' => $forum_id,
 			'topic_meta'  => array( 'forum_id' => $forum_id ),
 		) );
-		bbp_add_user_forum_subscription( $subscriber_id, $forum_id );
+
+		$addresses = array( 'first@example.org', 'second@example.org' );
+		foreach ( $addresses as $address ) {
+			$subscriber_id = $this->factory->user->create( array( 'user_email' => $address ) );
+			bbp_set_user_role( $subscriber_id, bbp_get_participant_role() );
+			bbp_add_user_forum_subscription( $subscriber_id, $forum_id );
+		}
 
 		$from_email = function() { return 'noreply@example.org'; };
 		add_filter( 'bbp_subscription_from_email', $from_email );
@@ -1924,14 +1950,57 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			$this->assertTrue( reset_phpmailer_instance() );
 			bbp_notify_forum_subscribers( $topic_id, $forum_id, array(), $author_id );
 			$mailer = tests_retrieve_phpmailer_instance();
-			$mail   = $mailer->get_sent();
 
-			$this->assertNotFalse( $mail, $mailer->ErrorInfo );
-			$this->assertSame( array(), $mail->to );
-			$this->assertCount( 1, $mail->bcc );
-			$this->assertSame( 'subscriber@example.org', $mail->bcc[0][0] );
+			$this->assertCount( 2, $mailer->mock_sent, $mailer->ErrorInfo );
+			$recipients = array();
+			foreach ( $mailer->mock_sent as $mail ) {
+				$this->assertCount( 1, $mail['to'] );
+				$this->assertSame( array(), $mail['cc'] );
+				$this->assertSame( array(), $mail['bcc'] );
+				$recipients[] = $mail['to'][0][0];
+			}
+			$this->assertEqualsCanonicalizing( $addresses, $recipients );
 		} finally {
 			remove_filter( 'bbp_subscription_from_email', $from_email );
+			reset_phpmailer_instance();
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_subscription_mail_args
+	 */
+	public function test_bbp_get_subscription_mail_args_sends_custom_copies_privately() {
+		$add_copies = function( $headers ) {
+			$headers   = array_diff( $headers, array( 'Bcc: removed@example.org' ) );
+			$headers[] = 'cC: Records <records@example.org>, first@example.org';
+			$headers[] = 'BCC: archive@example.org, bad-address';
+			$headers[] = 'To: unused@example.org';
+			return implode( "\r\n", $headers );
+		};
+
+		add_filter( 'bbp_subscription_mail_headers', $add_copies );
+		try {
+			$this->assertTrue( reset_phpmailer_instance() );
+			$mail = bbp_get_subscription_mail_args( array( 'First <first@example.org>', 'removed@example.org' ) );
+			$this->assertArrayNotHasKey( 'to', $mail );
+			$this->assertTrue( bbp_send_subscription_emails( $mail['recipients'], 'Subject', 'Message', $mail['headers'] ) );
+			$mailer = tests_retrieve_phpmailer_instance();
+
+			$this->assertCount( 3, $mailer->mock_sent, $mailer->ErrorInfo );
+			$recipients = array();
+			foreach ( $mailer->mock_sent as $message ) {
+				$this->assertCount( 1, $message['to'] );
+				$this->assertSame( array(), $message['cc'] );
+				$this->assertSame( array(), $message['bcc'] );
+				$recipients[] = $message['to'][0];
+			}
+			$this->assertSame( array(
+				array( 'first@example.org', 'First' ),
+				array( 'records@example.org', 'Records' ),
+				array( 'archive@example.org', '' ),
+			), $recipients );
+		} finally {
+			remove_filter( 'bbp_subscription_mail_headers', $add_copies );
 			reset_phpmailer_instance();
 		}
 	}

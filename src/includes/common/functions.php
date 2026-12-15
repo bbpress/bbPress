@@ -2030,18 +2030,163 @@ function bbp_filter_subscription_user_ids( $user_ids = array(), $forum_id = 0, $
 }
 
 /**
+ * Get the address of a single subscription recipient, with or without a name.
+ *
+ * @since 2.6.24 bbPress (r8786)
+ * @access private
+ *
+ * @param mixed $recipient Email address or a formatted recipient such as Jane <jane@example.org>.
+ * @return string Email address, or an empty string for an invalid recipient.
+ */
+function bbp_get_subscription_email_address( $recipient ) {
+	// wp_mail() splits a string of recipients at commas
+	if ( ! is_string( $recipient ) || false !== strpbrk( $recipient, ",\r\n" ) ) {
+		return '';
+	}
+
+	// Extract the address from one pair of angle brackets. Allow a display
+	// name before the brackets and only whitespace after them.
+	if ( preg_match( '/^[^<>]*<([^<>]+)>\s*$/D', $recipient, $matches ) ) {
+		$recipient = $matches[1];
+	}
+
+	$address = trim( $recipient );
+
+	return is_email( $address ) ? $address : '';
+}
+
+/**
+ * Prepare the recipients and shared headers for a subscription notification.
+ *
+ * @since 2.6.24 bbPress (r8786)
+ * @access private
+ *
+ * @param array<array-key, mixed> $email_addresses Subscriber email addresses.
+ * @return array{recipients: list<string>, headers: mixed, to?: mixed} A custom To requests shared delivery.
+ */
+function bbp_get_subscription_mail_args( $email_addresses = array() ) {
+	$headers  = array( bbp_get_email_header() );
+	$no_reply = bbp_get_do_not_reply_address();
+
+	/**
+	 * Filters the sender address for subscription emails.
+	 *
+	 * @since 2.5.6 bbPress (r5409)
+	 *
+	 * @param string $no_reply The sender address for subscription emails.
+	 */
+	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
+	$headers[]  = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
+
+	// Let existing 2.6 filters see and edit the original Bcc list
+	$filter_bcc = has_filter( 'bbp_subscription_mail_headers' ) || has_filter( 'bbp_subscription_to_email' );
+	if ( $filter_bcc ) {
+		foreach ( (array) $email_addresses as $recipient ) {
+			if ( bbp_get_subscription_email_address( $recipient ) ) {
+				$headers[] = 'Bcc: ' . trim( $recipient );
+			}
+		}
+	}
+
+	$headers  = apply_filters( 'bbp_subscription_mail_headers', $headers  );
+	$to_email = apply_filters( 'bbp_subscription_to_email',     $no_reply );
+
+	// A custom To still requests a single message with the filtered copies
+	if ( ! empty( $to_email ) && ( $no_reply !== $to_email ) ) {
+		return array(
+			'recipients' => array(),
+			'headers'    => $headers,
+			'to'         => $to_email
+		);
+	}
+
+	// Respect removals and send each remaining Cc or Bcc a private copy
+	if ( $filter_bcc ) {
+		$lines           = bbp_parse_mail_headers( $headers );
+		$email_addresses = array();
+		$headers         = array();
+
+		if ( false === $lines ) {
+			return array(
+				'recipients' => array(),
+				'headers'    => array()
+			);
+		}
+
+		foreach ( $lines as $line ) {
+			// Read the address list after the colon only for Cc and Bcc fields.
+			// Allow mixed case and whitespace around the field name.
+			if ( preg_match( '/^\s*(?:cc|bcc)\s*:(.*)$/iD', $line, $matches ) ) {
+				foreach ( explode( ',', $matches[1] ) as $recipient ) {
+					$email_addresses[] = $recipient;
+				}
+			} else {
+				$headers[] = $line;
+			}
+		}
+	}
+
+	// Keep the first occurrence of each mailbox, including its display name
+	$recipients = array();
+	foreach ( (array) $email_addresses as $recipient ) {
+		if ( ! is_string( $recipient ) ) {
+			continue;
+		}
+
+		$key = strtolower( bbp_get_subscription_email_address( $recipient ) );
+		if ( '' !== $key && ! isset( $recipients[ $key ] ) ) {
+			$recipients[ $key ] = trim( $recipient );
+		}
+	}
+
+	return array(
+		'recipients' => array_values( $recipients ),
+		'headers'    => $headers
+	);
+}
+
+/**
+ * Send a batch of individual subscription notifications.
+ *
+ * @since 2.6.24 bbPress (r8786)
+ *
+ * @param array  $email_addresses Subscriber email addresses.
+ * @param string $subject         Email subject.
+ * @param string $message         Email message.
+ * @param mixed  $headers         Shared email headers.
+ * @return bool Whether any email was sent.
+ */
+function bbp_send_subscription_emails( $email_addresses = array(), $subject = '', $message = '', $headers = array() ) {
+	$shared_headers = ! empty( $headers ) ? bbp_parse_mail_headers( $headers ) : array();
+
+	if ( ! empty( $shared_headers ) ) {
+		// Keep each delivery private. Drop an entry if any line starts with a
+		// To, Cc, or Bcc field, ignoring case and spacing. Keep Reply-To.
+		$shared_headers = preg_grep( '/^\s*(?:to|cc|bcc)\s*:/im', $shared_headers, PREG_GREP_INVERT );
+	}
+
+	if ( false === $shared_headers ) {
+		return false;
+	}
+
+	$sent = false;
+	foreach ( (array) $email_addresses as $address ) {
+		if ( bbp_get_subscription_email_address( $address ) ) {
+			$sent = wp_mail( trim( $address ), $subject, $message, $shared_headers ) || $sent;
+		}
+	}
+
+	return $sent;
+}
+
+/**
  * Sends notification emails for new replies to subscribed topics
  *
  * Gets new post ID and check if there are subscribed users to that topic, and
  * if there are, send notifications
  *
- * Note: in bbPress 2.6, we've moved away from 1 email per subscriber to 1 email
- * with everyone BCC'd. This may have negative repercussions for email services
- * that limit the number of addresses in a BCC field (often to around 500.) In
- * those cases, we recommend unhooking this function and creating your own
- * custom email script.
- *
  * @since 2.6.0 bbPress (r5413)
+ * @since 2.6.24 bbPress (r8786) Send individual emails by default.
  *
  * @param int $reply_id ID of the newly made reply
  * @param int $topic_id ID of the topic of the reply
@@ -2194,40 +2339,19 @@ Login and visit the topic to unsubscribe from these emails.',
 		return;
 	}
 
-	/** Headers ***************************************************************/
-
-	// Default bbPress X-header
-	$headers    = array( bbp_get_email_header() );
-
-	// Get the noreply@ address
-	$no_reply   = bbp_get_do_not_reply_address();
-
-	// Setup "From" email address
-	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
-
-	// Setup the From header
-	$headers[]  = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
-
-	// Loop through addresses
-	foreach ( (array) $email_addresses as $address ) {
-		$headers[] = 'Bcc: ' . $address;
-	}
-
 	/** Send it ***************************************************************/
 
-	// Custom headers
-	$headers  = apply_filters( 'bbp_subscription_mail_headers', $headers  );
-	$to_email = apply_filters( 'bbp_subscription_to_email',     $no_reply );
-	// Honor custom recipients, but do not mail the default placeholder
-	if ( $no_reply === $to_email ) {
-		$to_email = array();
-	}
+	$mail = bbp_get_subscription_mail_args( $email_addresses );
 
 	// Before
 	do_action( 'bbp_pre_notify_subscribers', $reply_id, $topic_id, $user_ids );
 
-	// Send notification email
-	wp_mail( $to_email, $subject, $message, $headers );
+	// Honor shared delivery requested by a 2.6 filter
+	if ( array_key_exists( 'to', $mail ) ) {
+		wp_mail( $mail['to'], $subject, $message, $mail['headers'] );
+	} else {
+		bbp_send_subscription_emails( $mail['recipients'], $subject, $message, $mail['headers'] );
+	}
 
 	// After
 	do_action( 'bbp_post_notify_subscribers', $reply_id, $topic_id, $user_ids );
@@ -2246,13 +2370,8 @@ Login and visit the topic to unsubscribe from these emails.',
  * Gets new post ID and check if there are subscribed users to that forum, and
  * if there are, send notifications
  *
- * Note: in bbPress 2.6, we've moved away from 1 email per subscriber to 1 email
- * with everyone BCC'd. This may have negative repercussions for email services
- * that limit the number of addresses in a BCC field (often to around 500.) In
- * those cases, we recommend unhooking this function and creating your own
- * custom email script.
- *
  * @since 2.5.0 bbPress (r5156)
+ * @since 2.6.24 bbPress (r8786) Send individual emails by default.
  *
  * @param int $topic_id ID of the newly made reply
  * @param int $forum_id ID of the forum for the topic
@@ -2403,40 +2522,19 @@ Login and visit the topic to unsubscribe from these emails.',
 		return;
 	}
 
-	/** Headers ***************************************************************/
-
-	// Default bbPress X-header
-	$headers    = array( bbp_get_email_header() );
-
-	// Get the noreply@ address
-	$no_reply   = bbp_get_do_not_reply_address();
-
-	// Setup "From" email address
-	$from_email = apply_filters( 'bbp_subscription_from_email', $no_reply );
-
-	// Setup the From header
-	$headers[] = 'From: ' . get_bloginfo( 'name' ) . ' <' . $from_email . '>';
-
-	// Loop through addresses
-	foreach ( (array) $email_addresses as $address ) {
-		$headers[] = 'Bcc: ' . $address;
-	}
-
 	/** Send it ***************************************************************/
 
-	// Custom headers
-	$headers  = apply_filters( 'bbp_subscription_mail_headers', $headers  );
-	$to_email = apply_filters( 'bbp_subscription_to_email',     $no_reply );
-	// Honor custom recipients, but do not mail the default placeholder
-	if ( $no_reply === $to_email ) {
-		$to_email = array();
-	}
+	$mail = bbp_get_subscription_mail_args( $email_addresses );
 
 	// Before
 	do_action( 'bbp_pre_notify_forum_subscribers', $topic_id, $forum_id, $user_ids );
 
-	// Send notification email
-	wp_mail( $to_email, $subject, $message, $headers );
+	// Honor shared delivery requested by a 2.6 filter
+	if ( array_key_exists( 'to', $mail ) ) {
+		wp_mail( $mail['to'], $subject, $message, $mail['headers'] );
+	} else {
+		bbp_send_subscription_emails( $mail['recipients'], $subject, $message, $mail['headers'] );
+	}
 
 	// After
 	do_action( 'bbp_post_notify_forum_subscribers', $topic_id, $forum_id, $user_ids );
@@ -2536,6 +2634,39 @@ function bbp_get_email_addresses_from_user_ids( $user_ids = array() ) {
 
 	// Filter & return
 	return apply_filters( 'bbp_get_email_addresses_from_user_ids', $retval, $user_ids, $limit );
+}
+
+/**
+ * Split mail headers into lines using the same rules as wp_mail().
+ *
+ * @since 2.6.24 bbPress (r8786)
+ * @access private
+ *
+ * @param mixed $headers String or array of mail headers.
+ * @return array<array-key, string>|false Header lines, or false for malformed headers.
+ */
+function bbp_parse_mail_headers( $headers ) {
+	if ( '' === $headers ) {
+		return array();
+	}
+
+	if ( is_string( $headers ) ) {
+		$headers = explode( "\n", str_replace( "\r\n", "\n", $headers ) );
+	}
+
+	if ( ! is_array( $headers ) ) {
+		return false;
+	}
+
+	$parsed = array();
+	foreach ( $headers as $key => $header ) {
+		if ( ! is_string( $header ) ) {
+			return false;
+		}
+		$parsed[ $key ] = $header;
+	}
+
+	return $parsed;
 }
 
 /**
