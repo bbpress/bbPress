@@ -197,6 +197,7 @@ Development for the next bbPress release is in progress. See the active
 ### Fixed
 
 - Keep subscription emails private when plugins add shared recipient headers.
+- Avoided block editor choice queries when their target script is unavailable.
 - Fixed BuddyPress group forum toggling so re-enabling a forum reconnects its
   existing content instead of creating a duplicate forum.
 - Made Reply links on standalone reply pages open the topic's reply form.
@@ -510,6 +511,7 @@ Development for the next bbPress release is in progress. See the active
   consistent between request methods.
 - Kept front-end moderation forms visible when validation fails during a
   submitted merge, split, or move request.
+- Updated BuddyPress activity when topics and replies are edited with revision logging enabled.
 - Updated BuddyPress activity visibility queries to use the supported SQL
   clauses filter in BuddyPress 15 and newer.
 - Kept forum and topic subscriptions separate when using the legacy user-meta
@@ -634,8 +636,6 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
-- Updated BuddyPress activity when topics and replies are edited with revision logging enabled.
-- Avoided block editor choice queries when their target script is unavailable.
 - Kept forum exclusions active in topic and reply queries using OR metadata conditions.
 - Corrected topic edit-lock owner detection.
 - Stopped prefilling login password fields from request data.
