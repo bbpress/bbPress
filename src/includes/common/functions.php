@@ -665,10 +665,8 @@ function bbp_get_string_array_values( $arr = array() ) {
 /**
  * Parse IDs from a value supplied by a filter, option, or query.
  *
- * WordPress accepts lists and strings, but an untyped source can also contain
- * objects or other values that its list parser cannot handle. Keep scalar
- * values that are not negative before WordPress converts IDs to absolute
- * integers.
+ * Skip booleans before they can become IDs 0 or 1. Keep strings and numbers
+ * that are not negative before WordPress converts IDs to absolute integers.
  *
  * @since 2.7.0 bbPress (r8639)
  * @access private
@@ -679,16 +677,16 @@ function bbp_get_string_array_values( $arr = array() ) {
 function bbp_parse_id_list( $value ) {
 	if ( is_array( $value ) ) {
 		$values = $value;
-	} elseif ( is_scalar( $value ) ) {
+	} elseif ( is_scalar( $value ) && ! is_bool( $value ) ) {
 		$values = wp_parse_list( (string) $value );
 	} else {
 		return array();
 	}
 
-	// Do not turn negative IDs into existing positive IDs.
+	// Skip booleans and negative IDs before WordPress converts them to integers.
 	$ids = array();
 	foreach ( $values as $key => $id ) {
-		if ( is_scalar( $id ) && ( bbp_parse_int( $id ) >= 0 ) ) {
+		if ( is_scalar( $id ) && ! is_bool( $id ) && ( bbp_parse_int( $id ) >= 0 ) ) {
 			$ids[ $key ] = $id;
 		}
 	}

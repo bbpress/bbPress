@@ -3423,6 +3423,20 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_parse_id_list
+	 */
+	public function test_bbp_parse_id_list_ignores_boolean_values() {
+		$this->assertSame( array(), bbp_parse_id_list( true ) );
+		$this->assertSame( array(), bbp_parse_id_list( false ) );
+
+		// Keep real zero and one IDs at their original keys.
+		$this->assertSame(
+			array( 2 => 0, 3 => 1 ),
+			bbp_parse_id_list( array( false, true, '0', '1', 0, 1 ) )
+		);
+	}
+
+	/**
 	 * @covers ::bbp_parse_filtered_id_list
 	 */
 	public function test_bbp_parse_filtered_id_list_keeps_unchanged_ids() {
@@ -3431,6 +3445,8 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		$this->assertSame( $ids, bbp_parse_filtered_id_list( $ids, $ids ) );
 		$this->assertSame( $ids, bbp_parse_filtered_id_list( $ids, '3, 7' ) );
 		$this->assertSame( array(), bbp_parse_filtered_id_list( $ids, false ) );
+		$this->assertSame( array(), bbp_parse_filtered_id_list( $ids, true ) );
+		$this->assertSame( array( 1 => 7 ), bbp_parse_filtered_id_list( $ids, array( true, 7, false ) ) );
 	}
 
 	/**
