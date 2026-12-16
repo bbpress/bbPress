@@ -1679,6 +1679,7 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 	 */
 	public function test_group_activity_action_formatters_use_topic_reply_and_forum_links() {
 		$user_id  = $this->factory->user->create();
+		$group_id = $this->bp_factory->group->create( array( 'creator_id' => $user_id ) );
 		$forum_id = $this->factory->forum->create( array( 'post_title' => 'Group Forum' ) );
 		$topic_id = $this->factory->topic->create(
 			array(
@@ -1693,6 +1694,7 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 				'post_author' => $user_id,
 			)
 		);
+		$this->attach_forum_to_group( $forum_id, $group_id );
 		$user_link  = bbp_get_user_profile_link( $user_id );
 		$topic_link = '<a href="' . esc_url( bbp_get_topic_permalink( $topic_id ) ) . '">' . esc_html( bbp_get_topic_title( $topic_id ) ) . '</a>';
 		$forum_link = '<a href="' . esc_url( bbp_get_forum_permalink( $forum_id ) ) . '">' . esc_html( bbp_get_forum_title( $forum_id ) ) . '</a>';
@@ -1700,11 +1702,13 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 		$reply_text = sprintf( bbp_get_activity_actions()['reply'], $user_link, $topic_link, $forum_link );
 		$topic      = (object) array(
 			'component'         => 'groups',
+			'item_id'           => $group_id,
 			'secondary_item_id' => $topic_id,
 			'user_id'           => $user_id,
 		);
 		$reply      = (object) array(
 			'component'         => 'groups',
+			'item_id'           => $group_id,
 			'secondary_item_id' => $reply_id,
 			'user_id'           => $user_id,
 		);
@@ -1739,6 +1743,115 @@ class BBP_Tests_Extend_BuddyPress_Activity extends BBP_UnitTestCase {
 			remove_filter( 'bbp_format_activity_action_new_post', $post_filter, 10 );
 			remove_filter( 'bbp_format_activity_action_new_topic', $topic_filter );
 			remove_filter( 'bbp_format_activity_action_new_reply', $reply_filter );
+		}
+	}
+
+	/**
+	 * Group activity actions require a public topic or reply in their group.
+	 *
+	 * @covers ::bbp_format_activity_action_new_post
+	 */
+	public function test_group_activity_action_formatters_reject_unrelated_or_non_public_posts() {
+		$user_id          = $this->factory->user->create();
+		$group_id         = $this->bp_factory->group->create( array( 'creator_id' => $user_id ) );
+		$forum_id         = $this->factory->forum->create();
+		$other_forum_id   = $this->factory->forum->create();
+		$topic_id         = $this->factory->topic->create( array( 'post_parent' => $forum_id ) );
+		$reply_id         = $this->factory->reply->create( array( 'post_parent' => $topic_id ) );
+		$draft_topic_id   = $this->factory->topic->create(
+			array(
+				'post_parent' => $forum_id,
+				'post_status' => 'draft',
+			)
+		);
+		$pending_reply_id = $this->factory->reply->create(
+			array(
+				'post_parent' => $topic_id,
+				'post_status' => bbp_get_pending_status_id(),
+			)
+		);
+		$other_topic_id   = $this->factory->topic->create( array( 'post_parent' => $other_forum_id ) );
+		$other_reply_id   = $this->factory->reply->create( array( 'post_parent' => $other_topic_id ) );
+		$private_post_id  = $this->factory->post->create(
+			array(
+				'post_status' => 'private',
+				'post_title'  => 'Private post title',
+			)
+		);
+
+		$this->attach_forum_to_group( $forum_id, $group_id );
+
+		$cases = array(
+			'private WordPress post as topic' => array( 'topic', $private_post_id ),
+			'reply as topic'                  => array( 'topic', $reply_id ),
+			'draft topic'                     => array( 'topic', $draft_topic_id ),
+			'unrelated public topic'          => array( 'topic', $other_topic_id ),
+			'private WordPress post as reply' => array( 'reply', $private_post_id ),
+			'topic as reply'                  => array( 'reply', $topic_id ),
+			'pending reply'                   => array( 'reply', $pending_reply_id ),
+			'unrelated public reply'          => array( 'reply', $other_reply_id ),
+		);
+
+		foreach ( $cases as $label => $case ) {
+			list( $type, $post_id ) = $case;
+			$activity = (object) array(
+				'component'         => 'groups',
+				'item_id'           => $group_id,
+				'secondary_item_id' => $post_id,
+				'user_id'           => $user_id,
+			);
+			$action = 'Original ' . $type . ' action';
+
+			$this->assertSame( $action, bbp_format_activity_action_new_post( $type, $action, $activity ), $label );
+		}
+
+		$activity->secondary_item_id = $topic_id;
+		$activity->item_id           = 0;
+		$this->assertSame( 'Original topic action', bbp_format_activity_action_new_post( 'topic', 'Original topic action', $activity ) );
+	}
+
+	/**
+	 * Group activity actions respect the viewer's forum access.
+	 *
+	 * @covers ::bbp_format_activity_action_new_post
+	 */
+	public function test_group_activity_action_formatter_respects_forum_read_access() {
+		$creator_id  = $this->factory->user->create();
+		$outsider_id = $this->factory->user->create();
+		$group_id    = $this->bp_factory->group->create(
+			array(
+				'creator_id' => $creator_id,
+				'status'     => 'private',
+			)
+		);
+		$forum_id    = $this->factory->forum->create();
+		$topic_id    = $this->factory->topic->create(
+			array(
+				'post_parent' => $forum_id,
+				'post_title'  => 'Private group topic',
+			)
+		);
+		$activity    = (object) array(
+			'component'         => 'groups',
+			'item_id'           => $group_id,
+			'secondary_item_id' => $topic_id,
+			'user_id'           => $creator_id,
+		);
+		$old_user_id = get_current_user_id();
+
+		bbp_set_user_role( $creator_id, bbp_get_participant_role() );
+		bbp_set_user_role( $outsider_id, bbp_get_participant_role() );
+		$this->attach_forum_to_group( $forum_id, $group_id );
+		bbp_privatize_forum( $forum_id );
+
+		try {
+			wp_set_current_user( $outsider_id );
+			$this->assertSame( 'Original topic action', bbp_format_activity_action_new_post( 'topic', 'Original topic action', $activity ) );
+
+			wp_set_current_user( $creator_id );
+			$this->assertStringContainsString( '>Private group topic</a>', bbp_format_activity_action_new_post( 'topic', 'Original topic action', $activity ) );
+		} finally {
+			wp_set_current_user( $old_user_id );
 		}
 	}
 

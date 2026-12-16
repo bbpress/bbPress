@@ -1264,12 +1264,28 @@ function bbp_format_activity_action_new_post( $type = '', $action = '', $activit
 
 	// Groups component
 	if ( 'groups' === $activity->component ) {
+		$group_id = bbp_parse_int( $activity->item_id );
+		$post_id  = $secondary_item_id;
+
+		// Bail if this activity does not reference its expected public post type
+		$is_expected_type = ( 'topic' === $type )
+			? bbp_is_topic( $post_id )
+			: bbp_is_reply( $post_id );
+		if ( ! $is_expected_type || ! bbp_is_forum_activity_public( $post_id ) ) {
+			return $action;
+		}
+
 		if ( 'topic' === $type ) {
-			$topic_id = bbp_get_topic_id( $secondary_item_id );
+			$topic_id = bbp_get_topic_id( $post_id );
 			$forum_id = bbp_get_topic_forum_id( $topic_id );
 		} else {
-			$topic_id = bbp_get_reply_topic_id( $secondary_item_id );
+			$topic_id = bbp_get_reply_topic_id( $post_id );
 			$forum_id = bbp_get_topic_forum_id( $topic_id );
+		}
+
+		// Bail if the post is unrelated to this group or unreadable by the viewer
+		if ( ! bbp_is_forum_in_group( $forum_id, $group_id ) || bbp_is_forum_restricted_for_user( $forum_id, bbp_get_current_user_id() ) ) {
+			return $action;
 		}
 
 	// General component (bbpress/forums/other)
