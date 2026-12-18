@@ -45,11 +45,13 @@ class BBP_Tests_Admin_Converters_e107v1 extends BBP_UnitTestCase {
 		$database->method( 'get_row' )->willReturn( (object) array( 'value_id' => array( 'invalid' ) ) );
 
 		$property = new ReflectionProperty( 'BBP_Converter_Base', 'wpdb' );
-		$property->setAccessible( true );
-		$property->setValue( $this->converter, $database );
+		$method   = new ReflectionMethod( 'e107v1', 'callback_e107v1_userid' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$property->setAccessible( true );
+			$method->setAccessible( true );
+		}
 
-		$method = new ReflectionMethod( 'e107v1', 'callback_e107v1_userid' );
-		$method->setAccessible( true );
+		$property->setValue( $this->converter, $database );
 		$this->assertSame( '42', $method->invoke( $this->converter, '42.imported' ) );
 	}
 

@@ -197,12 +197,10 @@ class BBP_Tests_Admin_Common extends BBP_UnitTestCase {
 			bbp_admin_term_subscriptions( get_current_screen() );
 			$this->assertFalse( has_action( $hook, 'bbp_term_subscriptions_field' ) );
 
-			$network_screen = WP_Screen::get( "edit-{$taxonomy}" );
-			$in_admin       = new ReflectionProperty( 'WP_Screen', 'in_admin' );
-			$in_admin->setAccessible( true );
-			$in_admin->setValue( $network_screen, 'network' );
-			$GLOBALS['current_screen'] = $network_screen;
-			bbp_admin_term_subscriptions( $network_screen );
+			$GLOBALS['current_screen'] = WP_Screen::get( "edit-{$taxonomy}-network" );
+			$this->assertTrue( is_network_admin() );
+			$this->assertSame( $taxonomy, get_current_screen()->taxonomy );
+			bbp_admin_term_subscriptions( get_current_screen() );
 			$this->assertFalse( has_action( $hook, 'bbp_term_subscriptions_field' ) );
 		} finally {
 			remove_action( $hook, 'bbp_term_subscriptions_field', 10 );

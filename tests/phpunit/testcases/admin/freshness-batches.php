@@ -274,7 +274,10 @@ class BBP_Tests_Admin_Freshness_Batches extends BBP_UnitTestCase {
 		try {
 			$worker = new BBP_Admin_Forum_Freshness( true );
 			$method = new ReflectionMethod( $worker, 'new_state' );
-			$method->setAccessible( true );
+			if ( PHP_VERSION_ID < 80100 ) {
+				$method->setAccessible( true );
+			}
+
 			$state          = $method->invoke( $worker );
 			$state['phase'] = 'topics';
 			$this->assertTrue( bbp_admin_repair_tool_save_checkpoint( 'bbp-sync-all-topics-forums', $state, false, true ) );
@@ -461,7 +464,10 @@ class BBP_Tests_Admin_Freshness_Batches extends BBP_UnitTestCase {
 		$db      = bbp_db();
 		$topic   = $this->factory->topic->create();
 
-		$method->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+
 		get_post_meta( $topic, '_bbp_last_active_time', true );
 		$current['_bbp_last_topic_id'] = (string) $topic;
 		$db->last_error = 'Forced metadata read failure.';
@@ -482,8 +488,11 @@ class BBP_Tests_Admin_Freshness_Batches extends BBP_UnitTestCase {
 		$node    = $this->concurrent_forum_node();
 		$current = array_fill_keys( array_keys( $node['observed'] ), '' );
 
-		$method->setAccessible( true );
-		$totals->setAccessible( true );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+			$totals->setAccessible( true );
+		}
+
 		$arguments = array( &$node, $current, true );
 		$this->assertTrue( $method->invokeArgs( $worker, $arguments ) );
 		$this->assertSame( 1, $totals->getValue( $worker )['forums'] );
