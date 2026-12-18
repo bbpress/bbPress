@@ -271,7 +271,7 @@ class BBP_BuddyPress_Members {
 			<thead>
 				<tr>
 					<th class="icon">&nbsp;</th>
-					<th class="title"><?php esc_html_e( 'Forums', 'bbpress' ); ?></th>
+					<th class="title"><?php esc_html_e( 'Forum emails', 'bbpress' ); ?></th>
 					<th class="yes default"><?php esc_html_e( 'Default', 'bbpress' ); ?></th>
 					<th class="yes"><?php esc_html_e( 'Yes', 'bbpress' ); ?></th>
 					<th class="no"><?php esc_html_e( 'No', 'bbpress' ); ?></th>

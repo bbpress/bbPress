@@ -102,7 +102,6 @@ add_action( 'load-tools_page_bbp-reset',        'bbp_admin_tools_reset_help'    
 add_action( 'admin_menu',                          'bbp_admin_slug_translation_menu', 99 );
 add_action( 'admin_notices',                       'bbp_admin_slug_translation_notice'         );
 add_action( 'admin_post_bbp_slug_translation',     'bbp_admin_slug_translation_handler'        );
-add_action( 'wp_ajax_bbp_slug_translation_cancel', 'bbp_admin_slug_translation_cancel_ajax'    );
 
 // Handle Reset Forums submissions
 add_action( 'load-tools_page_bbp-reset', 'bbp_admin_reset_handler' );
@@ -121,14 +120,16 @@ add_filter( 'bbp_admin_forums_column_headers',  'bbp_filter_column_headers' );
 add_filter( 'bbp_admin_topics_column_headers',  'bbp_filter_column_headers' );
 add_filter( 'bbp_admin_replies_column_headers', 'bbp_filter_column_headers' );
 
-// Load the converter early (page and AJAX)
+// Load the converter early
 add_action( 'load-tools_page_bbp-converter', 'bbp_setup_converter', 2 );
-add_action( 'wp_ajax_bbp_converter_process', 'bbp_setup_converter', 2 );
 
-// Preview reply topic changes
-add_action( 'wp_ajax_bbp_reply_topic_forum', 'bbp_ajax_reply_topic_forum' );
-add_action( 'wp_ajax_bbp_tools_process',      'bbp_admin_repair_ajax_handler' );
-add_action( 'wp_ajax_bbp_tools_run_status',   'bbp_admin_repair_tool_run_status_ajax_handler' );
+// AJAX handlers
+add_action( 'wp_ajax_bbp_converter_process',       'bbp_setup_converter', 2 );
+add_action( 'wp_ajax_bbp_reply_topic_forum',       'bbp_ajax_reply_topic_forum' );
+add_action( 'wp_ajax_bbp_slug_translation_cancel', 'bbp_admin_slug_translation_cancel_ajax' );
+add_action( 'wp_ajax_bbp_test_delivery',           'bbp_admin_test_delivery' );
+add_action( 'wp_ajax_bbp_tools_process',           'bbp_admin_repair_ajax_handler' );
+add_action( 'wp_ajax_bbp_tools_run_status',        'bbp_admin_repair_tool_run_status_ajax_handler' );
 
 // Add New User
 add_action( 'user_new_form', 'bbp_add_user_form_role_field', 10, 1 );

@@ -2063,7 +2063,7 @@ function bbp_is_subscription_unsubscribe( $status = '' ) {
 	// Otherwise check the main query and rewrite variable
 	} else {
 		$wp_query   = bbp_get_wp_query();
-		$rewrite_id = bbp_get_subscription_unsubscribe_rewrite_id();
+		$rewrite_id = bbp_get_mail_unsubscribe_rewrite_id();
 		$retval     = ! empty( $current );
 
 		if ( empty( $retval ) && isset( $wp_query->bbp_is_subscription_unsubscribe ) ) {

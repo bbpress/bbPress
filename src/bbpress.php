@@ -73,7 +73,9 @@ if ( ! class_exists( 'bbPress' ) ) :
  * @property string $search_id Search identifier.
  * @property string $engagements_id Engagements identifier.
  * @property string $mentions_id Mentions identifier.
- * @property string $unsubscribe_id Unsubscribe identifier.
+ * @property string $mail_subs_id Shared email subscriptions identifier.
+ * @property string $mail_unsub_id Email unsubscribe identifier.
+ * @property string $unsubscribe_id Alias of $mail_unsub_id.
  * @property int $current_forum_id Current forum ID.
  * @property int $current_topic_id Current topic ID.
  * @property int $current_reply_id Current reply ID.
@@ -656,7 +658,28 @@ final class bbPress {
 		 *
 		 * @param string $query_var The unsubscribe query variable name.
 		 */
-		$this->unsubscribe_id    = apply_filters( 'bbp_unsubscribe_id', 'bbp_unsubscribe' );
+		$unsub_id = apply_filters( 'bbp_unsubscribe_id', 'bbp_unsubscribe' );
+
+		/**
+		 * Filters the shared subscriptions query variable name.
+		 *
+		 * @since 2.6.25 bbPress (r8803)
+		 *
+		 * @param string $query_var The shared subscriptions query variable name.
+		 */
+		$this->mail_subs_id      = apply_filters( 'bbp_mail_subs_id',   'bbp_mail_subs'   );
+
+		/**
+		 * Filters the email unsubscribe query variable name.
+		 *
+		 * @since 2.6.25 bbPress (r8803)
+		 *
+		 * @param string $query_var The email unsubscribe query variable name.
+		 */
+		$this->mail_unsub_id     = apply_filters( 'bbp_mail_unsub_id',  $unsub_id         );
+
+		// Keep the original trunk property in sync with the email rewrite ID.
+		$this->data['unsubscribe_id'] =& $this->data['mail_unsub_id'];
 
 		/** Queries ***********************************************************/
 
@@ -743,6 +766,7 @@ final class bbPress {
 		require $this->includes_dir . 'common/formatting.php';
 		require $this->includes_dir . 'common/locale.php';
 		require $this->includes_dir . 'common/locks.php';
+		require $this->includes_dir . 'common/mail.php';
 		require $this->includes_dir . 'common/rest.php';
 		require $this->includes_dir . 'common/attachments.php';
 		require $this->includes_dir . 'common/xmlrpc.php';
@@ -1515,7 +1539,8 @@ final class bbPress {
 		add_rewrite_tag( '%' . bbp_get_user_mentions_rewrite_id()      . '%', '([1]{1,})' ); // User Mentions tag
 		add_rewrite_tag( '%' . bbp_get_user_topics_rewrite_id()        . '%', '([1]{1,})' ); // User Topics Tag
 		add_rewrite_tag( '%' . bbp_get_user_replies_rewrite_id()       . '%', '([1]{1,})' ); // User Replies Tag
-		add_rewrite_tag( '%' . bbp_get_subscription_unsubscribe_rewrite_id() . '%', '([1]{1,})' ); // Subscription Unsubscribe tag
+		add_rewrite_tag( '%' . bbp_get_mail_subscriptions_rewrite_id() . '%', '([1]{1,})' ); // Mail Subscriptions tag
+		add_rewrite_tag( '%' . bbp_get_mail_unsubscribe_rewrite_id()   . '%', '([1]{1,})' ); // Mail Unsubscribe tag
 	}
 
 	/**
@@ -1548,7 +1573,8 @@ final class bbPress {
 		$user_slug          = bbp_get_user_slug();
 		$view_slug          = bbp_get_view_slug();
 		$search_slug        = bbp_get_search_slug();
-		$unsubscribe_slug   = bbp_get_subscription_unsubscribe_slug();
+		$mail_subs_slug     = bbp_get_mail_subscriptions_slug();
+		$mail_unsub_slug    = bbp_get_mail_unsubscribe_slug();
 		$topic_archive_slug = bbp_get_topic_archive_slug();
 		$reply_archive_slug = bbp_get_reply_archive_slug();
 
@@ -1567,6 +1593,8 @@ final class bbPress {
 		$view_id            = bbp_get_view_rewrite_id();
 		$paged_id           = bbp_get_paged_rewrite_id();
 		$search_id          = bbp_get_search_rewrite_id();
+		$mail_subs_id       = bbp_get_mail_subscriptions_rewrite_id();
+		$mail_unsub_id      = bbp_get_mail_unsubscribe_rewrite_id();
 		$user_id            = bbp_get_user_rewrite_id();
 		$user_favs_id       = bbp_get_user_favorites_rewrite_id();
 		$user_subs_id       = bbp_get_user_subscriptions_rewrite_id();
@@ -1574,7 +1602,6 @@ final class bbPress {
 		$user_reps_id       = bbp_get_user_replies_rewrite_id();
 		$user_engs_id       = bbp_get_user_engagements_rewrite_id();
 		$user_ment_id       = bbp_get_user_mentions_rewrite_id();
-		$unsubscribe_id     = bbp_get_subscription_unsubscribe_rewrite_id();
 
 		// Rewrite rule matches used repeatedly below
 		$root_rule    = '/([^/]+)/?$';
@@ -1610,8 +1637,9 @@ final class bbPress {
 		add_rewrite_rule( $reply_slug . $edit_rule, 'index.php?' . bbp_get_reply_post_type()  . '=$matches[1]&' . $edit_id . '=1', $priority );
 		add_rewrite_rule( $ttag_slug  . $edit_rule, 'index.php?' . bbp_get_topic_tag_tax_id() . '=$matches[1]&' . $edit_id . '=1', $priority );
 
-		// Subscription unsubscribe confirmation
-		add_rewrite_rule( $unsubscribe_slug . '/?$', 'index.php?' . $unsubscribe_id . '=1', $priority );
+		// Subscription email links
+		add_rewrite_rule( bbp_get_mail_rewrite_rule( $mail_subs_slug ),  'index.php?' . $mail_subs_id  . '=1', $priority );
+		add_rewrite_rule( bbp_get_mail_rewrite_rule( $mail_unsub_slug ), 'index.php?' . $mail_unsub_id . '=1', $priority );
 
 		// User Pagination|Feed|Edit|View
 		add_rewrite_rule( $user_slug . $tops_feed_rule,  'index.php?' . $user_id  . '=$matches[1]&' . $user_tops_id . '=1&' . $feed_id  . '=' . $feed_slug,  $priority );

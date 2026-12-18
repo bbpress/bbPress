@@ -700,17 +700,6 @@ function bbp_get_user_mentions_rewrite_id() {
 }
 
 /**
- * Return the subscription unsubscribe rewrite ID.
- *
- * @since 2.7.0 bbPress (r8349)
- *
- * @return string
- */
-function bbp_get_subscription_unsubscribe_rewrite_id() {
-	return bbpress()->unsubscribe_id;
-}
-
-/**
  * Return the unique ID for topic view rewrite rules.
  *
  * @since 2.1.0 bbPress (r3762)
@@ -719,6 +708,39 @@ function bbp_get_subscription_unsubscribe_rewrite_id() {
  */
 function bbp_get_view_rewrite_id() {
 	return bbpress()->view_id;
+}
+
+/**
+ * Return the unique ID for the shared subscriptions link in subscription emails.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return string
+ */
+function bbp_get_mail_subscriptions_rewrite_id() {
+	return bbpress()->mail_subs_id;
+}
+
+/**
+ * Return the unique ID for the unsubscribe link in subscription emails.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return string
+ */
+function bbp_get_mail_unsubscribe_rewrite_id() {
+	return bbpress()->mail_unsub_id;
+}
+
+/**
+ * Return the email unsubscribe rewrite ID for existing callers.
+ *
+ * @since 2.7.0 bbPress (r8349)
+ *
+ * @return string
+ */
+function bbp_get_subscription_unsubscribe_rewrite_id() {
+	return bbp_get_mail_unsubscribe_rewrite_id();
 }
 
 /** Rewrite Extras ************************************************************/
@@ -732,6 +754,21 @@ function bbp_get_view_rewrite_id() {
  */
 function bbp_get_paged_rewrite_id() {
 	return bbpress()->paged_id;
+}
+
+/**
+ * Match a subscription path with or without an index.php prefix.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param string $slug Subscription route slug.
+ * @return string
+ */
+function bbp_get_mail_rewrite_rule( $slug ) {
+	$root   = bbp_get_root_url();
+	$prefix = '' !== $root ? '(?:' . preg_quote( $root, '#' ) . ')?' : '';
+
+	return $prefix . preg_quote( $slug, '#' ) . '/?$';
 }
 
 /**
@@ -769,6 +806,8 @@ function bbp_maybe_flush_rewrite_rules() {
 	}
 
 	$required_rules = array(
+		bbp_get_mail_rewrite_rule( bbp_get_mail_subscriptions_slug() ),
+		bbp_get_mail_rewrite_rule( bbp_get_mail_unsubscribe_slug() ),
 		bbp_get_user_slug() . '/([^/]+)/' . bbp_get_topic_archive_slug() . '/feed/?$',
 		bbp_get_user_slug() . '/([^/]+)/' . bbp_get_reply_archive_slug() . '/feed/?$'
 	);

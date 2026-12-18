@@ -316,7 +316,7 @@ class BBP_Tests_Core_Template_Query extends BBP_UnitTestCase {
 	public function test_parse_query_sets_subscription_unsubscribe_state() {
 		$query = $this->set_main_query();
 		$query->is_home = true;
-		$query->set( bbp_get_subscription_unsubscribe_rewrite_id(), 1 );
+		$query->set( bbp_get_mail_unsubscribe_rewrite_id(), 1 );
 
 		bbp_parse_query( $query );
 		$this->assertTrue( $query->bbp_is_subscription_unsubscribe );

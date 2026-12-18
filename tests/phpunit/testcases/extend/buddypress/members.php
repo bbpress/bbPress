@@ -584,6 +584,8 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 
 		$this->assertSame( 1, $xpath->query( '//table[@id="bbpress-notification-settings" and contains(concat(" ", normalize-space(@class), " "), " notification-settings ")]' )->length );
 		$this->assertSame( count( bbp_get_notification_types() ), $xpath->query( '//table[@id="bbpress-notification-settings"]/tbody/tr' )->length );
+		$this->assertSame( 'Forum emails', $xpath->evaluate( 'string(//table[@id="bbpress-notification-settings"]//th[@class="title"])' ) );
+		$this->assertSame( 'Mentions', $xpath->evaluate( 'string(//tr[@id="bbpress-notification-settings-mentions"]/td[2])' ) );
 		$this->assertSame( 1, $xpath->query( '//input[@id="bbp-notification-mentions-yes" and @checked]' )->length );
 		$this->assertSame( 1, $xpath->query( '//input[@id="bbp-notification-' . $forum_type . '-no" and @checked]' )->length );
 		$this->assertSame( 1, $xpath->query( '//tr[@id="bbpress-notification-settings-' . $forum_type . '"]/td[@class="yes default"]/span[text()="On"]' )->length );

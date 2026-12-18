@@ -22,15 +22,14 @@ defined( 'ABSPATH' ) || exit;
 function bbp_get_notification_types() {
 	$types = array(
 		'mentions' => array(
-			'label'   => __( 'Mention emails', 'bbpress' ),
+			'label'   => __( 'Mentions', 'bbpress' ),
 			'default' => false
 		)
 	);
 
 	foreach ( bbp_get_subscription_subtype_labels() as $subtype => $label ) {
 		$types[ 'subscriptions:' . $subtype ] = array(
-			/* translators: %s: Subscription type, such as Forums or Topic Tags. */
-			'label'   => sprintf( __( '%s emails', 'bbpress' ), $label ),
+			'label'   => $label,
 			'default' => true
 		);
 	}
@@ -209,7 +208,7 @@ function bbp_filter_notification_user_ids( $user_ids = array(), $type = '' ) {
 	}
 
 	// Prime user metadata in batches before checking each preference
-	/** This filter is documented in src/includes/common/functions.php. */
+	/** This filter is documented in src/includes/common/mail.php. */
 	$limit = apply_filters( 'bbp_get_users_chunk_limit', 100 );
 	$limit = bbp_parse_int( $limit );
 	$limit = max( 1, $limit );

@@ -959,6 +959,11 @@ class BBP_Admin {
 					add_settings_field( $field_id, $title, $callback, $page, $section_id, $args );
 				}
 
+				// Some fields display information or share another field's option.
+				if ( isset( $field['register'] ) && ( false === $field['register'] ) ) {
+					continue;
+				}
+
 				// Register the setting
 				$sanitize_callback = $field['sanitize_callback'] ?? null;
 				$setting_args      = array();
@@ -1007,6 +1012,7 @@ class BBP_Admin {
 			case 'bbp_settings_users'                      : // Settings - Users
 			case 'bbp_settings_moderation_notifications'   : // Settings - Moderation notifications
 			case 'bbp_settings_features'                   : // Settings - Features
+			case 'bbp_settings_subscriptions'              : // Settings - Subscriptions
 			case 'bbp_settings_topic_tags'                 : // Settings - Topic tags
 			case 'bbp_settings_theme_compat'               : // Settings - Theme compat
 			case 'bbp_settings_root_slugs'                 : // Settings - Root slugs
@@ -1332,6 +1338,7 @@ class BBP_Admin {
 		// Footer JS
 		wp_register_script( 'bbp-admin-blocks',     $this->js_url . 'blocks' . $suffix . '.js', $block_js_dependencies, $version, true );
 		wp_register_script( 'bbp-admin-badge-js',   $this->js_url . 'badge'  . $suffix . '.js', array(),                $version, true );
+		wp_register_script( 'bbp-admin-delivery-js', $this->js_url . 'delivery' . $suffix . '.js', array( 'jquery' ), $version, true );
 		wp_register_script( 'bbp-admin-tools-js',   $this->js_url . 'tools'  . $suffix . '.js', array( 'jquery' ),      $version, true );
 		wp_register_script( 'bbp-admin-slug-translations-js', $this->js_url . 'slug-translations' . $suffix . '.js', array(), $version, true );
 	}

@@ -268,7 +268,7 @@ class BBP_Tests_Admin_Settings_Sanitization extends BBP_UnitTestCase {
 		require_once BBP_PLUGIN_DIR . 'includes/admin/settings.php';
 
 		$fields = bbp_admin_get_settings_fields();
-		$this->assertSame( 'bbp_admin_sanitize_subscription_subtypes', $fields['bbp_settings_features']['_bbp_enable_subscriptions']['sanitize_callback'] );
+		$this->assertSame( 'bbp_admin_sanitize_subscription_subtypes', $fields['bbp_settings_subscriptions']['_bbp_enable_subscriptions']['sanitize_callback'] );
 		$this->assertSame( 0, bbp_admin_sanitize_subscription_subtypes( 'post:' . bbp_get_forum_post_type() ) );
 		$this->assertSame( 0, bbp_admin_sanitize_subscription_subtypes( 0 ) );
 		$this->assertSame( 1, bbp_admin_sanitize_subscription_subtypes( 1 ) );

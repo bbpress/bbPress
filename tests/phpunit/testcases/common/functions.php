@@ -3959,6 +3959,7 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			'_bbp_reply_slug'       => 'response',
 			'_bbp_user_slug'        => 'members',
 			'_bbp_view_slug'        => 'collection',
+			'_bbp_user_subs_slug'   => 'following',
 			'_bbp_unsubscribe_slug' => 'leave',
 		);
 		$original_options = array();

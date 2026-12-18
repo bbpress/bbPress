@@ -15,6 +15,10 @@ Development for the next bbPress release is in progress. See the active
 
 ### Added
 
+- Added a Subscriptions section to the forum settings for choosing between
+  Bcc groups and individual emails, with optional sign-in links and
+  background delivery.
+- Added a forum notification test email and a Site Health check for delayed delivery and group addresses.
 - Added a filter for CSS classes on dynamic template notices, including user,
   forum, and topic notices, so themes can style them without replacing markup.
 - Added a context-aware form encoding filter for forum, topic, reply, and user
@@ -201,6 +205,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Fixed clipped text in profile fields and dropdowns on the front end.
+- Fixed encoded characters in code samples sent in subscription emails.
 - Fixed stale author names, titles, and links in BuddyPress group activity
   for forum topics and replies. Formatting at display time overrides stored
   action text. Extensions can customize the displayed text with

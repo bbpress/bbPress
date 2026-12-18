@@ -757,11 +757,11 @@ function bbp_parse_query( $posts_query ) {
 	}
 
 	// Get query variables (default to null if not set)
-	$bbp_view       = $posts_query->get( bbp_get_view_rewrite_id(),                     null );
-	$bbp_user       = $posts_query->get( bbp_get_user_rewrite_id(),                     null );
-	$is_edit        = $posts_query->get( bbp_get_edit_rewrite_id(),                     null );
-	$is_search      = $posts_query->get( bbp_get_search_rewrite_id(),                   null );
-	$is_unsubscribe = $posts_query->get( bbp_get_subscription_unsubscribe_rewrite_id(), null );
+	$bbp_view       = $posts_query->get( bbp_get_view_rewrite_id(),             null );
+	$bbp_user       = $posts_query->get( bbp_get_user_rewrite_id(),             null );
+	$is_edit        = $posts_query->get( bbp_get_edit_rewrite_id(),             null );
+	$is_search      = $posts_query->get( bbp_get_search_rewrite_id(),           null );
+	$is_unsubscribe = $posts_query->get( bbp_get_mail_unsubscribe_rewrite_id(), null );
 
 	// It is a user page - We'll also check if it is user edit
 	if ( ! is_null( $bbp_user ) ) {

@@ -485,6 +485,69 @@ function bbp_remove_all_user_subscriptions( $user_id = 0 ) {
 }
 
 /**
+ * Build a subscription endpoint URL before adding any recipient-specific data.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param string $slug       Route slug including the optional forum root.
+ * @param string $rewrite_id Query variable for plain permalinks.
+ * @return string
+ */
+function bbp_get_mail_route_url( $slug, $rewrite_id ) {
+	if ( bbp_use_pretty_urls() ) {
+		return home_url( user_trailingslashit( bbp_get_root_url() . $slug ) );
+	}
+
+	return add_query_arg( $rewrite_id, '1', home_url( '/' ) );
+}
+
+/**
+ * Return the same front-end subscriptions link for every recipient.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return string Shared subscriptions URL.
+ */
+function bbp_get_mail_subscriptions_url() {
+	$url = bbp_get_mail_route_url( bbp_get_mail_subscriptions_slug(), bbp_get_mail_subscriptions_rewrite_id() );
+
+	/**
+	 * Filters the shared link to the current user's subscriptions.
+	 *
+	 * @since 2.6.25 bbPress (r8803)
+	 *
+	 * @param string $url Subscriptions URL.
+	 */
+	$filtered = apply_filters( 'bbp_get_mail_subscriptions_url', $url );
+
+	return is_string( $filtered ) ? $filtered : $url;
+}
+
+/**
+ * Resolve the shared link only after WordPress knows who followed it.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return void
+ */
+function bbp_manage_email_subscriptions() {
+	if ( '1' !== get_query_var( bbp_get_mail_subscriptions_rewrite_id() ) ) {
+		return;
+	}
+
+	nocache_headers();
+
+	$url = is_user_logged_in()
+		? bbp_get_subscriptions_permalink( get_current_user_id() )
+		: wp_login_url( bbp_get_mail_subscriptions_url() );
+
+	if ( $url ) {
+		wp_safe_redirect( $url );
+		exit;
+	}
+}
+
+/**
  * Generate a signed subscription-unsubscribe token.
  *
  * @since 2.7.0 bbPress (r8349)
@@ -577,14 +640,14 @@ function bbp_validate_subscription_unsubscribe_token( $token = '', $object_id = 
 /**
  * Get a signed URL that unsubscribes a user without requiring authentication.
  *
- * @since 2.7.0 bbPress (r8349)
+ * @since 2.6.25 bbPress (r8803)
  *
  * @param int    $user_id     User ID.
  * @param int    $object_id   Subscribed object ID.
  * @param string $object_type Optional. Registered engagement type.
  * @return string|false Unsubscribe URL, or false when unavailable.
  */
-function bbp_get_subscription_unsubscribe_url( $user_id = 0, $object_id = 0, $object_type = 'post' ) {
+function bbp_get_mail_unsubscribe_url( $user_id = 0, $object_id = 0, $object_type = 'post' ) {
 	$user_id     = absint( $user_id );
 	$object_id   = absint( $object_id );
 	$object_type = is_string( $object_type )
@@ -601,20 +664,7 @@ function bbp_get_subscription_unsubscribe_url( $user_id = 0, $object_id = 0, $ob
 		return false;
 	}
 
-	// Pretty permalinks
-	if ( bbp_use_pretty_urls() ) {
-		$url = bbp_get_root_url() . bbp_get_subscription_unsubscribe_slug();
-		$url = user_trailingslashit( $url );
-		$url = home_url( $url );
-
-	// Unpretty permalinks
-	} else {
-		$url = add_query_arg(
-			bbp_get_subscription_unsubscribe_rewrite_id(),
-			'1',
-			home_url( '/' )
-		);
-	}
+	$url = bbp_get_mail_route_url( bbp_get_mail_unsubscribe_slug(), bbp_get_mail_unsubscribe_rewrite_id() );
 
 	$url = add_query_arg(
 		array(
@@ -636,7 +686,33 @@ function bbp_get_subscription_unsubscribe_url( $user_id = 0, $object_id = 0, $ob
 	 * @param int $object_id Subscribed object ID.
 	 * @param string $object_type Registered engagement type.
 	 */
-	return apply_filters( 'bbp_get_subscription_unsubscribe_url', $url, $user_id, $object_id, $object_type );
+	$url = apply_filters( 'bbp_get_subscription_unsubscribe_url', $url, $user_id, $object_id, $object_type );
+
+	/**
+	 * Filters the signed unsubscribe URL in subscription emails.
+	 *
+	 * @since 2.6.25 bbPress (r8803)
+	 *
+	 * @param string|false $url         Unsubscribe URL, or false when unavailable.
+	 * @param int          $user_id     User ID.
+	 * @param int          $object_id   Subscribed object ID.
+	 * @param string       $object_type Registered engagement type.
+	 */
+	return apply_filters( 'bbp_get_mail_unsubscribe_url', $url, $user_id, $object_id, $object_type );
+}
+
+/**
+ * Return the signed unsubscribe URL for existing callers.
+ *
+ * @since 2.7.0 bbPress (r8349)
+ *
+ * @param int    $user_id     User ID.
+ * @param int    $object_id   Subscribed object ID.
+ * @param string $object_type Optional. Registered engagement type.
+ * @return string|false Unsubscribe URL, or false when unavailable.
+ */
+function bbp_get_subscription_unsubscribe_url( $user_id = 0, $object_id = 0, $object_type = 'post' ) {
+	return bbp_get_mail_unsubscribe_url( $user_id, $object_id, $object_type );
 }
 
 /**
@@ -650,7 +726,7 @@ function bbp_get_subscription_unsubscribe_url( $user_id = 0, $object_id = 0, $ob
  * @return void
  */
 function bbp_subscription_unsubscribe_handler() {
-	if ( empty( get_query_var( bbp_get_subscription_unsubscribe_rewrite_id() ) ) ) {
+	if ( empty( get_query_var( bbp_get_mail_unsubscribe_rewrite_id() ) ) ) {
 		return;
 	}
 

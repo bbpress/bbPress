@@ -154,6 +154,11 @@ function bbp_is_deactivation( $basename = '' ) {
  * @return void
  */
 function bbp_version_bump() {
+	// Remember the original delivery defaults before changing the database version.
+	if ( ! get_option( '_bbp_subscription_delivery', array() ) ) {
+		update_option( '_bbp_subscription_delivery', bbp_get_subscription_delivery( 'edit' ) );
+	}
+
 	update_option( '_bbp_db_version', bbp_get_db_version() );
 }
 

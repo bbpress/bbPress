@@ -339,7 +339,7 @@ class BBP_Tests_Admin_Settings extends BBP_UnitTestCase {
 			bbp_admin_settings_help();
 			$tabs = get_current_screen()->get_help_tabs();
 
-			$this->assertSame( array(), array_diff( array( 'overview', 'forum_status', 'main_settings', 'theme_packages', 'per_page', 'slugs' ), array_keys( $tabs ) ) );
+			$this->assertSame( array(), array_diff( array( 'overview', 'forum_status', 'main_settings', 'subscriptions', 'theme_packages', 'per_page', 'slugs' ), array_keys( $tabs ) ) );
 			$this->assertStringContainsString( 'selected settings sections', $tabs['overview']['content'] );
 			$this->assertStringContainsString( 'Frozen stops new topics and replies', $tabs['forum_status']['content'] );
 			$this->assertSame( 'Forum User Settings', $tabs['main_settings']['title'] );

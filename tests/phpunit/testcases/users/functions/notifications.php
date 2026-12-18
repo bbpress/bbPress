@@ -105,7 +105,7 @@ class BBP_Tests_Users_Functions_Notifications extends BBP_UnitTestCase {
 
 		try {
 			$type = 'subscriptions:term:' . $taxonomy;
-			$this->assertSame( 'Plugins emails', bbp_get_notification_types()[ $type ]['label'] );
+			$this->assertSame( 'Plugins', bbp_get_notification_types()[ $type ]['label'] );
 			$this->assertTrue( bbp_is_user_notification_enabled( $this->user_id, $type ) );
 
 			$this->set_current_user( $this->user_id );
@@ -199,6 +199,13 @@ class BBP_Tests_Users_Functions_Notifications extends BBP_UnitTestCase {
 		$document = new DOMDocument();
 		$document->loadHTML( $html );
 		$xpath = new DOMXPath( $document );
+		$this->assertSame( 1, $xpath->query( '//div[@role="group" and @aria-labelledby="bbp-notification-emails"]/h3[@id="bbp-notification-emails" and text()="Emails"]' )->length );
+		$this->assertSame( 'Mentions', $xpath->evaluate( 'string(//label[@for="bbp-notification-mentions"])' ) );
+
+		foreach ( bbp_get_subscription_subtype_labels() as $subtype => $label ) {
+			$this->assertSame( $label, $xpath->evaluate( 'string(//label[@for="bbp-notification-subscriptions:' . $subtype . '"])' ) );
+		}
+
 		$this->assertSame( count( bbp_get_notification_types() ), $xpath->query( '//div/select[starts-with(@name, "bbp_notification_preferences[")]' )->length );
 		$this->assertSame( 0, $xpath->query( '//p/select[starts-with(@name, "bbp_notification_preferences[")]' )->length );
 		$this->assertSame( 0, $xpath->query( '//*[contains(concat(" ", normalize-space(@class), " "), " bbp-user-notification-preferences ")]' )->length );
