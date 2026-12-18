@@ -895,9 +895,19 @@ p.form-allowed-tags {
 	clear: left;
 }
 
+#bbpress-forums #bbp-your-profile fieldset select,
+#bbpress-forums #bbp-your-profile fieldset input[type="text"],
+#bbpress-forums #bbp-your-profile fieldset input[type="password"] {
+	box-sizing: border-box;
+	min-height: max(40px, 2.5em);
+	height: auto;
+}
+
+/* Native WebKit selects can ignore min-height with an automatic height. */
 #bbpress-forums #bbp-your-profile fieldset select {
 	margin-bottom: 0;
 	width: 60%;
+	height: 2.5em;
 	background-color: #f9f9f9;
 	border: 1px solid #ddd;
 }
@@ -930,7 +940,7 @@ p.form-allowed-tags {
 #bbpress-forums #bbp-your-profile fieldset label[for] {
 	float: left;
 	width: 20%;
-	padding: 5px 20px 5px 0;
+	padding: 8px 20px 8px 0;
 	text-align: right;
 	cursor: pointer;
 }
@@ -950,6 +960,26 @@ p.form-allowed-tags {
 	padding: 5px 8px;
 	border: #cee1ef 1px solid;
 	background-color: #f0f8ff;
+}
+
+@media only screen and (max-width: 782px) {
+
+	#bbpress-forums #bbp-your-profile fieldset label[for] {
+		float: none;
+		width: auto;
+		padding: 0 0 4px;
+		text-align: start;
+	}
+
+	#bbpress-forums #bbp-your-profile fieldset select,
+	#bbpress-forums #bbp-your-profile fieldset input[type="text"],
+	#bbpress-forums #bbp-your-profile fieldset input[type="password"],
+	#bbpress-forums #bbp-your-profile fieldset textarea,
+	#bbpress-forums #bbp-your-profile fieldset p.description {
+		box-sizing: border-box;
+		margin-left: 0;
+		width: 100%;
+	}
 }
 
 #bbpress-forums #bbp-your-profile fieldset fieldset {

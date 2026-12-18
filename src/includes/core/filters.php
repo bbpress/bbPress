@@ -115,6 +115,21 @@ add_filter( 'signup_user_meta', 'bbp_user_add_role_to_signup_meta', 10 );
  */
 add_filter( 'bbp_mail', 'bbp_chunk_emails' );
 
+// Strip tags before decoding so encoded tags in code samples survive
+add_filter( 'bbp_get_subscription_mail_content', 'wp_strip_all_tags',        20 );
+add_filter( 'bbp_get_subscription_mail_content', 'bbp_decode_html_entities', 30 );
+
+// Subscription email parts
+add_filter( 'bbp_subscription_email_parts', 'bbp_add_subscription_email_receipt',     10, 4 );
+add_filter( 'bbp_subscription_email_parts', 'bbp_add_subscription_email_unsubscribe', 20, 4 );
+
+/**
+ * Site Health
+ *
+ * WordPress runs these checks in the dashboard and on a schedule.
+ */
+add_filter( 'site_status_tests', 'bbp_subscription_delivery_tests' );
+
 /**
  * Requests
  *

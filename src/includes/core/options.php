@@ -42,6 +42,7 @@ function bbp_get_default_options() {
 
 			'_bbp_enable_favorites'       => 1,         // Enable favorites
 			'_bbp_enable_subscriptions'   => 1,         // Enable subscriptions
+			'_bbp_subscription_delivery'  => array(),   // Delivery defaults depend on the installed version
 			'_bbp_enable_engagements'     => 1,         // Enable engagements
 			'_bbp_allow_content_edit'     => 1,         // Allow content edit
 			'_bbp_allow_content_throttle' => 1,         // Allow content throttle
@@ -183,6 +184,7 @@ function bbp_add_options() {
  * @since 2.0.0 bbPress (r3421)
  */
 function bbp_delete_options() {
+	wp_unschedule_hook( 'bbp_deliver_subscriptions' );
 
 	// Add default options
 	foreach ( array_keys( bbp_get_default_options() ) as $key ) {
@@ -450,6 +452,61 @@ function bbp_is_favorites_active( $default = 1 ) {
 
 	// Filter & return
 	return (bool) apply_filters( 'bbp_is_favorites_active', (bool) get_option( '_bbp_enable_favorites', $default ) );
+}
+
+/**
+ * Get the delivery settings for subscription emails.
+ *
+ * The mode determines whether subscribers receive a group email or
+ * individual emails. Either mode can run in the background.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param string $context Use 'edit' for the site's preferences before delivery filters.
+ * @return array{mode: string, link: string, to: string, background: bool} Delivery preferences.
+ */
+function bbp_get_subscription_delivery( $context = 'view' ) {
+	$options = (array) get_option( '_bbp_subscription_delivery', array() );
+	$version = bbp_get_db_version_raw();
+	$legacy  = is_numeric( $version ) && ( $version > 0 ) && ( $version <= 264 );
+	$mode    = isset( $options['mode'] ) ? $options['mode'] : ( $legacy ? 'group' : 'individual' );
+	$link    = isset( $options['link'] ) ? $options['link'] : ( 'group' === $mode ? 'none' : 'personal' );
+
+	$delivery = array(
+		'mode'       => $mode,
+		'link'       => $link,
+		'to'         => isset( $options['to'] ) ? $options['to'] : '',
+		'background' => ! empty( $options['background'] )
+	);
+
+	if ( 'edit' !== $context ) {
+		/**
+		 * Filters the effective delivery preferences without changing the saved settings.
+		 *
+		 * @since 2.6.25 bbPress (r8803)
+		 *
+		 * @param array $delivery Delivery mode, link preference, group address and background flag.
+		 */
+		$filtered = apply_filters( 'bbp_get_subscription_delivery', $delivery );
+		if ( is_array( $filtered ) ) {
+			$delivery = array_merge( $delivery, $filtered );
+		}
+	}
+
+	// A group message cannot contain a personal link, even after filtering.
+	$group = 'group' === $delivery['mode'];
+	$link  = $delivery['link'];
+	$to    = is_string( $delivery['to'] ) ? is_email( $delivery['to'] ) : false;
+	if ( $group && ( 'personal' === $link ) ) {
+		$link = 'shared';
+	}
+
+	return array(
+		'mode'       => $group ? 'group' : 'individual',
+		'link'       => in_array( $link, array( 'none', 'shared', 'personal' ), true ) ? $link : 'none',
+		'to'         => $to ? $to : '',
+		'background' => ! empty( $delivery['background'] )
+	);
 }
 
 /**
@@ -1103,6 +1160,53 @@ function bbp_get_view_slug( $default = 'view' ) {
 }
 
 /**
+ * Return the shared mail slug using the configured profile subscriptions slug.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param string $default Optional. Default value 'subscriptions'.
+ * @return string
+ */
+function bbp_get_mail_subscriptions_slug( $default = 'subscriptions' ) {
+	$root = bbp_maybe_get_root_slug();
+	$slug = bbp_get_user_subscriptions_slug( $default );
+
+	/**
+	 * Filters the shared subscriptions slug including the optional forum root.
+	 *
+	 * @since 2.6.25 bbPress (r8803)
+	 *
+	 * @param string $value The shared subscriptions slug.
+	 */
+	return apply_filters( 'bbp_get_mail_subscriptions_slug', $root . $slug );
+}
+
+/**
+ * Return the slug for signed unsubscribe links in subscription emails.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param string $default Optional. Default value 'unsubscribe'.
+ * @return string
+ */
+function bbp_get_mail_unsubscribe_slug( $default = 'unsubscribe' ) {
+	$root = bbp_maybe_get_root_slug();
+	$slug = get_option( '_bbp_unsubscribe_slug', $default );
+	if ( ! is_string( $slug ) ) {
+		$slug = $default;
+	}
+
+	/**
+	 * Filters the signed unsubscribe slug including the optional forum root.
+	 *
+	 * @since 2.6.25 bbPress (r8803)
+	 *
+	 * @param string $value The signed unsubscribe slug.
+	 */
+	return apply_filters( 'bbp_get_mail_unsubscribe_slug', $root . $slug );
+}
+
+/**
  * Return the route root slugs.
  *
  * @since 2.6.21 bbPress (r8065)
@@ -1116,6 +1220,8 @@ function bbp_get_route_root_slugs() {
 		bbp_get_reply_slug(),
 		bbp_get_user_slug(),
 		bbp_get_view_slug(),
+		bbp_get_mail_subscriptions_slug(),
+		bbp_get_mail_unsubscribe_slug(),
 	);
 
 	// Filter & return

@@ -57,7 +57,7 @@ class BBP_Admin {
 	/** Capability ************************************************************/
 
 	/**
-	 * @var bool Minimum capability to access Tools and Settings
+	 * @var string Minimum capability to access Tools and Settings
 	 */
 	public $minimum_capability = 'keep_gate';
 
@@ -616,6 +616,10 @@ class BBP_Admin {
 			// Loop through fields for this section
 			foreach ( (array) $fields as $field_id => $field ) {
 
+				if ( ! is_array( $field ) ) {
+					continue;
+				}
+
 				// Skip field if user is not capable
 				if ( ! empty( $field['capability'] ) && ! current_user_can( $field['capability'] ) ) {
 					continue;
@@ -624,6 +628,11 @@ class BBP_Admin {
 				// Add the field
 				if ( ! empty( $field['callback'] ) && ! empty( $field['title'] ) ) {
 					add_settings_field( $field_id, $field['title'], $field['callback'], $page, $section_id, $field['args'] );
+				}
+
+				// Some fields display information or share another field's option.
+				if ( isset( $field['register'] ) && ( false === $field['register'] ) ) {
+					continue;
 				}
 
 				// Register the setting
@@ -666,6 +675,7 @@ class BBP_Admin {
 			case 'bbp_settings_status'       : // Settings - Status
 			case 'bbp_settings_users'        : // Settings - Users
 			case 'bbp_settings_features'     : // Settings - Features
+			case 'bbp_settings_subscriptions' : // Settings - Subscriptions
 			case 'bbp_settings_theme_compat' : // Settings - Theme compat
 			case 'bbp_settings_root_slugs'   : // Settings - Root slugs
 			case 'bbp_settings_single_slugs' : // Settings - Single slugs
@@ -920,6 +930,7 @@ class BBP_Admin {
 
 		// Footer JS
 		wp_register_script( 'bbp-admin-badge-js',   $this->js_url . 'badge' . $suffix . '.js', array(), $version, true );
+		wp_register_script( 'bbp-admin-delivery-js', $this->js_url . 'delivery' . $suffix . '.js', array( 'jquery' ), $version, true );
 	}
 
 	/**

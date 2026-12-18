@@ -78,15 +78,16 @@ add_action( 'bbp_loaded', 'bbp_pre_load_options',          14 );
  *
  * Attach various initialization actions to the init action.
  * The load order helps to execute code at the correct time.
- *                                               v---Load order
+ *                                                       v---Load order
  */
-add_action( 'bbp_init', 'bbp_load_textdomain',   0   );
-add_action( 'bbp_init', 'bbp_register',          10  );
-add_action( 'bbp_init', 'bbp_add_rewrite_tags',  20  );
-add_action( 'bbp_init', 'bbp_add_rewrite_rules', 30  );
-add_action( 'bbp_init', 'bbp_add_permastructs',  40  );
-add_action( 'bbp_init', 'bbp_setup_engagements', 50  );
-add_action( 'bbp_init', 'bbp_ready',             999 );
+add_action( 'bbp_init', 'bbp_load_textdomain',           0   );
+add_action( 'bbp_init', 'bbp_register',                  10  );
+add_action( 'bbp_init', 'bbp_add_rewrite_tags',          20  );
+add_action( 'bbp_init', 'bbp_add_rewrite_rules',         30  );
+add_action( 'bbp_init', 'bbp_add_permastructs',          40  );
+add_action( 'bbp_init', 'bbp_maybe_flush_rewrite_rules', 45  );
+add_action( 'bbp_init', 'bbp_setup_engagements',         50  );
+add_action( 'bbp_init', 'bbp_ready',                     999 );
 
 /**
  * bbp_rest_api_init - Attached to 'rest_api_init' above
@@ -266,14 +267,21 @@ add_action( 'bbp_trash_forum',  'bbp_remove_forum_from_all_subscriptions' );
 add_action( 'bbp_delete_forum', 'bbp_remove_forum_from_all_subscriptions' );
 
 // Subscription notifications
-add_action( 'bbp_new_reply',                  'bbp_notify_topic_subscribers',          11, 5 );
-add_action( 'bbp_new_topic',                  'bbp_notify_forum_subscribers',          11, 4 );
-add_action( 'bbp_new_reply',                  'bbp_defer_subscription_notification',   12 );
-add_action( 'bbp_new_topic',                  'bbp_defer_subscription_notification',   12 );
-add_action( 'bbp_transition_post_status',     'bbp_notify_forum_subscribers_on_topic_publication', 11, 3 );
-add_action( 'bbp_transition_post_status',     'bbp_notify_topic_subscribers_on_reply_publication', 11, 3 );
-add_action( 'bbp_deferred_reply_published',   'bbp_notify_topic_subscribers',          11, 5 );
-add_action( 'bbp_deferred_topic_published',   'bbp_notify_forum_subscribers',          11, 4 );
+add_action( 'bbp_new_reply', 'bbp_notify_topic_subscribers',        11, 5 );
+add_action( 'bbp_new_topic', 'bbp_notify_forum_subscribers',        11, 4 );
+add_action( 'bbp_new_reply', 'bbp_defer_subscription_notification', 12 );
+add_action( 'bbp_new_topic', 'bbp_defer_subscription_notification', 12 );
+
+// Check for deferred notifications when a topic or reply becomes public
+add_action( 'bbp_transition_post_status', 'bbp_notify_forum_subscribers_on_topic_publication', 11, 3 );
+add_action( 'bbp_transition_post_status', 'bbp_notify_topic_subscribers_on_reply_publication', 11, 3 );
+
+// Notify subscribers after publication
+add_action( 'bbp_deferred_reply_published', 'bbp_notify_topic_subscribers', 11, 5 );
+add_action( 'bbp_deferred_topic_published', 'bbp_notify_forum_subscribers', 11, 4 );
+
+// Background subscription delivery
+add_action( 'bbp_deliver_subscriptions', 'bbp_deliver_subscriptions', 10, 2 );
 
 // Sticky
 add_action( 'bbp_stick_topic',     'bbp_unstick_topic' );
@@ -406,18 +414,26 @@ add_action( 'wpmu_activate_user',  'bbp_user_add_role_on_activate', 10, 3 );
  * 3. Editing forums, topics, replies, users, and tags
  * 4. bbPress specific AJAX requests
  */
-add_action( 'bbp_template_redirect', 'bbp_forum_enforce_blocked', 1  );
-add_action( 'bbp_template_redirect', 'bbp_forum_enforce_hidden',  1  );
-add_action( 'bbp_template_redirect', 'bbp_forum_enforce_private', 1  );
+add_action( 'bbp_template_redirect', 'bbp_forum_enforce_blocked',     1 );
+add_action( 'bbp_template_redirect', 'bbp_forum_enforce_hidden',      1 );
+add_action( 'bbp_template_redirect', 'bbp_forum_enforce_private',     1 );
 add_action( 'bbp_template_redirect', 'bbp_forum_enforce_attachments', 1 );
-add_action( 'bbp_template_redirect', 'bbp_reply_enforce_visibility',   1 );
-add_action( 'bbp_template_redirect', 'bbp_post_request',          10 );
-add_action( 'bbp_template_redirect', 'bbp_get_request',           10 );
-add_action( 'bbp_template_redirect', 'bbp_check_user_edit',       10 );
-add_action( 'bbp_template_redirect', 'bbp_check_forum_edit',      10 );
-add_action( 'bbp_template_redirect', 'bbp_check_topic_edit',      10 );
-add_action( 'bbp_template_redirect', 'bbp_check_reply_edit',      10 );
-add_action( 'bbp_template_redirect', 'bbp_check_topic_tag_edit',  10 );
+add_action( 'bbp_template_redirect', 'bbp_reply_enforce_visibility',  1 );
+
+// Subscription email links
+add_action( 'bbp_template_redirect', 'bbp_subscription_unsubscribe_handler', 9 );
+add_action( 'bbp_template_redirect', 'bbp_manage_email_subscriptions',       9 );
+
+// POST and GET requests
+add_action( 'bbp_template_redirect', 'bbp_post_request', 10 );
+add_action( 'bbp_template_redirect', 'bbp_get_request',  10 );
+
+// Edit screens
+add_action( 'bbp_template_redirect', 'bbp_check_user_edit',      10 );
+add_action( 'bbp_template_redirect', 'bbp_check_forum_edit',     10 );
+add_action( 'bbp_template_redirect', 'bbp_check_topic_edit',     10 );
+add_action( 'bbp_template_redirect', 'bbp_check_reply_edit',     10 );
+add_action( 'bbp_template_redirect', 'bbp_check_topic_tag_edit', 10 );
 
 // Must be after bbp_template_include_theme_compat
 add_action( 'bbp_template_redirect', 'bbp_remove_adjacent_posts', 10 );

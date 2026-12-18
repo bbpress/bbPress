@@ -13,8 +13,17 @@ a WordPress plugin. Earlier standalone releases are preserved in the
 Development for the next bbPress release is in progress. See the active
 [Trac milestones](https://bbpress.trac.wordpress.org/roadmap) for planned work.
 
+### Added
+
+- Added a Subscriptions section to the forum settings for choosing between
+  Bcc groups and individual emails, with optional unsubscribe links and
+  background delivery.
+- Added a forum notification test email and a Site Health check for delayed delivery and group addresses.
+
 ### Fixed
 
+- Fixed clipped text in profile fields and dropdowns on the front end.
+- Fixed encoded characters in code samples sent in subscription emails.
 - Applied Mint and Evergreen toolbar colors to SVG icons and keyboard-focused
   labels on WordPress 7.2.
 - Preserved the white dot in selected radio buttons with Mint and Evergreen on

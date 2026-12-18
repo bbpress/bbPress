@@ -42,6 +42,11 @@ function bbp_admin_get_settings_sections() {
 				'callback' => 'bbp_admin_setting_callback_features_section',
 				'page'     => 'discussion'
 			),
+			'bbp_settings_subscriptions' => array(
+				'title'    => esc_html__( 'Subscriptions', 'bbpress' ),
+				'callback' => 'bbp_admin_setting_callback_subscriptions_section',
+				'page'     => 'discussion'
+			),
 			'bbp_settings_theme_compat' => array(
 				'title'    => esc_html__( 'Forum Theme Packages', 'bbpress' ),
 				'callback' => 'bbp_admin_setting_callback_subtheme_section',
@@ -222,14 +227,6 @@ function bbp_admin_get_settings_fields() {
 						'args'              => array()
 					),
 
-					// Allow subscriptions setting
-					'_bbp_enable_subscriptions' => array(
-						'title'             => esc_html__( 'Subscriptions', 'bbpress' ),
-						'callback'          => 'bbp_admin_setting_callback_subscriptions',
-						'sanitize_callback' => 'intval',
-						'args'              => array()
-					),
-
 					// Allow engagements setting
 					'_bbp_enable_engagements' => array(
 						'title'             => esc_html__( 'Engagements', 'bbpress' ),
@@ -277,6 +274,69 @@ function bbp_admin_get_settings_fields() {
 						'sanitize_callback' => 'intval',
 						'capability'        => 'edit_users',
 						'args'              => array()
+					)
+				),
+
+			/** Subscriptions *****************************************************/
+
+				'bbp_settings_subscriptions' => array(
+
+					// Allow subscriptions setting
+					'_bbp_enable_subscriptions' => array(
+						'title'             => esc_html__( 'Allow subscriptions', 'bbpress' ),
+						'callback'          => 'bbp_admin_setting_callback_subscriptions',
+						'sanitize_callback' => 'intval',
+						'args'              => array()
+					),
+
+					// Subscription email delivery. The controls share one validated option.
+					'_bbp_subscription_delivery' => array(
+						'title'             => esc_html__( 'Email delivery', 'bbpress' ),
+						'callback'          => 'bbp_admin_setting_callback_subscription_delivery',
+						'sanitize_callback' => 'bbp_admin_sanitize_subscription_delivery',
+						'args'              => array()
+					),
+
+					'bbp_delivery_to' => array(
+						'title'      => esc_html__( 'Group “To” address', 'bbpress' ),
+						'callback'   => 'bbp_admin_setting_callback_subscription_delivery',
+						'register'   => false,
+						'args'       => array(
+							'row'       => 'to',
+							'label_for' => 'bbp-delivery-group-to'
+						)
+					),
+
+					'bbp_delivery_link' => array(
+						'title'      => esc_html__( 'Unsubscribe link', 'bbpress' ),
+						'callback'   => 'bbp_admin_setting_callback_subscription_delivery',
+						'register'   => false,
+						'args'       => array( 'row' => 'link' )
+					),
+
+					'bbp_delivery_background' => array(
+						'title'      => esc_html__( 'Timing', 'bbpress' ),
+						'callback'   => 'bbp_admin_setting_callback_subscription_delivery',
+						'register'   => false,
+						'args'       => array( 'row' => 'background' )
+					),
+
+					'bbp_delivery_summary' => array(
+						'title'      => esc_html__( 'What to expect', 'bbpress' ),
+						'callback'   => 'bbp_admin_setting_callback_subscription_delivery',
+						'register'   => false,
+						'args'       => array( 'row' => 'summary' )
+					),
+
+					'bbp_delivery_test' => array(
+						'title'      => esc_html__( 'Test recipient', 'bbpress' ),
+						'callback'   => 'bbp_admin_setting_callback_subscription_delivery',
+						'register'   => false,
+						'capability' => 'manage_options',
+						'args'       => array(
+							'row'       => 'test',
+							'label_for' => 'bbp-test-recipient'
+						)
 					)
 				),
 
@@ -919,6 +979,25 @@ function bbp_admin_setting_callback_favorites() {
 }
 
 /**
+ * Describe the Subscriptions section of the forum settings.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return void
+ */
+function bbp_admin_setting_callback_subscriptions_section() {
+?>
+
+	<p><?php esc_html_e( 'Choose how members receive email updates about new topics and replies.', 'bbpress' ); ?></p>
+
+	<?php if ( bbp_get_subscription_delivery( 'edit' ) !== bbp_get_subscription_delivery() ) : ?>
+		<p class="description"><?php esc_html_e( 'A plugin or theme is overriding some of these settings. Your choices will still be saved.', 'bbpress' ); ?></p>
+	<?php endif; ?>
+
+<?php
+}
+
+/**
  * Allow subscriptions setting field
  *
  * @since 2.0.0 bbPress (r2737)
@@ -927,9 +1006,270 @@ function bbp_admin_setting_callback_subscriptions() {
 ?>
 
 	<input name="_bbp_enable_subscriptions" id="_bbp_enable_subscriptions" type="checkbox" value="1" <?php checked( bbp_is_subscriptions_active( true ) ); ?><?php bbp_maybe_admin_setting_disabled( '_bbp_enable_subscriptions' ); ?> />
-	<label for="_bbp_enable_subscriptions"><?php esc_html_e( 'Allow users to subscribe to forums and topics', 'bbpress' ); ?></label>
+	<label for="_bbp_enable_subscriptions"><?php esc_html_e( 'Let members subscribe to forums and topics', 'bbpress' ); ?></label>
 
 <?php
+}
+
+/**
+ * Sanitize all delivery controls together, including changes made without JavaScript.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param mixed $input Submitted subscription email settings.
+ * @return array{mode: string, link: string, to: string, background: bool} Validated preferences.
+ */
+function bbp_admin_sanitize_subscription_delivery( $input ) {
+	$current = bbp_get_subscription_delivery( 'edit' );
+	if ( ! is_array( $input ) ) {
+		return $current;
+	}
+
+	$mode = isset( $input['mode'] ) ? $input['mode'] : '';
+	$link = isset( $input['link'] ) ? $input['link'] : '';
+	$to   = isset( $input['to'] ) && is_string( $input['to'] ) ? trim( $input['to'] ) : $current['to'];
+
+	if ( ! in_array( $mode, array( 'individual', 'group' ), true ) || ! in_array( $link, array( 'none', 'shared', 'personal' ), true ) ) {
+		return $current;
+	}
+
+	if ( 'individual' === $mode ) {
+		$to = $current['to'];
+	} elseif ( 'personal' === $link ) {
+		$link = 'shared';
+	}
+
+	if ( ( '' !== $to ) && ! is_email( $to ) ) {
+		add_settings_error( '_bbp_subscription_delivery', 'bbp_invalid_mailbox', __( 'Enter a valid group address or leave it blank. Your email settings are unchanged.', 'bbpress' ) );
+		return $current;
+	}
+
+	return array(
+		'mode'       => $mode,
+		'link'       => $link,
+		'to'         => $to,
+		'background' => ! empty( $input['background'] )
+	);
+}
+
+/**
+ * Show an example public reply without reading a discussion or signing a link.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param array{mode: string, link: string, to: string, background: bool} $delivery Delivery preferences.
+ * @return void
+ */
+function bbp_admin_subscription_email_example( $delivery ) {
+	$group   = 'group' === $delivery['mode'];
+	$mailbox = bbp_get_subscription_group_address( $delivery );
+	$member  = 'member@example.org';
+	?>
+	<figure class="bbp-email-example">
+		<figcaption>
+			<span class="dashicons dashicons-email" aria-hidden="true"></span>
+			<?php esc_html_e( 'Example email to a subscriber', 'bbpress' ); ?>
+		</figcaption>
+		<div class="bbp-example-headers">
+			<strong>
+				<?php
+				/* translators: “alot” is intentional. See WordPress Core Trac ticket #13237. */
+				esc_html_e( '[bbPress] We have alot of emails', 'bbpress' );
+				?>
+			</strong>
+			<dl>
+				<dt><?php esc_html_e( 'From', 'bbpress' ); ?></dt>
+				<dd><?php echo esc_html( get_bloginfo( 'name' ) . ' <' . bbp_get_do_not_reply_address() . '>' ); ?></dd>
+				<dt><?php esc_html_e( 'To', 'bbpress' ); ?></dt>
+				<dd id="bbp-example-to" data-member="<?php echo esc_attr( $member ); ?>"><?php echo esc_html( $group ? $mailbox : $member ); ?></dd>
+			</dl>
+		</div>
+		<div class="bbp-example-body">
+			<p>
+				<?php
+				/* translators: Alot is the name of the person replying. */
+				esc_html_e( 'Alot wrote:', 'bbpress' );
+				?>
+			</p>
+			<p><?php esc_html_e( 'I can reproduce this. Every time I reply to this topic, 800 people get an email.', 'bbpress' ); ?></p>
+			<p>
+				<?php
+				/* translators: The author just realized that this reply also emailed all 800 subscribers. */
+				esc_html_e( 'Oh.', 'bbpress' );
+				?>
+			</p>
+			<p><?php esc_html_e( 'Post Link:', 'bbpress' ); ?> <span class="bbp-example-url">https://forums.example.org/topic/we-have-alot-of-emails/#post-13237</span></p>
+			<hr />
+			<p><?php esc_html_e( 'You are receiving this email because you subscribed to a forum topic.', 'bbpress' ); ?></p>
+			<p data-link="none"<?php echo ( 'none' !== $delivery['link'] ) ? ' hidden' : ''; ?>><?php echo esc_html( bbp_get_subscription_instructions( 'none' ) ); ?></p>
+			<p data-link="shared"<?php echo ( 'shared' !== $delivery['link'] ) ? ' hidden' : ''; ?>>
+				<?php esc_html_e( 'Sign in to manage your subscriptions:', 'bbpress' ); ?><br />
+				<span class="bbp-example-url"><?php echo esc_html( bbp_get_mail_subscriptions_url() ); ?></span>
+			</p>
+			<p data-link="personal"<?php echo ( 'personal' !== $delivery['link'] ) ? ' hidden' : ''; ?>>
+				<?php esc_html_e( 'Unsubscribe from this subscription:', 'bbpress' ); ?><br />
+				<span class="bbp-example-url">https://forums.example.org/forums/unsubscribe/?…</span>
+			</p>
+		</div>
+		<div class="bbp-example-note">
+			<span data-mode="group"<?php echo $group ? '' : ' hidden'; ?>><?php esc_html_e( 'Subscribers receive a blind copy (Bcc). They see the group address above, and no other subscribers’ addresses.', 'bbpress' ); ?></span>
+			<span data-mode="individual"<?php echo $group ? ' hidden' : ''; ?>><?php esc_html_e( 'Each subscriber sees their own email address in the To field.', 'bbpress' ); ?></span>
+		</div>
+	</figure>
+	<?php
+}
+
+/**
+ * Render one subscription email setting.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param array{row?: string} $args Settings field arguments.
+ * @return void
+ */
+function bbp_admin_setting_callback_subscription_delivery( $args = array() ) {
+	$delivery = bbp_get_subscription_delivery( 'edit' );
+	$row      = isset( $args['row'] ) ? $args['row'] : 'mode';
+
+	switch ( $row ) {
+		case 'mode':
+			wp_enqueue_script( 'bbp-admin-delivery-js' );
+
+			$legend  = __( 'How should subscribers receive emails?', 'bbpress' );
+			$choices = array(
+				'group'      => array( 'groups', __( 'In groups', 'bbpress' ), __( 'Send one email to several people at a time.', 'bbpress' ), __( 'Subscribers can’t see each other’s addresses.', 'bbpress' ) ),
+				'individual' => array( 'email-alt', __( 'Individually', 'bbpress' ), __( 'Send a separate email to each subscriber.', 'bbpress' ), __( 'Large lists can take longer to send.', 'bbpress' ) )
+			);
+			break;
+
+		case 'link':
+			$legend  = __( 'How can subscribers unsubscribe?', 'bbpress' );
+			$choices = array(
+				'none'     => array( 'admin-users', __( 'No link', 'bbpress' ), __( 'Members sign in and find the discussion under Subscriptions in their profile.', 'bbpress' ) ),
+				'shared'   => array( 'admin-links', __( 'Link to subscriptions', 'bbpress' ), __( 'Members go straight to their subscriptions after signing in.', 'bbpress' ) ),
+				'personal' => array( 'unlock', __( 'Personal link', 'bbpress' ), __( 'Members can unsubscribe without signing in. Requires individual emails.', 'bbpress' ) )
+			);
+			break;
+
+		case 'to':
+			?>
+			<input type="email" class="regular-text" id="bbp-delivery-group-to" name="_bbp_subscription_delivery[to]" value="<?php echo esc_attr( $delivery['to'] ); ?>" placeholder="<?php echo esc_attr( bbp_get_do_not_reply_address() ); ?>" aria-describedby="bbp-delivery-group-help" <?php bbp_maybe_admin_setting_disabled( '_bbp_subscription_delivery' ); ?> />
+			<p class="description" id="bbp-delivery-group-help"><?php esc_html_e( 'Optional. Subscribers see this address, and it gets a copy of each group email. Leave it blank to use the default.', 'bbpress' ); ?></p>
+			<?php
+			return;
+
+		case 'background':
+			?>
+			<label><input type="checkbox" id="bbp-delivery-background" name="_bbp_subscription_delivery[background]" value="1" <?php checked( $delivery['background'] ); ?> <?php bbp_maybe_admin_setting_disabled( '_bbp_subscription_delivery' ); ?> />
+				<?php esc_html_e( 'Send in the background', 'bbpress' ); ?>
+			</label>
+			<p class="description"><?php esc_html_e( 'Members can publish topics and replies without waiting for emails to send. Notifications may arrive later on quieter sites.', 'bbpress' ); ?></p>
+			<?php
+			return;
+
+		case 'summary':
+			?>
+			<p>
+				<?php
+				/* translators: “alot” is intentional. See WordPress Core Trac ticket #13237. */
+				esc_html_e( 'Imagine 800 people subscribe to a public topic called “We have alot of emails”.', 'bbpress' );
+				?>
+			</p>
+			<ul id="bbp-delivery-summary" class="ul-disc" aria-live="polite">
+				<li data-mode="group"<?php echo ( 'group' !== $delivery['mode'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'One reply sends 20 emails to groups of 40 subscribers.', 'bbpress' ); ?></li>
+				<li data-mode="individual"<?php echo ( 'individual' !== $delivery['mode'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'One reply sends 800 emails, one per subscriber.', 'bbpress' ); ?></li>
+				<li data-timing="immediate"<?php echo ( $delivery['background'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'Publishing topics and replies may take longer while emails are sent.', 'bbpress' ); ?></li>
+				<li data-timing="background"<?php echo ( ! $delivery['background'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'Members can post without waiting. Sending all the emails can take several minutes.', 'bbpress' ); ?></li>
+				<li data-mode="group"<?php echo ( 'group' !== $delivery['mode'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'The group mailbox gets a copy of each group email.', 'bbpress' ); ?></li>
+				<li data-mode="individual"<?php echo ( 'individual' !== $delivery['mode'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'The group mailbox receives no copies.', 'bbpress' ); ?></li>
+				<li><?php esc_html_e( 'bbPress uses the group address set here only for public discussions without a password.', 'bbpress' ); ?></li>
+				<li><?php esc_html_e( 'Your provider may count each recipient toward your sending limit.', 'bbpress' ); ?></li>
+			</ul>
+			<?php
+			bbp_admin_subscription_email_example( $delivery );
+			return;
+
+		case 'test':
+			if ( current_user_can( 'manage_options' ) ) {
+				?>
+				<input type="email" id="bbp-test-recipient" class="regular-text" form="bbp-delivery-test" autocomplete="off" aria-describedby="bbp-test-help" value="<?php echo esc_attr( wp_get_current_user()->user_email ); ?>" required />
+				<button type="button" class="button" id="bbp-test-delivery" data-nonce="<?php echo esc_attr( wp_create_nonce( 'bbp_test_delivery' ) ); ?>" data-error="<?php esc_attr_e( 'The test could not be completed. Please try again.', 'bbpress' ); ?>"><?php esc_html_e( 'Send a Test Email', 'bbpress' ); ?></button>
+				<span role="status" id="bbp-test-result"></span>
+				<p class="description" id="bbp-test-help"><?php esc_html_e( 'Send one sample now to this address only. It won’t change your settings or anyone’s subscriptions.', 'bbpress' ); ?></p>
+				<?php
+			}
+			return;
+
+		default:
+			return;
+	}
+	?>
+	<fieldset>
+		<legend class="screen-reader-text"><?php echo esc_html( $legend ); ?></legend>
+		<div class="bbp-delivery" id="bbp-delivery-<?php echo esc_attr( $row ); ?>">
+			<?php foreach ( $choices as $value => $choice ) : ?>
+				<label>
+					<input type="radio" name="_bbp_subscription_delivery[<?php echo esc_attr( $row ); ?>]" value="<?php echo esc_attr( $value ); ?>" <?php checked( $delivery[ $row ], $value ); ?> <?php bbp_maybe_admin_setting_disabled( '_bbp_subscription_delivery' ); ?> />
+					<span class="dashicons dashicons-<?php echo esc_attr( $choice[0] ); ?>" aria-hidden="true"></span>
+					<strong><?php echo esc_html( $choice[1] ); ?></strong>
+					<span><?php echo esc_html( $choice[2] ); ?></span>
+					<?php if ( isset( $choice[3] ) ) : ?>
+						<br /><span><?php echo esc_html( $choice[3] ); ?></span>
+					<?php endif; ?>
+				</label>
+			<?php endforeach; ?>
+		</div>
+	</fieldset>
+	<?php
+}
+
+/**
+ * Accept one plain mailbox for the test without storing it as a setting.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param mixed $address Submitted test address.
+ * @return string|false A single email address, or false if invalid.
+ */
+function bbp_admin_test_recipient( $address ) {
+	if ( ! is_string( $address ) || false !== strpbrk( $address, ",;\r\n" ) ) {
+		return false;
+	}
+
+	return is_email( trim( $address ) );
+}
+
+/**
+ * Test the configured mail transport without sending to the group or modifying a subscription.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return void
+ */
+function bbp_admin_test_delivery() {
+	check_ajax_referer( 'bbp_test_delivery' );
+
+	$admin = bbp_admin();
+	if ( ! current_user_can( 'manage_options' ) || ! ( $admin instanceof BBP_Admin ) || ! current_user_can( $admin->minimum_capability ) ) {
+		wp_send_json_error( __( 'You cannot send a test email.', 'bbpress' ), 403 );
+	}
+
+	$address = isset( $_POST['recipient'] ) ? bbp_admin_test_recipient( wp_unslash( $_POST['recipient'] ) ) : false;
+	if ( ! $address ) {
+		wp_send_json_error( __( 'Enter one valid email address for the test.', 'bbpress' ) );
+	}
+
+	$message = __( 'This is a sample forum notification. Your subscriptions have not changed.', 'bbpress' );
+	$link    = isset( $_POST['link'] ) && is_string( $_POST['link'] ) ? sanitize_key( $_POST['link'] ) : 'none';
+	$message .= "\n\n" . ( 'personal' === $link
+		? __( 'A real notification would include a personal unsubscribe link here.', 'bbpress' )
+		: bbp_get_subscription_instructions( $link ) );
+
+	if ( wp_mail( $address, __( 'Forum notification test', 'bbpress' ), $message, array( bbp_get_email_header() ) ) ) {
+		wp_send_json_success( __( 'WordPress accepted the test email. Check the recipient’s inbox and spam folder.', 'bbpress' ) );
+	}
+
+	wp_send_json_error( __( 'WordPress could not send the test email. Check your email settings.', 'bbpress' ) );
 }
 
 /**
@@ -2079,7 +2419,6 @@ function bbp_admin_settings_help() {
 								'<li>' . esc_html__( 'You can choose to lock a post after a certain number of minutes. "Locking post editing" will prevent the author from editing some amount of time after saving a post.',              'bbpress' ) . '</li>' .
 								'<li>' . esc_html__( '"Throttle time" is the amount of time required between posts from a single author. The higher the throttle time, the longer a user will need to wait between posting to the forum.', 'bbpress' ) . '</li>' .
 								'<li>' . esc_html__( 'Favorites are a way for users to save and later return to topics they favor. This is enabled by default.',                                                                           'bbpress' ) . '</li>' .
-								'<li>' . esc_html__( 'Subscriptions allow users to subscribe for notifications to topics that interest them. This is enabled by default.',                                                                 'bbpress' ) . '</li>' .
 								'<li>' . esc_html__( 'Topic-Tags allow users to filter topics between forums. This is enabled by default.',                                                                                                'bbpress' ) . '</li>' .
 								'<li>' . esc_html__( '"Anonymous Posting" allows guest users who do not have accounts on your site to both create topics as well as replies.',                                                             'bbpress' ) . '</li>' .
 								'<li>' . esc_html__( 'The Fancy Editor brings the luxury of the Visual editor and HTML editor from the traditional WordPress dashboard into your theme.',                                                  'bbpress' ) . '</li>' .
@@ -2087,6 +2426,23 @@ function bbp_admin_settings_help() {
 							'</ul>' .
 						'</p>' .
 						'<p>' . esc_html__( 'You must click the Save Changes button at the bottom of the screen for new settings to take effect.', 'bbpress' ) . '</p>'
+		)
+	);
+
+	// Subscriptions
+	$current_screen->add_help_tab(
+		array(
+			'id'      => 'subscriptions',
+			'title'   => esc_html__( 'Subscriptions', 'bbpress' ),
+			'content' =>
+						'<p>' . esc_html__( 'Members can subscribe to forums for new topics and to topics for new replies.', 'bbpress' ) . '</p>' .
+						'<ul>' .
+							'<li>' . esc_html__( 'Group emails hide subscriber addresses using Bcc. The group “To” address gets a copy of every group email, so use a mailbox that can receive them.', 'bbpress' ) . '</li>' .
+							'<li>' . esc_html__( 'Individual emails go to one subscriber at a time. bbPress uses the group address set here only for public discussions without a password.', 'bbpress' ) . '</li>' .
+							'<li>' . esc_html__( 'With no link, members manage subscriptions in their profiles. A shared link takes them there after sign-in. A personal link lets them unsubscribe without signing in and requires individual delivery.', 'bbpress' ) . '</li>' .
+							'<li>' . esc_html__( 'Background delivery lets members post without waiting for email. Large lists and quieter sites can take longer.', 'bbpress' ) . '</li>' .
+						'</ul>' .
+						'<p>' . esc_html__( 'A test email goes only to the test recipient. It does not change any subscriptions.', 'bbpress' ) . '</p>'
 		)
 	);
 

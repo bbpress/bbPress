@@ -569,19 +569,21 @@ function bbp_map_meta_caps( $caps = array(), $cap = '', $user_id = 0, $args = ar
 }
 
 /**
- * Filter the arguments used by wp_mail for bbPress specific emails
+ * Filter the arguments used by wp_mail for bbPress specific emails.
  *
  * @since 2.6.0 bbPress (r6919)
  *
- * @param array $args A compacted array of wp_mail() arguments, including the "to" email,
- *                    subject, message, headers, and attachments values.
+ * @param array<string, mixed> $args A compacted array of wp_mail() arguments, including the "to" email,
+ *                                   subject, message, headers, and attachments values.
  *
- * @return array Array of capabilities
+ * @return array<string, mixed> Filtered mail arguments.
  */
 function bbp_mail( $args = array() ) {
 
-	// Bail if headers are missing/malformed
-	if ( empty( $args['headers'] ) || ! is_array( $args['headers'] ) ) {
+	// Read headers without changing the original mail arguments.
+	$headers = $args['headers'] ?? array();
+	$headers = bbp_parse_mail_headers( $headers );
+	if ( empty( $headers ) ) {
 		return $args;
 	}
 
@@ -589,11 +591,17 @@ function bbp_mail( $args = array() ) {
 	$bbp_header = bbp_get_email_header();
 
 	// Bail if no bbPress header found
-	if ( false === array_search( $bbp_header, $args['headers'], true ) ) {
+	if ( false === array_search( $bbp_header, $headers, true ) ) {
 		return $args;
 	}
 
-	// Filter & return
+	/**
+	 * Filters the arguments passed to the bbPress mailer.
+	 *
+	 * @since 2.6.0 bbPress (r6919)
+	 *
+	 * @param array<string, mixed> $args Filtered mail arguments.
+	 */
 	return (array) apply_filters( 'bbp_mail', $args );
 }
 

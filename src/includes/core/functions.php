@@ -25,7 +25,7 @@ function bbp_version() {
 	 *
 	 * @since 2.0.0 bbPress (r3468)
 	 *
-	 * @retrun string The bbPress version
+	 * @return string The bbPress version.
 	 */
 	function bbp_get_version() {
 		return bbpress()->version;
@@ -44,7 +44,7 @@ function bbp_asset_version() {
 	 *
 	 * @since 2.6.7 bbPress (r7189)
 	 *
-	 * @retrun string The bbPress asset version
+	 * @return string The bbPress asset version.
 	 */
 	function bbp_get_asset_version() {
 		return bbp_doing_script_debug()
@@ -602,6 +602,28 @@ function bbp_get_view_rewrite_id() {
 	return bbpress()->view_id;
 }
 
+/**
+ * Return the unique ID for the shared subscriptions link in subscription emails.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return string
+ */
+function bbp_get_mail_subscriptions_rewrite_id() {
+	return bbpress()->mail_subs_id;
+}
+
+/**
+ * Return the unique ID for the unsubscribe link in subscription emails.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return string
+ */
+function bbp_get_mail_unsubscribe_rewrite_id() {
+	return bbpress()->mail_unsub_id;
+}
+
 /** Rewrite Extras ************************************************************/
 
 /**
@@ -616,6 +638,21 @@ function bbp_get_paged_rewrite_id() {
 }
 
 /**
+ * Match a subscription path with or without an index.php prefix.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @param string $slug Subscription route slug.
+ * @return string
+ */
+function bbp_get_mail_rewrite_rule( $slug ) {
+	$root   = bbp_get_root_url();
+	$prefix = '' !== $root ? '(?:' . preg_quote( $root, '#' ) . ')?' : '';
+
+	return $prefix . preg_quote( $slug, '#' ) . '/?$';
+}
+
+/**
  * Delete a blogs rewrite rules, so that they are automatically rebuilt on
  * the subsequent page load.
  *
@@ -623,6 +660,38 @@ function bbp_get_paged_rewrite_id() {
  */
 function bbp_delete_rewrite_rules() {
 	delete_option( 'rewrite_rules' );
+}
+
+/**
+ * Refresh stale subscription rules when upgrading a site with pretty permalinks.
+ *
+ * @since 2.6.25 bbPress (r8803)
+ *
+ * @return void
+ */
+function bbp_maybe_flush_rewrite_rules() {
+	$rewrite = bbp_rewrite();
+	if ( ! ( $rewrite instanceof WP_Rewrite ) || ! $rewrite->using_permalinks() ) {
+		return;
+	}
+
+	$stored_rules = get_option( 'rewrite_rules' );
+	if ( ! is_array( $stored_rules ) || empty( $stored_rules ) ) {
+		return;
+	}
+
+	$required_rules = array(
+		bbp_get_mail_rewrite_rule( bbp_get_mail_subscriptions_slug() ),
+		bbp_get_mail_rewrite_rule( bbp_get_mail_unsubscribe_slug() )
+	);
+
+	foreach ( $required_rules as $regex ) {
+		// Compare with the rule registered on this request, including its target.
+		if ( isset( $rewrite->extra_rules_top[ $regex ] ) && ( ! isset( $stored_rules[ $regex ] ) || $stored_rules[ $regex ] !== $rewrite->extra_rules_top[ $regex ] ) ) {
+			bbp_delete_rewrite_rules();
+			return;
+		}
+	}
 }
 
 /** Requests ******************************************************************/

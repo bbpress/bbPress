@@ -1967,6 +1967,185 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_chunk_emails
+	 */
+	public function test_bbp_chunk_emails_sends_additional_chunks_and_returns_first_chunk() {
+		$mail   = array();
+		$limit  = function() {
+			return 2;
+		};
+		$capture = function( $return, $atts ) use ( &$mail ) {
+			$mail[] = $atts;
+
+			return true;
+		};
+		$args = array(
+			'to'          => 'forum@example.org',
+			'subject'     => 'New reply',
+			'message'     => 'A reply was posted.',
+			'headers'     => array(
+				'X-bbPress: test',
+				'Bcc: first@example.org',
+				'Bcc: second@example.org',
+				'Bcc: third@example.org',
+				'Bcc: fourth@example.org',
+				'Bcc: fifth@example.org',
+			),
+			'attachments' => array(),
+		);
+		add_filter( 'bbp_get_bcc_chunk_limit', $limit );
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			$filtered = bbp_chunk_emails( $args );
+
+			$this->assertSame(
+				array( 'X-bbPress: test', 'Bcc: first@example.org', 'Bcc: second@example.org' ),
+				$filtered['headers']
+			);
+			$this->assertCount( 2, $mail );
+			$this->assertSame( array( 'X-bbPress: test', 'Bcc: third@example.org', 'Bcc: fourth@example.org' ), $mail[0]['headers'] );
+			$this->assertSame( array( 'X-bbPress: test', 'Bcc: fifth@example.org' ), $mail[1]['headers'] );
+			$this->assertSame( $args['to'], $mail[0]['to'] );
+			$this->assertSame( $args['subject'], $mail[0]['subject'] );
+
+			$below_limit            = $args;
+			$below_limit['headers'] = array( 'X-bbPress: test', 'Bcc: first@example.org' );
+			$this->assertSame( $below_limit, bbp_chunk_emails( $below_limit ) );
+
+			$exact_limit            = $args;
+			$exact_limit['headers'] = array( 'X-bbPress: test', 'Bcc: first@example.org', 'Bcc: second@example.org' );
+			$this->assertSame( $exact_limit, bbp_chunk_emails( $exact_limit ) );
+
+			$without_bcc            = $args;
+			$without_bcc['headers'] = array( 'X-bbPress: test' );
+			$this->assertSame( $without_bcc, bbp_chunk_emails( $without_bcc ) );
+			$this->assertCount( 2, $mail );
+		} finally {
+			remove_filter( 'bbp_get_bcc_chunk_limit', $limit );
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_chunk_emails
+	 */
+	public function test_bbp_chunk_emails_ignores_invalid_chunk_limits() {
+		$args = array(
+			'to'          => 'forum@example.org',
+			'subject'     => 'New reply',
+			'message'     => 'A reply was posted.',
+			'headers'     => array(
+				'Bcc: first@example.org',
+				'Bcc: second@example.org',
+			),
+			'attachments' => array(),
+		);
+		$limit = 0;
+		$filter = function() use ( &$limit ) {
+			return $limit;
+		};
+		$sent = array();
+		$capture = function( $return, $atts ) use ( &$sent ) {
+			$sent[] = $atts;
+			return true;
+		};
+		add_filter( 'bbp_get_bcc_chunk_limit', $filter );
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			foreach ( array( 0, -1, 'invalid' ) as $limit ) {
+				$this->assertSame( $args, bbp_chunk_emails( $args ) );
+			}
+			$this->assertSame( array(), $sent );
+		} finally {
+			remove_filter( 'bbp_get_bcc_chunk_limit', $filter );
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_chunk_emails
+	 */
+	public function test_bbp_chunk_emails_skips_invalid_mail_arguments() {
+		$args = array(
+			'to'          => 'forum@example.org',
+			'subject'     => 'New reply',
+			'message'     => 'A reply was posted.',
+			'headers'     => array(
+				'Bcc: first@example.org',
+				'Bcc: second@example.org',
+				'Bcc: third@example.org',
+			),
+			'attachments' => array(),
+		);
+		$limit   = static function() {
+			return 2;
+		};
+		$mail    = array();
+		$capture = static function( $return, $atts ) use ( &$mail ) {
+			$mail[] = $atts;
+			return true;
+		};
+		add_filter( 'bbp_get_bcc_chunk_limit', $limit );
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			foreach ( array( 'to', 'subject', 'message', 'attachments' ) as $key ) {
+				$invalid         = $args;
+				$invalid[ $key ] = array( array( 'invalid' ) );
+				$this->assertSame( $invalid, bbp_chunk_emails( $invalid ) );
+			}
+			$this->assertSame( array(), $mail );
+		} finally {
+			remove_filter( 'bbp_get_bcc_chunk_limit', $limit );
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_mail
+	 * @covers ::bbp_chunk_emails
+	 */
+	public function test_bbp_chunk_emails_accepts_string_headers() {
+		$mail    = array();
+		$limit   = static function() {
+			return 2;
+		};
+		$capture = static function( $return, $atts ) use ( &$mail ) {
+			$mail[] = $atts;
+			return true;
+		};
+		$args    = array(
+			'to'          => 'forum@example.org',
+			'subject'     => 'New reply',
+			'message'     => 'A reply was posted.',
+			'headers'     => bbp_get_email_header() . "\r\nBcc: first@example.org\r\nBcc: second@example.org\r\nBcc: third@example.org",
+			'attachments' => array(),
+		);
+		add_filter( 'bbp_get_bcc_chunk_limit', $limit );
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		try {
+			$filtered = bbp_mail( $args );
+			$this->assertSame( array( bbp_get_email_header(), 'Bcc: first@example.org', 'Bcc: second@example.org' ), $filtered['headers'] );
+			$this->assertCount( 1, $mail );
+			$this->assertSame( array( bbp_get_email_header(), 'Bcc: third@example.org' ), $mail[0]['headers'] );
+
+			$args['headers'] = array( 'Bcc: first@example.org', array( 'Bcc: second@example.org' ) );
+			$this->assertSame( $args, bbp_chunk_emails( $args ) );
+			$this->assertCount( 1, $mail );
+
+			$args['headers'] = bbp_get_email_header() . "\r\nBcc: first@example.org";
+			$this->assertSame( $args, bbp_chunk_emails( $args ) );
+			$this->assertCount( 1, $mail );
+		} finally {
+			remove_filter( 'bbp_get_bcc_chunk_limit', $limit );
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+	}
+
+	/**
 	 * @covers ::bbp_get_subscription_mail_args
 	 */
 	public function test_bbp_get_subscription_mail_args_sends_custom_copies_privately() {
@@ -2767,11 +2946,13 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 
 		$original_request = $wp->request;
 		$slug_options     = array(
-			'_bbp_topic_slug'     => 'discussion',
-			'_bbp_topic_tag_slug' => 'discussion-label',
-			'_bbp_reply_slug'     => 'response',
-			'_bbp_user_slug'      => 'members',
-			'_bbp_view_slug'      => 'collection',
+			'_bbp_topic_slug'       => 'discussion',
+			'_bbp_topic_tag_slug'   => 'discussion-label',
+			'_bbp_reply_slug'       => 'response',
+			'_bbp_user_slug'        => 'members',
+			'_bbp_view_slug'        => 'collection',
+			'_bbp_user_subs_slug'   => 'following',
+			'_bbp_unsubscribe_slug' => 'leave',
 		);
 		$original_options = array();
 
