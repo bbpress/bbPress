@@ -545,6 +545,7 @@ class BBP_Tests_Common_Attachment_Comment_Feed extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @group ms-secondary-site
 	 * @group ms-required
 	 */
 	public function test_switched_blog_uses_its_own_attachment_parents() {
@@ -555,7 +556,7 @@ class BBP_Tests_Common_Attachment_Comment_Feed extends BBP_UnitTestCase {
 		$this->set_current_user( 0 );
 		$allowed = $this->create_attachment_comment( self::factory()->post->create() );
 		$this->assertContains( $allowed, $this->feed_comments() );
-		$blog_id = self::factory()->blog->create();
+		$blog_id = $this->secondary_site_id;
 		switch_to_blog( $blog_id );
 
 		try {

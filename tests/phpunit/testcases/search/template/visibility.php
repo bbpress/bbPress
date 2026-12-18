@@ -449,6 +449,7 @@ class BBP_Tests_Search_Template_Visibility extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @group ms-secondary-site
 	 * @group multisite
 	 * @covers ::bbp_get_password_protected_forum_ids
 	 */
@@ -458,7 +459,7 @@ class BBP_Tests_Search_Template_Visibility extends BBP_UnitTestCase {
 		}
 
 		$forum_id = $this->factory->forum->create( array( 'post_password' => 'forum-secret' ) );
-		$site_id  = $this->factory->blog->create();
+		$site_id  = $this->secondary_site_id;
 		$this->assertContains( $forum_id, bbp_get_password_protected_forum_ids() );
 
 		switch_to_blog( $site_id );
