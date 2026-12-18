@@ -311,6 +311,7 @@ class BBP_Tests_Admin_Voice_Count_Batches extends BBP_UnitTestCase {
 		$this->assert_topics( $ids, $author );
 	}
 
+	/** @group ms-secondary-site */
 	public function test_progress_is_isolated_between_sites() {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Requires multisite.' );
@@ -318,7 +319,7 @@ class BBP_Tests_Admin_Voice_Count_Batches extends BBP_UnitTestCase {
 		list( $ids, $author ) = $this->topics();
 		bbp_admin_repair_topic_voice_count_batch();
 		$state = get_option( $this->option() );
-		$blog  = self::factory()->blog->create();
+		$blog  = $this->secondary_site_id;
 		switch_to_blog( $blog );
 		try {
 			list( $other, $other_author ) = $this->topics();

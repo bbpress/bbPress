@@ -557,7 +557,10 @@ class BBP_Tests_Admin_Forum_Count_Batches extends BBP_UnitTestCase {
 		$this->assertSame( array( '1' ), get_post_meta( $added[0], $key, false ) );
 	}
 
-	/** @dataProvider tools */
+	/**
+	 * @group ms-secondary-site
+	 * @dataProvider tools
+	 */
 	public function test_progress_and_scratch_nodes_use_the_current_blog( $type, $key, $total, $callback ) {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Requires multisite.' );
@@ -567,7 +570,7 @@ class BBP_Tests_Admin_Forum_Count_Batches extends BBP_UnitTestCase {
 		bbp_admin_repair_forum_count_batch( $type );
 		$state = get_option( $this->option( $type ) );
 		$nodes = $this->nodes( $type );
-		$blog  = $this->factory->blog->create();
+		$blog  = $this->secondary_site_id;
 		switch_to_blog( $blog );
 		try {
 			$this->assertFalse( get_option( $this->option( $type ), false ) );

@@ -378,13 +378,14 @@ class BBP_Tests_Admin_Forum_Visibility_Batches extends BBP_UnitTestCase {
 		$this->assertSame( $autoload, $db->get_var( $db->prepare( "SELECT autoload FROM {$db->options} WHERE option_name = %s", $option ) ) );
 	}
 
+	/** @group ms-secondary-site */
 	public function test_source_version_is_per_site() {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Requires multisite.' );
 		}
 		$this->factory->forum->create();
 		$version = get_option( '_bbp_forum_visibility_version', '' );
-		$blog = $this->factory->blog->create();
+		$blog = $this->secondary_site_id;
 		switch_to_blog( $blog );
 		try {
 			$this->factory->forum->create();

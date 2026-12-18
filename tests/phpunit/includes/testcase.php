@@ -4,15 +4,28 @@ class BBP_UnitTestCase extends WP_UnitTestCase {
 
 	protected static $cached_SERVER_NAME = null;
 
+	/** ID of the extra site created for tests in the ms-secondary-site group. */
+	protected $secondary_site_id;
+
 	/**
 	 * Fake WP mail globals, to avoid errors
 	 */
 	public static function setUpBeforeClass(): void {
+		parent::setUpBeforeClass();
+
 		add_filter( 'wp_mail',      array( 'BBP_UnitTestCase', 'setUp_wp_mail'    ) );
 		add_filter( 'wp_mail_from', array( 'BBP_UnitTestCase', 'tearDown_wp_mail' ) );
 	}
 
 	public function setUp(): void {
+
+		// Create the site before WordPress starts the test transaction and makes new
+		// tables temporary. MySQL cannot join a temporary posts table to itself.
+		if ( is_multisite() && in_array( 'ms-secondary-site', $this->getGroups(), true ) ) {
+			$this->secondary_site_id = self::factory()->blog->create();
+			$this->assertNotWPError( $this->secondary_site_id );
+		}
+
 		parent::setUp();
 		add_filter( 'get_avatar_url', array( $this, 'filter_gravatar_url' ) );
 

@@ -519,6 +519,7 @@ class BBP_Tests_Admin_Subforum_Count_Batches extends BBP_UnitTestCase {
 		}
 	}
 
+	/** @group ms-secondary-site */
 	public function test_current_blog_counts_and_checkpoints_stay_isolated() {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Requires multisite.' );
@@ -526,7 +527,7 @@ class BBP_Tests_Admin_Subforum_Count_Batches extends BBP_UnitTestCase {
 		$ids = $this->forums( 3 );
 		$this->assertFalse( bbp_admin_repair_forum_subforum_count()['complete'] );
 		$state   = get_option( $this->option() );
-		$blog_id = self::factory()->blog->create();
+		$blog_id = $this->secondary_site_id;
 		switch_to_blog( $blog_id );
 		try {
 			$other = $this->forums( 3 );

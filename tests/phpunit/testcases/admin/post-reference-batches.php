@@ -370,6 +370,7 @@ class BBP_Tests_Admin_Post_Reference_Batches extends BBP_UnitTestCase {
 		$this->assertSame( $before, $this->snapshot() );
 	}
 
+	/** @group ms-secondary-site */
 	public function test_parent_forum_progress_is_isolated_between_sites() {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Requires multisite.' );
@@ -377,7 +378,7 @@ class BBP_Tests_Admin_Post_Reference_Batches extends BBP_UnitTestCase {
 		$forums = $this->objects( 'forum' );
 		$this->assertFalse( $this->batch( 'forum' )['complete'] );
 		$state   = get_option( $this->option( 'forum' ) );
-		$blog_id = self::factory()->blog->create();
+		$blog_id = $this->secondary_site_id;
 		switch_to_blog( $blog_id );
 		try {
 			$other = $this->objects( 'forum' );

@@ -674,6 +674,7 @@ class BBP_Tests_Users_Functions_Counts extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @group ms-secondary-site
 	 * @covers ::bbp_update_counts_on_user_reassignment
 	 * @ticket BBP3678
 	 */
@@ -684,7 +685,7 @@ class BBP_Tests_Users_Functions_Counts extends BBP_UnitTestCase {
 
 		$deleted_user_id  = $this->factory->user->create();
 		$reassign_user_id = $this->factory->user->create();
-		$site_id          = $this->factory->blog->create();
+		$site_id          = $this->secondary_site_id;
 
 		add_user_to_blog( $site_id, $deleted_user_id, 'subscriber' );
 		add_user_to_blog( $site_id, $reassign_user_id, 'subscriber' );

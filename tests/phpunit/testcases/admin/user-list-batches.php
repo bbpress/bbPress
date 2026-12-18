@@ -497,7 +497,10 @@ class BBP_Tests_Admin_User_List_Batches extends BBP_UnitTestCase {
 		}
 	}
 
-	/** @dataProvider tools */
+	/**
+	 * @group ms-secondary-site
+	 * @dataProvider tools
+	 */
 	public function test_lists_and_progress_are_isolated_per_site( $type, $suffix, $post, $callback ) {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Requires multisite.' );
@@ -505,7 +508,7 @@ class BBP_Tests_Admin_User_List_Batches extends BBP_UnitTestCase {
 		$data = $this->fixture( $suffix, $post );
 		bbp_admin_repair_user_meta_batch( $type );
 		$state = get_option( $this->option( $type ) );
-		$blog  = $this->factory->blog->create();
+		$blog  = $this->secondary_site_id;
 		switch_to_blog( $blog );
 		try {
 			$this->assertFalse( get_option( $this->option( $type ), false ) );

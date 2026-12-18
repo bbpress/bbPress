@@ -1089,6 +1089,7 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @group ms-secondary-site
 	 * @group ms-required
 	 */
 	public function test_multisite_queue_preserves_origin_sites_with_a_global_preference() {
@@ -1100,7 +1101,7 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$topic = $this->topic( array( 'post_content' => 'No mentions.' ) );
 		wp_update_post( array( 'ID' => $topic, 'post_content' => '@mention-user' ) );
 		$origin_url = bbp_get_topic_permalink( $topic );
-		$blog = $this->factory->blog->create();
+		$blog = $this->secondary_site_id;
 		switch_to_blog( $blog );
 		try {
 			add_user_to_blog( $blog, $this->recipient, 'subscriber' );
@@ -1170,6 +1171,7 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @group ms-secondary-site
 	 * @group ms-required
 	 */
 	public function test_global_opt_out_on_another_site_suppresses_queued_emails() {
@@ -1179,7 +1181,7 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 
 		$origin = get_current_blog_id();
 		$this->topic();
-		$blog = $this->factory->blog->create();
+		$blog = $this->secondary_site_id;
 		switch_to_blog( $blog );
 		try {
 			add_user_to_blog( $blog, $this->recipient, 'subscriber' );
