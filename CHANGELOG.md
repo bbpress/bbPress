@@ -13,12 +13,25 @@ a WordPress plugin. Earlier standalone releases are preserved in the
 Development for the next bbPress release is in progress. See the active
 [Trac milestones](https://bbpress.trac.wordpress.org/roadmap) for planned work.
 
+## 2.6.25 - 2026-12-19
+
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.25) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.25)
+
 ### Added
 
-- Added a Subscriptions section to the forum settings for choosing between
-  Bcc groups and individual emails, with optional unsubscribe links and
-  background delivery.
-- Added a forum notification test email and a Site Health check for delayed delivery and group addresses.
+- Added a Subscriptions section to Settings > Forums. Choose group or
+  individual emails, an optional unsubscribe link, and whether to send
+  notifications in the background.
+- Added a test email and a Site Health check for overdue notifications and
+  invalid group addresses.
+
+### Changed
+
+- Restored group emails (Bcc) without an unsubscribe link as the default
+  for existing sites. To keep sending one email per subscriber as in
+  2.6.24, set **Email delivery** to **Individually**.
+- New installations send individual emails by default. Each subscriber gets
+  a personal link to unsubscribe without signing in.
 
 ### Fixed
 
