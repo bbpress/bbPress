@@ -15,10 +15,6 @@ Development for the next bbPress release is in progress. See the active
 
 ### Added
 
-- Added a Subscriptions section to the forum settings for choosing between
-  Bcc groups and individual emails, with optional sign-in links and
-  background delivery.
-- Added a forum notification test email and a Site Health check for delayed delivery and group addresses.
 - Added a filter for CSS classes on dynamic template notices, including user,
   forum, and topic notices, so themes can style them without replacing markup.
 - Added a context-aware form encoding filter for forum, topic, reply, and user
@@ -42,9 +38,8 @@ Development for the next bbPress release is in progress. See the active
   administrator applies the suggestions.
 - Added separate user email preferences for subscriptions to forums, topics,
   topic tags, and other registered subscription types.
-- Added signed unsubscribe links, a configurable confirmation page, and
-  one-click unsubscribe headers to forum, topic, and taxonomy subscription
-  emails.
+- Extended signed unsubscribe links and one-click unsubscribe headers to
+  taxonomy subscriptions and added a configurable confirmation page.
 - Added per-content-type controls for registered post types and taxonomies that
   support subscriptions, including topic-tag links, profile management, and
   new-topic notifications for subscribed taxonomy terms.
@@ -205,13 +200,11 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
-- Fixed clipped text in profile fields and dropdowns on the front end.
-- Fixed encoded characters in code samples sent in subscription emails.
 - Fixed stale author names, titles, and links in BuddyPress group activity
   for forum topics and replies. Formatting at display time overrides stored
   action text. Extensions can customize the displayed text with
   `bbp_format_activity_action_new_topic` and `bbp_format_activity_action_new_reply`.
-- Removed shared To, Cc, and Bcc headers from subscription emails to keep
+- Removed shared To, Cc, and Bcc headers from individual emails to keep
   each subscriber's signed unsubscribe link private.
 - Avoided block editor choice queries when their target script is unavailable.
 - Fixed BuddyPress group forum toggling so re-enabling a forum reconnects its
@@ -318,6 +311,35 @@ Development for the next bbPress release is in progress. See the active
 - Prevented PHP deprecation notices in Akismet history and reply-position
   calculations.
 
+## 2.6.25 - 2026-12-19
+
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.25) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.25)
+
+### Added
+
+- Added a Subscriptions section to Settings > Forums. Choose group or
+  individual emails, an optional unsubscribe link, and whether to send
+  notifications in the background.
+- Added a test email and a Site Health check for overdue notifications and
+  invalid group addresses.
+
+### Changed
+
+- Restored group emails (Bcc) without an unsubscribe link as the default
+  for existing sites. To keep sending one email per subscriber as in
+  2.6.24, set **Email delivery** to **Individually**.
+- New installations send individual emails by default. Each subscriber gets
+  a personal link to unsubscribe without signing in.
+
+### Fixed
+
+- Fixed clipped text in profile fields and dropdowns on the front end.
+- Fixed encoded characters in code samples sent in subscription emails.
+- Applied Mint and Evergreen toolbar colors to SVG icons and keyboard-focused
+  labels on WordPress 7.2.
+- Preserved the white dot in selected radio buttons with Mint and Evergreen on
+  WordPress 7.0 and later.
+
 ## 2.6.24 - 2026-12-15
 
 [Source tag](https://bbpress.svn.wordpress.org/tags/2.6.24) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.24)
@@ -420,10 +442,6 @@ Development for the next bbPress release is in progress. See the active
   forum content replaces archive excerpts or underlying post content.
 - Prevented WordPress adjacent-post navigation on bbPress pages.
 - Preserved code markup containing backticks through topic and reply edits.
-- Applied Mint and Evergreen toolbar colors to SVG icons and keyboard-focused
-  labels on WordPress 7.2.
-- Preserved the white dot in selected radio buttons with Mint and Evergreen on
-  WordPress 7.0 and later.
 - Kept toolbar hover backgrounds square with bbPress admin color schemes on
   WordPress 7.2.
 - Prevented a fatal error when excerpt filters supply only the excerpt, as some
