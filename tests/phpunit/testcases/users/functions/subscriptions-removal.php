@@ -914,14 +914,15 @@ class BBP_Tests_Users_Functions_Subscriptions_Removal extends BBP_UnitTestCase {
 			$choice = bbp_get_user_subscription_choice();
 
 			$this->assertSame( $choice['object_type'], bbp_get_user_subscription_choice_object_type() );
-			$this->assertSame( $choice['subtype'], bbp_get_user_subscription_choice_subtype() );
+			$this->assertSame( $choice['object_subtype'], bbp_get_user_subscription_choice_subtype() );
 			$this->assertSame( $choice['label'], bbp_get_user_subscription_choice_label() );
 			$this->assertSame( $choice['count'], bbp_get_user_subscription_choice_count() );
-			$choices[ $choice['subtype'] ] = $choice['count'];
+			$choices[ $choice['object_subtype'] ] = $choice['count'];
 		}
 
 		$this->assertSame( array( bbp_get_forum_post_type() => 2, bbp_get_topic_post_type() => 3 ), $choices );
 		$this->assertFalse( bbp_get_user_subscription_choice() );
+		$this->assertSame( '', bbp_get_user_subscription_choice_subtype() );
 		$this->assertSame( '', bbp_get_user_subscription_choice_label() );
 		$this->assertSame( 0, bbp_get_user_subscription_choice_count() );
 
@@ -1082,7 +1083,11 @@ class BBP_Tests_Users_Functions_Subscriptions_Removal extends BBP_UnitTestCase {
 		bbpress()->displayed_user = get_userdata( $user_id );
 		$this->set_current_user( $user_id );
 
-		$this->assertStringContainsString( 'id="bbp-unsubscribe"', $this->get_subscriptions_template() );
+		$template = $this->get_subscriptions_template();
+		$this->assertStringContainsString( 'id="bbp-unsubscribe"', $template );
+		$this->assertStringContainsString( 'name="bbp_subscription_subtypes[term][]"', $template );
+		$this->assertStringContainsString( 'value="' . bbp_get_topic_tag_tax_id() . '"', $template );
+
 		$this->post_remove_all( $user_id, wp_create_nonce( 'remove-user-subscriptions_' . $user_id ) );
 		$this->assertNotSame( '', $this->run_handler() );
 		$this->assertFalse( bbp_is_user_subscribed( $user_id, $term_id, 'term' ) );

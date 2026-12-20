@@ -476,7 +476,7 @@ class BBP_User_Sub_Types_Query {
 	 *
 	 * @since 2.7.0 bbPress (r8762)
 	 *
-	 * @var list<array{object_type: string, subtype: string, label: string, count: int}>
+	 * @var list<array{object_type: string, object_subtype: string, label: string, count: int}>
 	 */
 	public $choices = array();
 
@@ -512,7 +512,7 @@ class BBP_User_Sub_Types_Query {
 	 *
 	 * @since 2.7.0 bbPress (r8762)
 	 *
-	 * @var array{object_type: string, subtype: string, label: string, count: int}|null
+	 * @var array{object_type: string, object_subtype: string, label: string, count: int}|null
 	 */
 	public $choice = null;
 
@@ -521,7 +521,7 @@ class BBP_User_Sub_Types_Query {
 	 *
 	 * @since 2.7.0 bbPress (r8762)
 	 *
-	 * @param list<array{object_type: string, subtype: string, label: string, count: int}> $choices Subscription choices.
+	 * @param list<array{object_type: string, object_subtype: string, label: string, count: int}> $choices Subscription choices.
 	 */
 	public function __construct( $choices = array() ) {
 		$this->choices      = array_values( $choices );
@@ -533,7 +533,7 @@ class BBP_User_Sub_Types_Query {
 	 *
 	 * @since 2.7.0 bbPress (r8762)
 	 *
-	 * @return array{object_type: string, subtype: string, label: string, count: int} Current choice.
+	 * @return array{object_type: string, object_subtype: string, label: string, count: int} Current choice.
 	 */
 	public function the_choice() {
 		$this->in_the_loop = true;
@@ -550,7 +550,7 @@ class BBP_User_Sub_Types_Query {
 	 *
 	 * @since 2.7.0 bbPress (r8762)
 	 *
-	 * @return array{object_type: string, subtype: string, label: string, count: int} Next choice.
+	 * @return array{object_type: string, object_subtype: string, label: string, count: int} Next choice.
 	 */
 	public function next_choice() {
 		++$this->current_choice;
@@ -2666,7 +2666,7 @@ function bbp_get_user_subscribe_link( $args = array(), $user_id = 0, $wrap = tru
  * @since 2.7.0 bbPress (r8762)
  *
  * @param int $user_id User ID.
- * @return list<array{object_type: string, subtype: string, label: string, count: int}> Subscription choices.
+ * @return list<array{object_type: string, object_subtype: string, label: string, count: int}> Subscription choices.
  */
 function bbp_get_user_subscription_choices( $user_id = 0 ) {
 	$subscriptions = bbp_get_user_subscription_object_ids( $user_id );
@@ -2678,16 +2678,16 @@ function bbp_get_user_subscription_choices( $user_id = 0 ) {
 			continue;
 		}
 
-		foreach ( $engagement_type->get_supported_subtypes( 'subscription' ) as $subtype ) {
-			$count = count( $engagement_type->get_subtype_object_ids( $object_ids, $subtype ) );
-			$label = $engagement_type->get_subtype_label( $subtype );
+		foreach ( $engagement_type->get_supported_subtypes( 'subscription' ) as $object_subtype ) {
+			$count = count( $engagement_type->get_subtype_object_ids( $object_ids, $object_subtype ) );
+			$label = $engagement_type->get_subtype_label( $object_subtype );
 
 			if ( $count && $label ) {
 				$choices[] = array(
-					'object_type' => $object_type,
-					'subtype'     => $subtype,
-					'label'       => $label,
-					'count'       => $count,
+					'object_type'    => $object_type,
+					'object_subtype' => $object_subtype,
+					'label'          => $label,
+					'count'          => $count,
 				);
 			}
 		}
@@ -2735,7 +2735,7 @@ function bbp_user_subscription_choices() {
  *
  * @since 2.7.0 bbPress (r8762)
  *
- * @return array{object_type: string, subtype: string, label: string, count: int} Current choice.
+ * @return array{object_type: string, object_subtype: string, label: string, count: int} Current choice.
  */
 function bbp_the_user_subscription_choice() {
 	return bbpress()->user_sub_types_query->the_choice();
@@ -2746,7 +2746,7 @@ function bbp_the_user_subscription_choice() {
  *
  * @since 2.7.0 bbPress (r8762)
  *
- * @return array{object_type: string, subtype: string, label: string, count: int}|false Current choice, or false outside the loop.
+ * @return array{object_type: string, object_subtype: string, label: string, count: int}|false Current choice, or false outside the loop.
  */
 function bbp_get_user_subscription_choice() {
 	$query  = bbpress()->user_sub_types_query;
@@ -2781,7 +2781,7 @@ function bbp_get_user_subscription_choice_object_type() {
 function bbp_get_user_subscription_choice_subtype() {
 	$choice = bbp_get_user_subscription_choice();
 
-	return $choice ? $choice['subtype'] : '';
+	return $choice ? $choice['object_subtype'] : '';
 }
 
 /**
