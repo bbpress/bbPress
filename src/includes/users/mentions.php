@@ -396,13 +396,14 @@ function bbp_is_user_mention_email_enabled( $user_id = 0 ) {
  * Remember recipients already handled by subscription notifications.
  *
  * @since 2.7.0 bbPress (r8264)
+ * @since 2.7.0 bbPress (r8808) Accept subscriptions keyed by user ID.
  *
- * @param int   $post_id  Topic or reply ID.
- * @param int   $parent_id Parent ID (unused).
- * @param array<array-key, int|string> $user_ids Subscription recipients.
+ * @param int   $post_id       Topic or reply ID.
+ * @param int   $parent_id     Parent ID (unused).
+ * @param array<array-key, array<string, mixed>> $subscriptions Selected subscriptions keyed by user ID.
  * @return void
  */
-function bbp_record_mention_subscription_recipients( $post_id, $parent_id, $user_ids ) {
+function bbp_record_mention_subscription_recipients( $post_id, $parent_id, $subscriptions ) {
 	$bbp       = bbpress();
 	$blog_id   = get_current_blog_id();
 	$sent      = (array) $bbp->mention_subscription_recipients;
@@ -411,7 +412,7 @@ function bbp_record_mention_subscription_recipients( $post_id, $parent_id, $user
 		$blog_sent = array();
 	}
 
-	$blog_sent[ $post_id ] = bbp_parse_id_list( $user_ids );
+	$blog_sent[ $post_id ] = bbp_parse_id_list( array_keys( $subscriptions ) );
 	$sent[ $blog_id ]      = $blog_sent;
 	$bbp->mention_subscription_recipients = $sent;
 }

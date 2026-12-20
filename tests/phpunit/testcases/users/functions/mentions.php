@@ -177,7 +177,13 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$blog_id = get_current_blog_id();
 		$bbp->mention_subscription_recipients = array( $blog_id => 'invalid' );
 
-		bbp_record_mention_subscription_recipients( 123, 0, array( $this->recipient ) );
+		$subscription = array(
+			'object_id'      => $this->forum,
+			'object_type'    => 'post',
+			'object_subtype' => bbp_get_forum_post_type()
+		);
+
+		bbp_record_mention_subscription_recipients( 123, $this->forum, array( $this->recipient => $subscription ) );
 
 		$this->assertSame( array( $this->recipient ), $bbp->mention_subscription_recipients[ $blog_id ][ 123 ] );
 	}
@@ -519,6 +525,14 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$this->topic( array( 'post_author' => $this->recipient ) );
 		bbp_send_mention_notifications();
 		$this->assertCount( 0, $this->mail );
+	}
+
+	public function test_mention_recipients_are_recorded_only_on_the_shared_subscription_action() {
+		$callback = 'bbp_record_mention_subscription_recipients';
+
+		$this->assertSame( 10, has_action( 'bbp_post_notify_subscription_recipients', $callback ) );
+		$this->assertFalse( has_action( 'bbp_post_notify_subscribers', $callback ) );
+		$this->assertFalse( has_action( 'bbp_post_notify_forum_subscribers', $callback ) );
 	}
 
 	public function test_subscription_delivery_suppresses_a_duplicate_mention_email() {

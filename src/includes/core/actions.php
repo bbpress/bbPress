@@ -198,8 +198,7 @@ add_action( 'before_delete_post',   'bbp_delete_post_mentions' );
 add_action( 'bbp_shutdown',         'bbp_send_mention_notifications' );
 
 // Avoid sending a mention email to someone already notified by subscription
-add_action( 'bbp_post_notify_subscribers',       'bbp_record_mention_subscription_recipients', 10, 3 );
-add_action( 'bbp_post_notify_forum_subscribers', 'bbp_record_mention_subscription_recipients', 10, 3 );
+add_action( 'bbp_post_notify_subscription_recipients', 'bbp_record_mention_subscription_recipients', 10, 3 );
 
 // Always exclude private/hidden forums if needed
 add_action( 'pre_get_posts', 'bbp_pre_get_posts_normalize_forum_visibility', 4 );

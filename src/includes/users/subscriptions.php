@@ -158,14 +158,16 @@ function bbp_get_topic_subscription_taxonomies() {
  * Get subscription contexts for users subscribed to terms assigned to a topic.
  *
  * The first matching term is used when a user subscribes to more than one term.
- * For emails, the first term with notifications enabled is used instead.
+ * For emails, use the first term with notifications enabled and include
+ * its taxonomy as the subscription subtype.
  *
  * @since 2.7.0 bbPress (r8360)
  * @since 2.7.0 bbPress (r8376) Optionally limit contexts to enabled emails.
+ * @since 2.7.0 bbPress (r8808) Include the object subtype for email notifications.
  *
  * @param int  $topic_id Optional. Topic ID.
  * @param bool $for_email Optional. Only include enabled email subscriptions.
- * @return array<int, array{object_id?: int, object_type?: string}> Subscription object data keyed by user ID.
+ * @return array<int, array{object_id?: int, object_type?: string, object_subtype?: string}> Subscription object data keyed by user ID.
  */
 function bbp_get_topic_term_subscription_contexts( $topic_id = 0, $for_email = false ) {
 	$topic_id   = bbp_get_topic_id( $topic_id );
@@ -177,15 +179,19 @@ function bbp_get_topic_term_subscription_contexts( $topic_id = 0, $for_email = f
 		? bbp_parse_id_list( $term_ids )
 		: array();
 	$contexts   = array();
+	$subtypes   = array();
 
 	foreach ( $term_ids as $term_id ) {
 		$user_ids = bbp_get_subscribers( $term_id, 'term' );
 
 		if ( $for_email ) {
-			$term     = get_term( $term_id );
-			$user_ids = ( $term instanceof WP_Term )
-				? bbp_filter_notification_user_ids( $user_ids, 'subscriptions:term:' . $term->taxonomy )
-				: array();
+			$term = get_term( $term_id );
+			if ( ! ( $term instanceof WP_Term ) ) {
+				continue;
+			}
+
+			$subtypes['term'][ $term_id ] = $term->taxonomy;
+			$user_ids                     = bbp_filter_notification_user_ids( $user_ids, 'subscriptions:term:' . $term->taxonomy );
 		}
 
 		foreach ( $user_ids as $user_id ) {
@@ -233,7 +239,27 @@ function bbp_get_topic_term_subscription_contexts( $topic_id = 0, $for_email = f
 	 * @param array<array-key, int> $term_ids Term IDs.
 	 * @param array<int|string, string> $taxonomies Taxonomy names.
 	 */
-	return (array) apply_filters( 'bbp_get_topic_term_subscription_contexts', $contexts, $topic_id, $term_ids, $taxonomies );
+	$contexts = (array) apply_filters( 'bbp_get_topic_term_subscription_contexts', $contexts, $topic_id, $term_ids, $taxonomies );
+
+	// Use the taxonomy already checked for email unless a filter changed the object
+	if ( $for_email ) {
+		foreach ( $contexts as $user_id => $context ) {
+			$object_type = $context['object_type'] ?? '';
+			$object_id   = bbp_parse_int( $context['object_id'] ?? 0 );
+
+			if ( ! is_string( $object_type ) || empty( $object_type ) || ( $object_id < 1 ) ) {
+				continue;
+			}
+
+			if ( ! isset( $subtypes[ $object_type ][ $object_id ] ) ) {
+				$subtypes[ $object_type ][ $object_id ] = get_object_subtype( $object_type, $object_id );
+			}
+
+			$contexts[ $user_id ]['object_subtype'] = $subtypes[ $object_type ][ $object_id ];
+		}
+	}
+
+	return $contexts;
 }
 
 /**

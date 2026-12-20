@@ -770,17 +770,16 @@ function bbp_notify_topic_subscribers( $reply_id = 0, $topic_id = 0, $forum_id =
  *     user_ids: array<int|string>,
  *     password_protected: bool,
  *     reply_author_name: string,
- *     topic_user_ids: array<int>,
- *     term_contexts: array<int, array{object_id?: int, object_type?: string}>
+ *     subscriptions: array<int|string, array{object_id?: int, object_type?: string, object_subtype?: string}>
  * }|false Notification data or false when there are no recipients.
  */
 function bbp_get_topic_notification( $reply_id, $topic_id, $forum_id, $reply_author ) {
 
 	// Bail if topic and taxonomy subscriptions are turned off
-	$topic_subscriptions = bbp_is_subscription_subtype_active( 'post', bbp_get_topic_post_type() );
-	$term_subscriptions  = bbp_get_topic_subscription_taxonomies();
+	$post_subscriptions = bbp_is_subscription_subtype_active( 'post', bbp_get_topic_post_type() );
+	$term_subscriptions = ! empty( bbp_get_topic_subscription_taxonomies() );
 
-	if ( empty( $topic_subscriptions ) && empty( $term_subscriptions ) ) {
+	if ( ! $post_subscriptions && ! $term_subscriptions ) {
 		return false;
 	}
 
@@ -815,52 +814,10 @@ function bbp_get_topic_notification( $reply_id, $topic_id, $forum_id, $reply_aut
 
 	/** Users *****************************************************************/
 
-	// Get topic and taxonomy subscribers
-	$topic_email_type = 'subscriptions:post:' . bbp_get_topic_post_type();
-	$topic_user_ids   = ! empty( $topic_subscriptions )
-		? bbp_filter_notification_user_ids( bbp_get_subscribers( $topic_id ), $topic_email_type )
-		: array();
-	$term_contexts    = ! empty( $term_subscriptions )
-		? bbp_get_topic_term_subscription_contexts( $topic_id, true )
-		: array();
-	$term_user_ids    = array_keys( $term_contexts );
+	$notification = compact( 'reply_id', 'topic_id', 'forum_id', 'password_protected', 'reply_author_name' );
+	$recipients   = bbp_get_subscription_recipients( $notification, $reply_author, $post_subscriptions, $term_subscriptions );
 
-	// Prefer topic subscriptions for shared users, and remove the reply author
-	$term_user_ids  = bbp_parse_id_list( array_diff( $term_user_ids, $topic_user_ids, array( (int) $reply_author ) ) );
-	$topic_user_ids = bbp_parse_id_list( array_diff( $topic_user_ids, array( (int) $reply_author ) ) );
-	$user_ids       = bbp_parse_id_list( array_merge( $topic_user_ids, $term_user_ids ) );
-
-	/**
-	 * Filters the user IDs that receive a new-reply subscription email.
-	 *
-	 * @since 2.0.0 bbPress (r2668)
-	 * @since 2.7.0 bbPress (r8360) Add topic and term subscriber IDs.
-	 *
-	 * @param array $user_ids       Subscriber user IDs.
-	 * @param int   $reply_id       Reply ID.
-	 * @param int   $topic_id       Topic ID.
-	 * @param array $topic_user_ids Topic subscriber user IDs.
-	 * @param array $term_user_ids  Term-only subscriber user IDs.
-	 */
-	$user_ids = (array) apply_filters( 'bbp_topic_subscription_user_ids', $user_ids, $reply_id, $topic_id, $topic_user_ids, $term_user_ids );
-
-	// Remove subscribers who cannot read the notification content
-	$user_ids = bbp_filter_subscription_user_ids( $user_ids, $forum_id, $topic_id, $reply_id );
-
-	// Subscriber filters may add recipients without a term context
-	$topic_recipients = array_fill_keys( $topic_user_ids, true );
-	foreach ( $user_ids as $key => $subscriber_id ) {
-		if ( ! isset( $topic_recipients[ $subscriber_id ] ) && empty( $term_contexts[ $subscriber_id ] ) && ! bbp_is_user_notification_enabled( $subscriber_id, $topic_email_type ) ) {
-			unset( $user_ids[ $key ] );
-		}
-	}
-
-	// Bail of the reply author was the only one subscribed.
-	if ( empty( $user_ids ) ) {
-		return false;
-	}
-
-	return compact( 'reply_id', 'topic_id', 'forum_id', 'user_ids', 'password_protected', 'reply_author_name', 'topic_user_ids', 'term_contexts' );
+	return ! empty( $recipients ) ? $notification + $recipients : false;
 }
 
 /**
@@ -875,8 +832,7 @@ function bbp_get_topic_notification( $reply_id, $topic_id, $forum_id, $reply_aut
  *     user_ids: array<int|string>,
  *     password_protected: bool,
  *     reply_author_name: string,
- *     topic_user_ids: array<int>,
- *     term_contexts: array<int, array{object_id?: int, object_type?: string}>
+ *     subscriptions: array<int|string, array{object_id?: int, object_type?: string, object_subtype?: string}>
  * } $notification Data from bbp_get_topic_notification().
  * @return bool|null Whether the notification was processed, or null if suppressed.
  */
@@ -887,8 +843,6 @@ function bbp_send_topic_notification( $notification ) {
 	$user_ids           = $notification['user_ids'];
 	$password_protected = $notification['password_protected'];
 	$reply_author_name  = $notification['reply_author_name'];
-	$topic_user_ids     = $notification['topic_user_ids'];
-	$term_contexts      = $notification['term_contexts'];
 
 	// Get email addresses, bail if empty
 	$email_addresses = bbp_get_email_addresses_from_user_ids( $user_ids );
@@ -1005,33 +959,6 @@ Post Link: %3$s
 
 	$mail = bbp_get_subscription_mail_args( $email_addresses );
 
-	// Identify the topic or term subscription represented by each email
-	$subscriptions = array();
-	$recipients    = array_fill_keys( $user_ids, true );
-
-	foreach ( array_intersect( $user_ids, $topic_user_ids ) as $subscriber_id ) {
-		$subscriptions[ $subscriber_id ] = array(
-			'object_id'   => $topic_id,
-			'object_type' => 'post'
-		);
-	}
-
-	foreach ( $term_contexts as $subscriber_id => $subscription ) {
-		if ( isset( $recipients[ $subscriber_id ] ) && ! isset( $subscriptions[ $subscriber_id ] ) && ! empty( $subscription ) ) {
-			$subscriptions[ $subscriber_id ] = $subscription;
-		}
-	}
-
-	// Preserve topic context for subscriber filters that add recipients
-	foreach ( $user_ids as $subscriber_id ) {
-		if ( ! isset( $subscriptions[ $subscriber_id ] ) ) {
-			$subscriptions[ $subscriber_id ] = array(
-				'object_id'   => $topic_id,
-				'object_type' => 'post'
-			);
-		}
-	}
-
 	// Before
 	/**
 	 * Fires before sending subscribers notification email.
@@ -1044,7 +971,7 @@ Post Link: %3$s
 	 */
 	do_action( 'bbp_pre_notify_subscribers', $reply_id, $topic_id, $user_ids );
 
-	bbp_dispatch_subscription_email( $notification, $mail, $subject, $message, $subscriptions );
+	bbp_notify_subscription_recipients( $notification, $mail, $subject, $message );
 
 	// After
 	/**
@@ -1138,17 +1065,16 @@ function bbp_notify_forum_subscribers( $topic_id = 0, $forum_id = 0, $anonymous_
  *     user_ids: array<int|string>,
  *     password_protected: bool,
  *     topic_author_name: string,
- *     forum_user_ids: array<int>,
- *     term_contexts: array<int, array{object_id?: int, object_type?: string}>
+ *     subscriptions: array<int|string, array{object_id?: int, object_type?: string, object_subtype?: string}>
  * }|false Notification data or false when there are no recipients.
  */
 function bbp_get_forum_notification( $topic_id, $forum_id, $topic_author ) {
 
-	$forum_subscriptions = bbp_is_subscription_subtype_active( 'post', bbp_get_forum_post_type() );
-	$term_subscriptions  = bbp_get_topic_subscription_taxonomies();
+	$post_subscriptions = bbp_is_subscription_subtype_active( 'post', bbp_get_forum_post_type() );
+	$term_subscriptions = ! empty( bbp_get_topic_subscription_taxonomies() );
 
 	// Bail if forum and taxonomy subscriptions are turned off
-	if ( empty( $forum_subscriptions ) && empty( $term_subscriptions ) ) {
+	if ( ! $post_subscriptions && ! $term_subscriptions ) {
 		return false;
 	}
 
@@ -1175,52 +1101,10 @@ function bbp_get_forum_notification( $topic_id, $forum_id, $topic_author ) {
 
 	/** Users *****************************************************************/
 
-	// Get forum and taxonomy subscribers
-	$forum_email_type = 'subscriptions:post:' . bbp_get_forum_post_type();
-	$forum_user_ids   = ! empty( $forum_subscriptions )
-		? bbp_filter_notification_user_ids( bbp_get_subscribers( $forum_id ), $forum_email_type )
-		: array();
-	$term_contexts    = ! empty( $term_subscriptions )
-		? bbp_get_topic_term_subscription_contexts( $topic_id, true )
-		: array();
-	$term_user_ids    = array_keys( $term_contexts );
+	$notification = compact( 'topic_id', 'forum_id', 'password_protected', 'topic_author_name' );
+	$recipients   = bbp_get_subscription_recipients( $notification, $topic_author, $post_subscriptions, $term_subscriptions );
 
-	// Prefer forum subscriptions for shared users, and remove the topic author
-	$term_user_ids  = bbp_parse_id_list( array_diff( $term_user_ids, $forum_user_ids, array( (int) $topic_author ) ) );
-	$forum_user_ids = bbp_parse_id_list( array_diff( $forum_user_ids, array( (int) $topic_author ) ) );
-	$user_ids       = bbp_parse_id_list( array_merge( $forum_user_ids, $term_user_ids ) );
-
-	/**
-	 * Filters the user IDs that receive a new-topic subscription email.
-	 *
-	 * @since 2.5.0 bbPress (r5156)
-	 * @since 2.7.0 bbPress (r8335) Add forum and term subscriber IDs.
-	 *
-	 * @param array $user_ids       Subscriber user IDs.
-	 * @param int   $topic_id       Topic ID.
-	 * @param int   $forum_id       Forum ID.
-	 * @param array $forum_user_ids Forum subscriber user IDs.
-	 * @param array $term_user_ids  Term-only subscriber user IDs.
-	 */
-	$user_ids = (array) apply_filters( 'bbp_forum_subscription_user_ids', $user_ids, $topic_id, $forum_id, $forum_user_ids, $term_user_ids );
-
-	// Remove subscribers who cannot read the notification content
-	$user_ids = bbp_filter_subscription_user_ids( $user_ids, $forum_id, $topic_id );
-
-	// Subscriber filters may add recipients without a term context
-	$forum_recipients = array_fill_keys( $forum_user_ids, true );
-	foreach ( $user_ids as $key => $subscriber_id ) {
-		if ( ! isset( $forum_recipients[ $subscriber_id ] ) && empty( $term_contexts[ $subscriber_id ] ) && ! bbp_is_user_notification_enabled( $subscriber_id, $forum_email_type ) ) {
-			unset( $user_ids[ $key ] );
-		}
-	}
-
-	// Bail of the reply author was the only one subscribed.
-	if ( empty( $user_ids ) ) {
-		return false;
-	}
-
-	return compact( 'topic_id', 'forum_id', 'user_ids', 'password_protected', 'topic_author_name', 'forum_user_ids', 'term_contexts' );
+	return ! empty( $recipients ) ? $notification + $recipients : false;
 }
 
 /**
@@ -1234,8 +1118,7 @@ function bbp_get_forum_notification( $topic_id, $forum_id, $topic_author ) {
  *     user_ids: array<int|string>,
  *     password_protected: bool,
  *     topic_author_name: string,
- *     forum_user_ids: array<int>,
- *     term_contexts: array<int, array{object_id?: int, object_type?: string}>
+ *     subscriptions: array<int|string, array{object_id?: int, object_type?: string, object_subtype?: string}>
  * } $notification Data from bbp_get_forum_notification().
  * @return bool|null Whether the notification was processed, or null if suppressed.
  */
@@ -1245,8 +1128,6 @@ function bbp_send_forum_notification( $notification ) {
 	$user_ids           = $notification['user_ids'];
 	$password_protected = $notification['password_protected'];
 	$topic_author_name  = $notification['topic_author_name'];
-	$forum_user_ids     = $notification['forum_user_ids'];
-	$term_contexts      = $notification['term_contexts'];
 
 	/**
 	 * Necessary for backwards compatibility
@@ -1363,33 +1244,6 @@ Topic Link: %3$s
 
 	$mail = bbp_get_subscription_mail_args( $email_addresses );
 
-	// Identify the forum or term subscription represented by each email
-	$subscriptions = array();
-	$recipients    = array_fill_keys( $user_ids, true );
-
-	foreach ( array_intersect( $user_ids, $forum_user_ids ) as $subscriber_id ) {
-		$subscriptions[ $subscriber_id ] = array(
-			'object_id'   => $forum_id,
-			'object_type' => 'post'
-		);
-	}
-
-	foreach ( $term_contexts as $subscriber_id => $subscription ) {
-		if ( isset( $recipients[ $subscriber_id ] ) && ! isset( $subscriptions[ $subscriber_id ] ) && ! empty( $subscription ) ) {
-			$subscriptions[ $subscriber_id ] = $subscription;
-		}
-	}
-
-	// Preserve forum context for subscriber filters that add recipients
-	foreach ( $user_ids as $subscriber_id ) {
-		if ( ! isset( $subscriptions[ $subscriber_id ] ) ) {
-			$subscriptions[ $subscriber_id ] = array(
-				'object_id'   => $forum_id,
-				'object_type' => 'post'
-			);
-		}
-	}
-
 	// Before
 	/**
 	 * Fires before sending forum subscribers notification email.
@@ -1402,7 +1256,7 @@ Topic Link: %3$s
 	 */
 	do_action( 'bbp_pre_notify_forum_subscribers', $topic_id, $forum_id, $user_ids );
 
-	bbp_dispatch_subscription_email( $notification, $mail, $subject, $message, $subscriptions );
+	bbp_notify_subscription_recipients( $notification, $mail, $subject, $message );
 
 	// After
 	/**
@@ -1425,6 +1279,167 @@ Topic Link: %3$s
 }
 
 /** Subscription Recipients ***************************************************/
+
+/**
+ * Select one subscription for each user receiving a topic or reply notification.
+ *
+ * @since 2.7.0 bbPress (r8808)
+ *
+ * @param array{reply_id?: int, topic_id: int, forum_id: int} $notification Post IDs.
+ * @param int  $author_id          Author of the new topic or reply.
+ * @param bool $post_subscriptions Whether the parent accepts subscriptions.
+ * @param bool $term_subscriptions Whether any topic taxonomies accept subscriptions.
+ * @return array{
+ *     user_ids: array<int|string>,
+ *     subscriptions: array<int|string, array{object_id?: int, object_type?: string, object_subtype?: string}>
+ * }|false Recipients or false if none remain.
+ */
+function bbp_get_subscription_recipients( $notification, $author_id, $post_subscriptions, $term_subscriptions ) {
+	$forum_id       = $notification['forum_id'];
+	$topic_id       = $notification['topic_id'];
+	$is_reply       = isset( $notification['reply_id'] );
+	$reply_id       = $notification['reply_id'] ?? 0;
+	$parent_id      = $is_reply ? $topic_id : $forum_id;
+	$object_subtype = $is_reply ? bbp_get_topic_post_type() : bbp_get_forum_post_type();
+	$email_type     = 'subscriptions:post:' . $object_subtype;
+
+	// Check preferences before choosing between a direct and a term subscription
+	$post_user_ids = $post_subscriptions
+		? bbp_filter_notification_user_ids( bbp_get_subscribers( $parent_id ), $email_type )
+		: array();
+	$term_contexts = $term_subscriptions
+		? bbp_get_topic_term_subscription_contexts( $topic_id, true )
+		: array();
+
+	// Exclude the author and count users who follow both only once
+	$term_user_ids = bbp_parse_id_list( array_diff( array_keys( $term_contexts ), $post_user_ids, array( (int) $author_id ) ) );
+	$post_user_ids = bbp_parse_id_list( array_diff( $post_user_ids, array( (int) $author_id ) ) );
+	$user_ids      = bbp_parse_id_list( array_merge( $post_user_ids, $term_user_ids ) );
+
+	if ( $is_reply ) {
+
+		/**
+		 * Filters the user IDs that receive a new-reply subscription email.
+		 *
+		 * @since 2.0.0 bbPress (r2668)
+		 * @since 2.7.0 bbPress (r8360) Add topic and term subscriber IDs.
+		 *
+		 * @param array $user_ids       Subscriber user IDs.
+		 * @param int   $reply_id       Reply ID.
+		 * @param int   $topic_id       Topic ID.
+		 * @param array $post_user_ids  Topic subscriber user IDs.
+		 * @param array $term_user_ids  Term-only subscriber user IDs.
+		 */
+		$user_ids = (array) apply_filters( 'bbp_topic_subscription_user_ids', $user_ids, $reply_id, $topic_id, $post_user_ids, $term_user_ids );
+	} else {
+
+		/**
+		 * Filters the user IDs that receive a new-topic subscription email.
+		 *
+		 * @since 2.5.0 bbPress (r5156)
+		 * @since 2.7.0 bbPress (r8335) Add forum and term subscriber IDs.
+		 *
+		 * @param array $user_ids       Subscriber user IDs.
+		 * @param int   $topic_id       Topic ID.
+		 * @param int   $forum_id       Forum ID.
+		 * @param array $post_user_ids  Forum subscriber user IDs.
+		 * @param array $term_user_ids  Term-only subscriber user IDs.
+		 */
+		$user_ids = (array) apply_filters( 'bbp_forum_subscription_user_ids', $user_ids, $topic_id, $forum_id, $post_user_ids, $term_user_ids );
+	}
+
+	// Remove subscribers who cannot read the notification content
+	$user_ids = bbp_filter_subscription_user_ids( $user_ids, $forum_id, $topic_id, $reply_id );
+
+	$parent = array(
+		'object_id'      => $parent_id,
+		'object_type'    => 'post',
+		'object_subtype' => $object_subtype
+	);
+
+	// A direct subscription takes precedence over a term subscription
+	$sources       = array_fill_keys( $post_user_ids, $parent ) + $term_contexts;
+	$subscriptions = array();
+
+	foreach ( $user_ids as $key => $user_id ) {
+		if ( ! empty( $sources[ $user_id ] ) ) {
+			$subscriptions[ $user_id ] = $sources[ $user_id ];
+			continue;
+		}
+
+		// Filter-added recipients without a matching term use the parent's preference
+		if ( bbp_is_user_notification_enabled( $user_id, $email_type ) ) {
+			$subscriptions[ $user_id ] = $parent;
+		} else {
+			unset( $user_ids[ $key ] );
+		}
+	}
+
+	return ! empty( $user_ids ) ? compact( 'user_ids', 'subscriptions' ) : false;
+}
+
+/**
+ * Notify subscribers about a new topic or reply.
+ *
+ * @since 2.7.0 bbPress (r8808)
+ *
+ * @param array{
+ *     reply_id?: int,
+ *     topic_id: int,
+ *     forum_id: int,
+ *     password_protected: bool,
+ *     subscriptions: array<int|string, array{object_id?: int, object_type?: string, object_subtype?: string}>
+ * } $notification Data from bbp_get_topic_notification() or bbp_get_forum_notification().
+ * @param array{recipients: list<string>, headers: mixed} $mail Recipients and shared headers.
+ * @param string $subject Email subject.
+ * @param string $message Email message.
+ * @return bool Whether a message was sent.
+ */
+function bbp_notify_subscription_recipients( $notification, $mail, $subject, $message ) {
+	$is_reply      = isset( $notification['reply_id'] );
+	$post_id       = $is_reply ? $notification['reply_id'] : $notification['topic_id'];
+	$parent_id     = $is_reply ? $notification['topic_id'] : $notification['forum_id'];
+	$subscriptions = $notification['subscriptions'];
+
+	/**
+	 * Fires before notifying subscription recipients about a new topic or reply.
+	 *
+	 * A direct forum or topic subscription takes precedence over a term
+	 * subscription. Recipients added by filters without a matching term
+	 * use the parent forum or topic.
+	 *
+	 * @since 2.7.0 bbPress (r8808)
+	 *
+	 * @param int   $post_id       New topic or reply ID.
+	 * @param int   $parent_id     Forum ID for a topic, or topic ID for a reply.
+	 * @param array $subscriptions The subscription selected for each recipient
+	 *                             in this batch, keyed by user ID. Each entry
+	 *                             contains object_id, object_type (post or term)
+	 *                             and object_subtype (post type or taxonomy).
+	 */
+	do_action( 'bbp_pre_notify_subscription_recipients', $post_id, $parent_id, $subscriptions );
+
+	$sent = bbp_dispatch_subscription_email( $notification, $mail, $subject, $message, $subscriptions );
+
+	/**
+	 * Fires after attempting to notify subscription recipients.
+	 *
+	 * The recipients are the same as in bbp_pre_notify_subscription_recipients,
+	 * even if a message could not be sent.
+	 *
+	 * @since 2.7.0 bbPress (r8808)
+	 *
+	 * @param int   $post_id       New topic or reply ID.
+	 * @param int   $parent_id     Forum ID for a topic, or topic ID for a reply.
+	 * @param array $subscriptions The subscription selected for each recipient
+	 *                             in this batch, keyed by user ID. Each entry
+	 *                             contains object_id, object_type (post or term)
+	 *                             and object_subtype (post type or taxonomy).
+	 */
+	do_action( 'bbp_post_notify_subscription_recipients', $post_id, $parent_id, $subscriptions );
+
+	return $sent;
+}
 
 /**
  * Remove subscribers who cannot read notification content.
@@ -2307,6 +2322,11 @@ function bbp_deliver_subscriptions( $post_id, $user_ids ) {
 	if ( empty( $notification['user_ids'] ) ) {
 		return;
 	}
+
+	$notification['subscriptions'] = array_intersect_key(
+		$notification['subscriptions'],
+		array_fill_keys( $notification['user_ids'], true )
+	);
 
 	if ( isset( $notification['reply_id'] ) ) {
 		bbp_send_topic_notification( $notification );
