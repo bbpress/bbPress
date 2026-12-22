@@ -1747,5 +1747,193 @@ class MainTests(unittest.TestCase):
         self.assertEqual([], manifest["updates"])
 
 
+class ScheduledDeferralTests(unittest.TestCase):
+    @staticmethod
+    def privileged_step_enabled(workflow, mode, deferred):
+        """Evaluate the privileged step's own guard for this workflow's string comparisons."""
+        import ast
+
+        step = workflow.split("      - name: Revalidate and synchronize the exact manifest\n", 1)[1]
+        step = step.split("      - name:", 1)[0]
+        guards = [line.strip()[4:] for line in step.splitlines()
+                  if line.startswith("        if: ")]
+        if not guards:
+            return True  # Actions runs an unguarded step after successful preparation.
+        expression = guards[0].removeprefix("${{").removesuffix("}}").strip()
+        expression = expression.replace("env.MIRROR_MODE", repr(mode))
+        expression = expression.replace("steps.prepare.outputs.defer_sync", repr(deferred))
+        expression = expression.replace("||", " or ").replace("&&", " and ")
+        tree = ast.parse(expression, mode="eval")
+        allowed = (ast.Expression, ast.BoolOp, ast.Or, ast.And, ast.Compare,
+                   ast.Eq, ast.NotEq, ast.Constant, ast.Name, ast.Load)
+        for node in ast.walk(tree):
+            if not isinstance(node, allowed) or (
+                isinstance(node, ast.Name) and node.id not in ("true", "false")
+            ):
+                raise AssertionError("Unsupported workflow guard syntax; extend the test evaluator")
+        return eval(compile(tree, "<workflow guard>", "eval"),
+                    {"__builtins__": {}}, {"true": True, "false": False})
+
+    @staticmethod
+    def preparation_shell(workflow):
+        preparation = workflow.split("      - name: Prepare the expected manifest\n", 1)[1]
+        preparation = preparation.split("      - name: Revalidate", 1)[0]
+        shell = "\n".join(line[10:] for line in preparation.splitlines()
+                          if line.startswith("          "))
+        return shell[shell.index("defer_sync=$("):]
+
+    def test_race_defers_then_recovers_and_rejects_changed_approval(self):
+        import subprocess
+
+        workflow = (SCRIPT.parents[1] / ".github/workflows/sync-github-mirror.yml").read_text()
+        shell = self.preparation_shell(workflow)
+        plan = [{"kind": "branch", "name": "2.6", "old": "a" * 40,
+                 "new": "b" * 40, "svn_revision": "8815",
+                 "source_ref": "refs/candidate/heads/2.6",
+                 "destination_ref": "refs/heads/2.6"}]
+        lag = [{"kind": "branch", "name": "2.6", "candidate_revision": "8813",
+                "canonical_revision": "8815", "first_missing_revision": "8815",
+                "state": "source-lag"}]
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(
+            mirror, "svn_repository_revision", return_value=8815
+        ), mock.patch.object(mirror, "svn_inventory", return_value=set()), mock.patch.object(
+            mirror, "sources_already_match", return_value=False
+        ), mock.patch.object(mirror, "fetch_sources"), mock.patch.object(
+            mirror, "stale_source_lag", return_value=[]
+        ), mock.patch.object(mirror, "validate_plan", return_value=[]) as validate, mock.patch.object(
+            mirror, "push"
+        ) as push, mock.patch.object(mirror, "parse_args") as parse, mock.patch.object(
+            mirror, "create_plan"
+        ) as create:
+            root = Path(directory)
+            expected = root / "github-mirror-expected.json"
+            output = root / "output"
+            arguments = MainTests.arguments("validate")
+            arguments.repository = root
+            arguments.manifest = expected
+            parse.return_value = arguments
+            create.return_value = ([], lag)
+            self.assertEqual(0, mirror.main())
+            approved_lag = expected.read_bytes()
+
+            # The candidate catches up after preparation, before the privileged step.
+            create.return_value = (plan, [])
+            environment = dict(os.environ, RUNNER_TEMP=directory,
+                               GITHUB_OUTPUT=str(output), MIRROR_MODE="scheduled-push")
+            result = subprocess.run(["bash", "-euc", shell], env=environment,
+                                    capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            deferred = output.read_text().strip().split("=", 1)[1]
+            privileged = mock.Mock()
+            if self.privileged_step_enabled(workflow, environment["MIRROR_MODE"], deferred):
+                privileged()
+            privileged.assert_not_called()
+            push.assert_not_called()
+            validate.assert_not_called()
+            self.assertEqual(approved_lag, expected.read_bytes())
+
+            # Bypassing the gate cannot approve the recovered candidate implicitly.
+            arguments.mode = "scheduled-push"
+            arguments.expected_manifest = expected
+            arguments.manifest = root / "actual.json"
+            with mock.patch.object(mirror.sys, "stderr", new_callable=io.StringIO) as error:
+                self.assertEqual(1, mirror.main())
+            self.assertIn("differs from the approved manifest", error.getvalue())
+            push.assert_not_called()
+            self.assertFalse(arguments.manifest.exists())
+
+            # A new run prepares a new approval, then revalidates that exact approval.
+            arguments.mode = "validate"
+            arguments.expected_manifest = None
+            arguments.manifest = expected
+            self.assertEqual(0, mirror.main())
+            output.write_text("")
+            result = subprocess.run(["bash", "-euc", shell], env=environment,
+                                    capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual("defer_sync=false\n", output.read_text())
+            self.assertTrue(self.privileged_step_enabled(workflow, "scheduled-push", "false"))
+            recovered_approval = expected.read_bytes()
+            arguments.mode = "scheduled-push"
+            arguments.expected_manifest = expected
+            arguments.manifest = root / "actual.json"
+            self.assertEqual(0, mirror.main())
+            push.assert_called_once_with(root, plan, "github-push", False)
+            self.assertTrue(validate.call_args.kwargs["scheduled"])
+            self.assertEqual(recovered_approval, expected.read_bytes())
+
+            # A genuine change after approval still fails in scheduled mode.
+            push.reset_mock()
+            create.return_value = ([dict(plan[0], new="c" * 40)], [])
+            with mock.patch.object(mirror.sys, "stderr", new_callable=io.StringIO) as error:
+                self.assertEqual(1, mirror.main())
+            self.assertIn("differs from the approved manifest", error.getvalue())
+            push.assert_not_called()
+            self.assertEqual(recovered_approval, expected.read_bytes())
+
+    def test_stale_lag_fails_before_manifest_or_push_in_every_mode(self):
+        lag = [{"kind": "branch", "name": "2.6", "candidate_revision": "8813",
+                "canonical_revision": "8815"}]
+        with mock.patch.object(mirror, "svn_repository_revision", return_value=8815), mock.patch.object(
+            mirror, "svn_inventory", return_value=set()
+        ), mock.patch.object(mirror, "sources_already_match", return_value=False), mock.patch.object(
+            mirror, "fetch_sources"
+        ), mock.patch.object(mirror, "create_plan", return_value=([], lag)), mock.patch.object(
+            mirror, "stale_source_lag", return_value=lag
+        ), mock.patch.object(mirror, "write_manifest") as write, mock.patch.object(
+            mirror, "push"
+        ) as push, mock.patch.object(mirror, "parse_args") as parse:
+            for mode in ("validate", "dry-run", "push", "scheduled-push"):
+                with self.subTest(mode=mode), mock.patch.object(
+                    mirror.sys, "stderr", new_callable=io.StringIO
+                ) as error:
+                    arguments = MainTests.arguments(mode)
+                    arguments.repository = Path("unused")
+                    arguments.expected_manifest = Path("unused-approval.json")
+                    parse.return_value = arguments
+                    self.assertEqual(1, mirror.main())
+                    self.assertIn("behind for more than 30 minutes", error.getvalue())
+                    write.assert_not_called()
+                    push.assert_not_called()
+
+    def test_removed_or_unconditional_guard_enables_privileged_step(self):
+        workflow = (SCRIPT.parents[1] / ".github/workflows/sync-github-mirror.yml").read_text()
+        guard = "        if: ${{ env.MIRROR_MODE != 'scheduled-push' || steps.prepare.outputs.defer_sync != 'true' }}"
+        self.assertFalse(self.privileged_step_enabled(workflow, "scheduled-push", "true"))
+        for replacement in ("", "        if: ${{ true }}"):
+            with self.subTest(replacement=replacement):
+                mutated = workflow.replace(guard, replacement)
+                self.assertTrue(self.privileged_step_enabled(mutated, "scheduled-push", "true"))
+        for mode in ("validate", "push", "dry-run"):
+            self.assertTrue(self.privileged_step_enabled(workflow, mode, "true"))
+
+    def test_fresh_expected_manifest_controls_privileged_step(self):
+        import subprocess
+
+        workflow = (SCRIPT.parents[1] / ".github/workflows/sync-github-mirror.yml").read_text()
+        shell = self.preparation_shell(workflow)
+        self.assertIn("env.MIRROR_MODE != 'scheduled-push' || steps.prepare.outputs.defer_sync != 'true'", workflow)
+        self.assertIn("steps.prepare.outputs.defer_sync == 'true'", workflow)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "output"
+            environment = dict(os.environ, RUNNER_TEMP=directory,
+                               GITHUB_OUTPUT=str(output), MIRROR_MODE="scheduled-push")
+            for status, updates, deferred in (
+                ("candidate-behind", [], True),
+                ("validated", [{"name": "trunk"}], False),
+                ("up-to-date", [], False),
+                ("candidate-behind", [{"name": "trunk"}], False),
+            ):
+                with self.subTest(status=status, updates=updates):
+                    (root / "github-mirror-expected.json").write_text(json.dumps(
+                        {"status": status, "updates": updates}))
+                    output.write_text("")
+                    result = subprocess.run(["bash", "-euc", shell], env=environment,
+                                            capture_output=True, text=True)
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual(f"defer_sync={str(deferred).lower()}\n", output.read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

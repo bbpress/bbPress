@@ -85,12 +85,20 @@ jobs:
           sudo apt-get install --yes subversion
 
       - name: Prepare the expected manifest
+        id: prepare
         run: |
           python3 -I bin/sync-github-mirror.py \
             --manifest "$RUNNER_TEMP/github-mirror-expected.json" \
             --mode validate
 
+          defer_sync=$(python3 -c 'import json, sys; manifest = json.load(open(sys.argv[1])); print(str(manifest["status"] == "candidate-behind" and manifest["updates"] == []).lower())' "$RUNNER_TEMP/github-mirror-expected.json")
+          echo "defer_sync=$defer_sync" >> "$GITHUB_OUTPUT"
+          if [[ "$MIRROR_MODE" == 'scheduled-push' && "$defer_sync" == 'true' ]]; then
+            echo 'Deferring scheduled synchronization while the native Git candidate catches up.'
+          fi
+
       - name: Revalidate and synchronize the exact manifest
+        if: ${{ env.MIRROR_MODE != 'scheduled-push' || steps.prepare.outputs.defer_sync != 'true' }}
         id: synchronize
         env:
           MIRROR_DEPLOY_KEY: ${{ secrets.BBPRESS_GITHUB_MIRROR_SSH_KEY }}
@@ -118,7 +126,7 @@ jobs:
           fi
 
       - name: Upload the synchronization manifest
-        if: ${{ failure() || github.event_name == 'workflow_dispatch' || steps.synchronize.outputs.changed == 'true' }}
+        if: ${{ failure() || github.event_name == 'workflow_dispatch' || steps.prepare.outputs.defer_sync == 'true' || steps.synchronize.outputs.changed == 'true' }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: github-mirror-manifest-${{ github.run_id }}
