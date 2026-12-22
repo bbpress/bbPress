@@ -319,6 +319,12 @@ add_action( 'bbp_spam_topic',      'bbp_unstick_topic' );
 add_action( 'bbp_trash_topic',     'bbp_unstick_topic' );
 add_action( 'bbp_delete_topic',    'bbp_unstick_topic' );
 
+// Preserve trash metadata when marking a topic or reply as spam
+add_action( 'bbp_spam_topic',      'bbp_save_trash_meta_before_spam'   );
+add_action( 'bbp_spam_reply',      'bbp_save_trash_meta_before_spam'   );
+add_action( 'bbp_unspammed_topic', 'bbp_restore_trash_meta_after_spam' );
+add_action( 'bbp_unspammed_reply', 'bbp_restore_trash_meta_after_spam' );
+
 // Update topic branch
 add_action( 'bbp_trashed_topic',    'bbp_update_topic_walker' );
 add_action( 'bbp_untrashed_topic',  'bbp_update_topic_walker' );
