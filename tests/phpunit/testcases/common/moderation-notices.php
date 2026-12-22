@@ -240,6 +240,8 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 	/**
 	 * @ticket BBP3809
 	 * @ticket BBP3810
+	 * @ticket BBP3811
+	 * @covers ::bbp_set_initial_trash_meta
 	 * @covers ::bbp_get_pre_spam_status
 	 * @dataProvider spam_submission_cases
 	 * @covers ::bbp_new_topic_handler
@@ -322,6 +324,12 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 		}
 
 		if ( bbp_get_trash_status_id() === $expected ) {
+			$this->assertCount( 0, $mailer->mock_sent );
+
+			// The spam filter delayed the first trip to the Trash.
+			$this->assertNotEmpty( get_post_meta( $post_id, '_wp_trash_meta_time', true ) );
+			wp_untrash_post( $post_id );
+			$this->assertSame( bbp_get_pending_status_id(), get_post_status( $post_id ) );
 			$this->assertCount( 0, $mailer->mock_sent );
 		} else {
 			$this->assertCount( 1, $mailer->mock_sent );

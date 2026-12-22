@@ -4139,6 +4139,113 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 		$this->assertSame( 'draft', bbp_fix_untrash_post_status( 'draft', 999999, 'publish' ) );
 	}
 
+	public static function post_types_created_in_trash() {
+		return array(
+			'topic' => array( 'topic' ),
+			'reply' => array( 'reply' ),
+		);
+	}
+
+	private function create_post_in_trash( $type, $args = array() ) {
+		$forum_id = $this->factory->forum->create();
+		$topic    = array(
+			'post_parent' => $forum_id,
+			'topic_meta'  => array( 'forum_id' => $forum_id ),
+		);
+
+		$args['post_status'] = bbp_get_trash_status_id();
+
+		if ( 'topic' === $type ) {
+			return $this->factory->topic->create( $topic + $args );
+		}
+
+		$topic_id            = $this->factory->topic->create( $topic );
+		$args['post_parent'] = $topic_id;
+		$args['reply_meta']  = array(
+			'forum_id' => $forum_id,
+			'topic_id' => $topic_id,
+		);
+
+		return $this->factory->reply->create( $args );
+	}
+
+	/**
+	 * @ticket BBP3811
+	 * @dataProvider post_types_created_in_trash
+	 * @covers ::bbp_set_initial_trash_meta
+	 */
+	public function test_posts_created_in_trash_restore_as_pending( $type ) {
+		$post_id = $this->create_post_in_trash( $type );
+
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $post_id ) );
+		$this->assertNotFalse( wp_untrash_post( $post_id ) );
+
+		$this->assertSame( bbp_get_pending_status_id(), get_post_status( $post_id ) );
+		$this->assertFalse( metadata_exists( 'post', $post_id, '_wp_trash_meta_status' ) );
+		$this->assertFalse( metadata_exists( 'post', $post_id, '_wp_trash_meta_time' ) );
+	}
+
+	/**
+	 * @ticket BBP3811
+	 * @dataProvider post_types_created_in_trash
+	 * @covers ::bbp_set_initial_trash_meta
+	 */
+	public function test_posts_created_in_trash_expire_after_the_retention_period( $type ) {
+		$expired = time() - ( ( EMPTY_TRASH_DAYS + 1 ) * DAY_IN_SECONDS );
+		$before  = time();
+		$post_id = $this->create_post_in_trash( $type, array(
+			'post_date' => gmdate( 'Y-m-d H:i:s', $expired ),
+		) );
+
+		// Retention starts when the post enters the Trash, even for a backdated post.
+		$trashed = (int) get_post_meta( $post_id, '_wp_trash_meta_time', true );
+		$this->assertGreaterThanOrEqual( $before, $trashed );
+		$this->assertLessThanOrEqual( time(), $trashed );
+
+		wp_scheduled_delete();
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $post_id ) );
+
+		update_post_meta( $post_id, '_wp_trash_meta_time', $expired );
+		wp_scheduled_delete();
+		$this->assertNull( get_post( $post_id ) );
+	}
+
+	/**
+	 * @ticket BBP3811
+	 * @covers ::bbp_set_initial_trash_meta
+	 */
+	public function test_initial_trash_meta_preserves_each_supplied_value() {
+		$time     = time() - DAY_IN_SECONDS;
+		$topic_id = $this->create_post_in_trash( 'topic', array(
+			'meta_input' => array( '_wp_trash_meta_status' => bbp_get_closed_status_id() ),
+		) );
+		$reply_id = $this->create_post_in_trash( 'reply', array(
+			'meta_input' => array( '_wp_trash_meta_time' => $time ),
+		) );
+
+		$this->assertSame( array( bbp_get_closed_status_id() ), get_post_meta( $topic_id, '_wp_trash_meta_status', false ) );
+		$this->assertCount( 1, get_post_meta( $topic_id, '_wp_trash_meta_time', false ) );
+		$this->assertSame( array( (string) $time ), get_post_meta( $reply_id, '_wp_trash_meta_time', false ) );
+		$this->assertSame( array( bbp_get_pending_status_id() ), get_post_meta( $reply_id, '_wp_trash_meta_status', false ) );
+	}
+
+	/**
+	 * @ticket BBP3811
+	 * @covers ::bbp_set_initial_trash_meta
+	 */
+	public function test_initial_trash_meta_ignores_forums_and_wordpress_posts() {
+		foreach ( array( bbp_get_forum_post_type(), 'post' ) as $type ) {
+			$post_id = $this->factory->post->create( array(
+				'post_type'   => $type,
+				'post_status' => bbp_get_trash_status_id(),
+			) );
+
+			$this->assertSame( bbp_get_trash_status_id(), get_post_status( $post_id ) );
+			$this->assertFalse( metadata_exists( 'post', $post_id, '_wp_trash_meta_status' ) );
+			$this->assertFalse( metadata_exists( 'post', $post_id, '_wp_trash_meta_time' ) );
+		}
+	}
+
 	/**
 	 * @covers ::bbp_save_trash_meta_before_spam
 	 * @covers ::bbp_restore_trash_meta_after_spam

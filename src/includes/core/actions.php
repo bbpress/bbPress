@@ -319,6 +319,9 @@ add_action( 'bbp_spam_topic',      'bbp_unstick_topic' );
 add_action( 'bbp_trash_topic',     'bbp_unstick_topic' );
 add_action( 'bbp_delete_topic',    'bbp_unstick_topic' );
 
+// Topics and replies created directly in the Trash
+add_action( 'new_to_trash', 'bbp_set_initial_trash_meta' );
+
 // Preserve trash metadata when marking a topic or reply as spam
 add_action( 'bbp_spam_topic',      'bbp_save_trash_meta_before_spam'   );
 add_action( 'bbp_spam_reply',      'bbp_save_trash_meta_before_spam'   );
