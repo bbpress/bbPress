@@ -793,6 +793,36 @@ function bbp_delete_last_spam_meta( $post_id, $key ) {
 }
 
 /**
+ * Set missing trash metadata when a topic or reply first enters the Trash.
+ *
+ * wp_trash_post() skips posts already in the Trash. Give WordPress a date
+ * for scheduled cleanup and default to pending moderation on restore.
+ *
+ * This callback may move from `new_to_trash` to a bbPress action in the future.
+ *
+ * @since 2.6.26 bbPress (r8818)
+ *
+ * @param WP_Post|null $post Post object, or null if the post no longer exists.
+ * @return void
+ */
+function bbp_set_initial_trash_meta( $post ) {
+
+	// Most posts leaving spam do not go to the Trash
+	if ( ! ( $post instanceof WP_Post ) || ( bbp_get_trash_status_id() !== $post->post_status ) ) {
+		return;
+	}
+
+	// Bail if this is not a topic or reply
+	if ( ! in_array( $post->post_type, array( bbp_get_topic_post_type(), bbp_get_reply_post_type() ), true ) ) {
+		return;
+	}
+
+	// Preserve any existing trash date or restore status
+	add_post_meta( $post->ID, '_wp_trash_meta_status', bbp_get_pending_status_id(), true );
+	add_post_meta( $post->ID, '_wp_trash_meta_time',   time(),                      true );
+}
+
+/**
  * Remember how to restore a trashed topic or reply before marking it as spam.
  *
  * WordPress clears trash metadata when a post leaves the trash, even if
@@ -841,6 +871,9 @@ function bbp_restore_trash_meta_after_spam( $post_id = 0 ) {
 
 	$trash = bbp_get_last_post_meta( $post_id, '_bbp_spam_meta_trash' );
 	if ( ! is_array( $trash ) ) {
+
+		// A spam filter can delay a new post's first trip to the Trash.
+		bbp_set_initial_trash_meta( get_post( $post_id ) );
 		return;
 	}
 

@@ -15,6 +15,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Fixed scheduled cleanup skipping topics and replies created directly in
+  the Trash. By default, they now await moderator approval when restored.
 - Fixed “Not Spam” taking topics and replies out of the Trash when they
   had been marked as spam more than once.
 - Fixed “Not Spam” publishing new topics and replies that still needed
