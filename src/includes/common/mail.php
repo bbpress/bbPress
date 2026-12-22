@@ -566,19 +566,24 @@ function bbp_defer_subscription_notification( $post_id = 0 ) {
 	$defer   = in_array( $status, bbp_get_deferred_subscription_statuses(), true );
 
 	if ( bbp_is_topic( $post_id ) ) {
-		$hook                 = 'bbp_new_topic';
-		$notifier             = 'bbp_notify_forum_subscribers';
-		$subscriptions_active = bbp_is_subscription_subtype_active( 'post', bbp_get_forum_post_type() ) || ! empty( bbp_get_topic_subscription_taxonomies() );
+		$hook        = 'bbp_new_topic';
+		$notifier    = 'bbp_notify_forum_subscribers';
+		$parent_type = bbp_get_forum_post_type();
 	} elseif ( bbp_is_reply( $post_id ) ) {
-		$hook                 = 'bbp_new_reply';
-		$notifier             = 'bbp_notify_topic_subscribers';
-		$subscriptions_active = bbp_is_subscription_subtype_active( 'post', bbp_get_topic_post_type() );
+		$hook        = 'bbp_new_reply';
+		$notifier    = 'bbp_notify_topic_subscribers';
+		$parent_type = bbp_get_topic_post_type();
 	} else {
 		return false;
 	}
 
 	// Preserve the established way to disable subscription notifications.
-	if ( empty( $subscriptions_active ) || ( false === has_action( $hook, $notifier ) ) || empty( $defer ) ) {
+	if ( empty( $defer ) || ( false === has_action( $hook, $notifier ) ) ) {
+		return false;
+	}
+
+	// Both topics and replies can notify subscribers to the topic's terms.
+	if ( ! bbp_is_subscription_subtype_active( 'post', $parent_type ) && empty( bbp_get_topic_subscription_taxonomies() ) ) {
 		return false;
 	}
 

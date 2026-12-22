@@ -200,6 +200,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Fixed missing emails for subscribers to topic tags and other terms when a
+  reply is approved or restored from spam with direct topic subscriptions off.
 - Fixed stale author names, titles, and links in BuddyPress group activity
   for forum topics and replies. Formatting at display time overrides stored
   action text. Extensions can customize the displayed text with

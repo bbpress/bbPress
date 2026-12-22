@@ -56,6 +56,19 @@ class BBP_Tests_Common_Notification_Moderation extends BBP_UnitTestCase {
 		return $content;
 	}
 
+	private function create_term_subscription( $status ) {
+		$content             = $this->create_forum_subscription();
+		$content['topic_id'] = $this->create_topic( $content, $status );
+		$taxonomy            = bbp_get_topic_tag_tax_id();
+		$term_id             = $this->factory->term->create( array( 'taxonomy' => $taxonomy ) );
+
+		wp_set_object_terms( $content['topic_id'], $term_id, $taxonomy );
+		bbp_add_user_subscription( $content['subscriber_id'], $term_id, 'term' );
+		update_option( '_bbp_enable_subscriptions', array( 'term:' . $taxonomy ) );
+
+		return $content;
+	}
+
 	private function create_topic( $content, $status ) {
 		return $this->factory->topic->create(
 			array(
@@ -140,13 +153,8 @@ class BBP_Tests_Common_Notification_Moderation extends BBP_UnitTestCase {
 	 * @covers ::bbp_notify_forum_subscribers
 	 */
 	public function test_pending_topic_notifies_term_subscriber_when_approved() {
-		$content  = $this->create_forum_subscription();
-		$topic_id = $this->create_topic( $content, bbp_get_pending_status_id() );
-		$term_id  = $this->factory->term->create( array( 'taxonomy' => bbp_get_topic_tag_tax_id() ) );
-
-		wp_set_object_terms( $topic_id, $term_id, bbp_get_topic_tag_tax_id() );
-		bbp_add_user_subscription( $content['subscriber_id'], $term_id, 'term' );
-		update_option( '_bbp_enable_subscriptions', array( 'term:' . bbp_get_topic_tag_tax_id() ) );
+		$content  = $this->create_term_subscription( bbp_get_pending_status_id() );
+		$topic_id = $content['topic_id'];
 
 		$this->fire_new_topic( $topic_id, $content );
 
@@ -232,6 +240,51 @@ class BBP_Tests_Common_Notification_Moderation extends BBP_UnitTestCase {
 		$this->assertSame( $reply_id, bbp_unapprove_reply( $reply_id ) );
 		$this->assertSame( $reply_id, bbp_approve_reply( $reply_id ) );
 		$this->assertCount( 1, $this->mail );
+	}
+
+	/**
+	 * @ticket BBP2989
+	 *
+	 * @covers ::bbp_defer_subscription_notification
+	 * @covers ::bbp_notify_topic_subscribers_on_reply_publication
+	 * @covers ::bbp_notify_topic_subscribers
+	 */
+	public function test_pending_reply_notifies_term_subscriber_when_approved() {
+		$content  = $this->create_term_subscription( bbp_get_public_status_id() );
+		$reply_id = $this->create_reply( $content, bbp_get_pending_status_id() );
+
+		$this->fire_new_reply( $reply_id, $content );
+
+		$this->assertCount( 0, $this->mail );
+		$this->assertTrue( metadata_exists( 'post', $reply_id, '_bbp_subscription_notification_pending' ) );
+		$this->assertSame( $reply_id, bbp_approve_reply( $reply_id ) );
+		$this->assertCount( 1, $this->mail );
+		$this->assertFalse( metadata_exists( 'post', $reply_id, '_bbp_subscription_notification_pending' ) );
+		$this->assert_mail_recipient( $content );
+
+		$this->assertSame( $reply_id, bbp_unapprove_reply( $reply_id ) );
+		$this->assertSame( $reply_id, bbp_approve_reply( $reply_id ) );
+		$this->assertCount( 1, $this->mail );
+	}
+
+	/**
+	 * @ticket BBP2989
+	 *
+	 * @covers ::bbp_defer_subscription_notification
+	 * @covers ::bbp_notify_topic_subscribers_on_reply_publication
+	 * @covers ::bbp_notify_topic_subscribers
+	 */
+	public function test_spam_reply_notifies_term_subscriber_when_unspammed() {
+		$content  = $this->create_term_subscription( bbp_get_public_status_id() );
+		$reply_id = $this->create_reply( $content, bbp_get_spam_status_id() );
+
+		update_post_meta( $reply_id, '_bbp_spam_meta_status', bbp_get_public_status_id() );
+		$this->fire_new_reply( $reply_id, $content );
+
+		$this->assertCount( 0, $this->mail );
+		$this->assertSame( $reply_id, bbp_unspam_reply( $reply_id ) );
+		$this->assertCount( 1, $this->mail );
+		$this->assert_mail_recipient( $content );
 	}
 
 	/**
