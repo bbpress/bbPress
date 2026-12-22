@@ -200,6 +200,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Fixed “Not Spam” publishing new topics and replies that still needed
+  moderator approval.
 - Fixed trashed topics and replies being restored as drafts after moderators
   marked them as spam and then undid that action.
 - Fixed missing emails for subscribers to topic tags and other terms when a
