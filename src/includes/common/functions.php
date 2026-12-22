@@ -684,6 +684,28 @@ function bbp_fix_post_author( $data = array(), $postarr = array() ) {
 }
 
 /**
+ * Remember the status to restore when a topic or reply is unspammed.
+ *
+ * For new submissions, use the status chosen before the pre-insert filters
+ * ran. For existing posts, use the current status.
+ *
+ * @since 2.6.26 bbPress (r8813)
+ *
+ * @param int    $post_id Topic or reply ID.
+ * @param string $status  Status before the post was marked as spam.
+ * @return int|false Meta ID on success, false on failure.
+ */
+function bbp_save_pre_spam_status( $post_id, $status ) {
+
+	// A topic submitted directly as spam has no earlier status to restore.
+	if ( bbp_get_spam_status_id() === $status ) {
+		$status = bbp_get_public_status_id();
+	}
+
+	return add_post_meta( $post_id, '_bbp_spam_meta_status', $status );
+}
+
+/**
  * Remember how to restore a trashed topic or reply before marking it as spam.
  *
  * WordPress clears trash metadata when a post leaves the trash, even if

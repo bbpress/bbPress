@@ -472,9 +472,9 @@ function bbp_new_reply_handler( $action = '' ) {
 
 		/** Spam Check ********************************************************/
 
-		// If reply or topic are spam, officially spam this reply
+		// Remember the intended status if the reply or its topic is spam
 		} elseif ( bbp_is_topic_spam( $topic_id ) || ( bbp_get_spam_status_id() === $reply_data['post_status'] ) ) {
-			add_post_meta( $reply_id, '_bbp_spam_meta_status', bbp_get_public_status_id() );
+			bbp_save_pre_spam_status( $reply_id, $reply_status );
 
 			// Only add to pre-spammed array if topic is spam
 			if ( bbp_is_topic_spam( $topic_id ) ) {
@@ -1928,7 +1928,7 @@ function bbp_spam_reply( $reply_id = 0 ) {
 	do_action( 'bbp_spam_reply', $reply_id );
 
 	// Add the original post status as post meta for future restoration
-	add_post_meta( $reply_id, '_bbp_spam_meta_status', $reply->post_status );
+	bbp_save_pre_spam_status( $reply_id, $reply->post_status );
 
 	// Set post status to spam
 	$reply->post_status = bbp_get_spam_status_id();

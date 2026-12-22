@@ -158,4 +158,131 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 		$this->assertFalse( $did_redirect );
 		$this->assertSame( '', bbp_get_form_reply_content() );
 	}
+
+	/**
+	 * Submit a topic or reply with a spam verdict from a pre-insert filter.
+	 */
+	private function submit_as_spam( $type, $status, $parent_id ) {
+		$filter = 'bbp_new_' . $type . '_pre_insert';
+		$spam   = function ( $data ) use ( $status ) {
+			$this->assertSame( $status, $data['post_status'] );
+
+			$data['post_status'] = bbp_get_spam_status_id();
+
+			return $data;
+		};
+
+		add_filter( $filter, $spam );
+
+		try {
+			$this->catch_redirect( static function () use ( $type ) {
+				if ( 'topic' === $type ) {
+					bbp_new_topic_handler( 'bbp-new-topic' );
+				} else {
+					bbp_new_reply_handler( 'bbp-new-reply' );
+				}
+			} );
+		} finally {
+			remove_filter( $filter, $spam );
+		}
+
+		$ids = bbp_get_child_ids_by_status( $parent_id, $type, array( bbp_get_spam_status_id() ) );
+		$this->assertCount( 1, $ids );
+
+		return $ids[0];
+	}
+
+	public static function spam_submission_cases() {
+		return array(
+			'held topic'       => array( 'topic', 'pending', 'pending' ),
+			'held reply'       => array( 'reply', 'pending', 'pending' ),
+			'public topic'     => array( 'topic', 'publish', 'publish' ),
+			'public reply'     => array( 'reply', 'publish', 'publish' ),
+			'closed topic'     => array( 'topic', 'closed',  'closed'  ),
+			'trashed topic'    => array( 'topic', 'trash',   'trash'   ),
+			'moderator choice' => array( 'topic', 'spam',    'publish' ),
+		);
+	}
+
+	/**
+	 * @ticket BBP3809
+	 * @dataProvider spam_submission_cases
+	 * @covers ::bbp_new_topic_handler
+	 * @covers ::bbp_new_reply_handler
+	 * @covers ::bbp_save_pre_spam_status
+	 * @covers ::bbp_unspam_topic
+	 * @covers ::bbp_unspam_reply
+	 */
+	public function test_unspamming_a_new_submission_restores_its_intended_status( $type, $status, $expected ) {
+		$forum_id      = $this->factory->forum->create();
+		$subscriber_id = $this->factory->user->create( array( 'role' => bbp_get_participant_role() ) );
+		$moderator_id  = $this->factory->user->create();
+		$held          = bbp_get_pending_status_id() === $status;
+
+		bbp_set_user_role( $moderator_id, bbp_get_keymaster_role() );
+		$this->prepare_request();
+
+		if ( $held || ( bbp_get_public_status_id() === $status ) ) {
+			$author_id = $this->factory->user->create( array( 'role' => bbp_get_participant_role() ) );
+			$this->set_current_user( $author_id );
+		} else {
+			$this->set_current_user( $moderator_id );
+			$_POST['bbp_topic_status'] = $status;
+		}
+
+		$_POST['bbp_forum_id']                = $forum_id;
+		$_POST[ 'bbp_' . $type . '_content' ] = $held ? 'Contains the review phrase.' : 'New submission.';
+		$_REQUEST['_wpnonce']                 = wp_create_nonce( 'bbp-new-' . $type );
+
+		if ( 'topic' === $type ) {
+			$parent_id                = $forum_id;
+			$_POST['bbp_topic_title'] = 'New topic';
+		} else {
+			$parent_id = $this->factory->topic->create(
+				array(
+					'post_parent' => $forum_id,
+					'topic_meta'  => array( 'forum_id' => $forum_id ),
+				)
+			);
+
+			$_POST['bbp_topic_id'] = $parent_id;
+		}
+
+		bbp_add_user_subscription( $subscriber_id, $parent_id );
+		reset_phpmailer_instance();
+		$mailer  = tests_retrieve_phpmailer_instance();
+		$post_id = $this->submit_as_spam( $type, $status, $parent_id );
+		$this->assertCount( 0, $mailer->mock_sent );
+
+		$this->set_current_user( $moderator_id );
+		if ( 'topic' === $type ) {
+			bbp_unspam_topic( $post_id );
+		} else {
+			bbp_unspam_reply( $post_id );
+		}
+
+		$this->assertSame( $expected, get_post_status( $post_id ) );
+
+		// Only explicit approval should make held submissions public.
+		if ( $held ) {
+			$this->assertCount( 0, $mailer->mock_sent );
+
+			if ( 'topic' === $type ) {
+				$this->assertSame( 0, bbp_get_forum_topic_count( $forum_id, false, true ) );
+				bbp_approve_topic( $post_id );
+			} else {
+				$this->assertSame( 0, bbp_get_topic_reply_count( $parent_id, true ) );
+				bbp_approve_reply( $post_id );
+			}
+
+			$this->assertSame( bbp_get_public_status_id(), get_post_status( $post_id ) );
+		}
+
+		if ( bbp_get_trash_status_id() === $expected ) {
+			$this->assertCount( 0, $mailer->mock_sent );
+		} else {
+			$this->assertCount( 1, $mailer->mock_sent );
+			$this->assertSame( get_userdata( $subscriber_id )->user_email, $mailer->get_recipient( 'to' )->address );
+		}
+	}
 }

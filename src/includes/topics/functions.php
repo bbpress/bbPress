@@ -401,9 +401,9 @@ function bbp_new_topic_handler( $action = '' ) {
 
 		/** Spam Check ********************************************************/
 
-		// If the topic is spam, officially spam this topic
+		// Remember the intended status if a filter marked the topic as spam
 		if ( bbp_get_spam_status_id() === $topic_data['post_status'] ) {
-			add_post_meta( $topic_id, '_bbp_spam_meta_status', bbp_get_public_status_id() );
+			bbp_save_pre_spam_status( $topic_id, $topic_status );
 
 			// Force view=all
 			$force_view_all = true;
@@ -3200,7 +3200,7 @@ function bbp_spam_topic( $topic_id = 0 ) {
 	}
 
 	// Add the original post status as post meta for future restoration
-	add_post_meta( $topic_id, '_bbp_spam_meta_status', $topic->post_status );
+	bbp_save_pre_spam_status( $topic_id, $topic->post_status );
 
 	// Execute pre spam code
 	do_action( 'bbp_spam_topic', $topic_id );
