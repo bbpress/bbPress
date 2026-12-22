@@ -3915,28 +3915,23 @@ function bbp_unspam_topic( $topic_id = 0 ) {
 	 */
 	do_action( 'bbp_unspam_topic', $topic_id );
 
-	// Get pre spam status
-	$previous_status = get_post_meta( $topic_id, '_bbp_spam_meta_status', true );
-	$topic_status    = bbp_parse_string( $previous_status );
+	// Restore the status before the most recent Spam action.
+	$topic->post_status = bbp_get_pre_spam_status( $topic_id );
+	$trash              = (array) bbp_get_last_post_meta( $topic_id, '_bbp_spam_meta_trash' );
+	$topic_data         = get_object_vars( $topic );
 
-	// If no previous status, default to publish
-	if ( empty( $topic_status ) ) {
-		$topic_status = bbp_get_public_status_id();
+	// Restore tags only when undoing the original Spam action.
+	if ( bbp_get_spam_status_id() !== ( $trash['status'] ?? '' ) ) {
+		$topic_data['tax_input'] = bbp_unspam_topic_tags( $topic_id );
 	}
-
-	// Set post status to pre spam
-	$topic->post_status = $topic_status;
-	$topic_data              = get_object_vars( $topic );
-	$topic_data['tax_input'] = bbp_unspam_topic_tags( $topic_id );
-
-	// Delete pre spam meta
-	delete_post_meta( $topic_id, '_bbp_spam_meta_status' );
 
 	// No revisions
 	remove_action( 'pre_post_update', 'wp_save_post_revision' );
 
 	// Update the topic as an object to preserve WordPress slashing
 	$topic_id = wp_update_post( (object) $topic_data );
+
+	bbp_delete_last_spam_meta( $topic_id, 'status' );
 
 	// Execute post unspam code
 	/**
@@ -3967,6 +3962,12 @@ function bbp_unspam_topic_replies( $topic_id = 0 ) {
 
 	// Validation
 	$topic_id = bbp_get_topic_id( $topic_id );
+
+	// Keep replies in the trash until the original Spam action is undone.
+	$trash = (array) bbp_get_last_post_meta( $topic_id, '_bbp_spam_meta_trash' );
+	if ( bbp_get_spam_status_id() === ( $trash['status'] ?? '' ) ) {
+		return;
+	}
 
 	// Get the replies that were not previously trashed
 	$pre_spammed_replies = get_post_meta( $topic_id, '_bbp_pre_spammed_replies', true );
