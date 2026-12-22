@@ -3158,4 +3158,55 @@ class BBP_Tests_Common_Functions extends BBP_UnitTestCase {
 			}
 		}
 	}
+
+	/**
+	 * @covers ::bbp_save_trash_meta_before_spam
+	 * @covers ::bbp_restore_trash_meta_after_spam
+	 */
+	public function test_trashed_topic_keeps_its_closed_status_and_trash_date_after_spam() {
+		$topic_id   = $this->factory->topic->create( array( 'post_status' => bbp_get_closed_status_id() ) );
+		$comment_id = $this->factory->comment->create( array(
+			'comment_post_ID'  => $topic_id,
+			'comment_approved' => '1',
+		) );
+		$trash_time = time() - DAY_IN_SECONDS;
+
+		wp_trash_post( $topic_id );
+		update_post_meta( $topic_id, '_wp_trash_meta_time', $trash_time );
+		bbp_spam_topic( $topic_id );
+		bbp_unspam_topic( $topic_id );
+
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $topic_id ) );
+		$this->assertSame( bbp_get_closed_status_id(), get_post_meta( $topic_id, '_wp_trash_meta_status', true ) );
+		$this->assertSame( (string) $trash_time, get_post_meta( $topic_id, '_wp_trash_meta_time', true ) );
+		$this->assertSame( 'post-trashed', get_comment( $comment_id )->comment_approved );
+		$this->assertFalse( metadata_exists( 'post', $topic_id, '_bbp_spam_meta_trash' ) );
+
+		wp_untrash_post( $topic_id );
+		$this->assertSame( bbp_get_closed_status_id(), get_post_status( $topic_id ) );
+		$this->assertSame( '1', get_comment( $comment_id )->comment_approved );
+	}
+
+	/**
+	 * @covers ::bbp_save_trash_meta_before_spam
+	 * @covers ::bbp_restore_trash_meta_after_spam
+	 */
+	public function test_trashed_reply_stays_pending_when_restored_after_spam() {
+		$topic_id = $this->factory->topic->create();
+		$reply_id = $this->factory->reply->create( array(
+			'post_parent' => $topic_id,
+			'post_status' => bbp_get_pending_status_id(),
+			'reply_meta'  => array( 'topic_id' => $topic_id ),
+		) );
+
+		wp_trash_post( $reply_id );
+		bbp_spam_reply( $reply_id );
+		bbp_unspam_reply( $reply_id );
+
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $reply_id ) );
+		$this->assertFalse( metadata_exists( 'post', $reply_id, '_bbp_spam_meta_trash' ) );
+
+		wp_untrash_post( $reply_id );
+		$this->assertSame( bbp_get_pending_status_id(), get_post_status( $reply_id ) );
+	}
 }

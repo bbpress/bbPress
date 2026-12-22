@@ -684,6 +684,79 @@ function bbp_fix_post_author( $data = array(), $postarr = array() ) {
 }
 
 /**
+ * Remember how to restore a trashed topic or reply before marking it as spam.
+ *
+ * WordPress clears trash metadata when a post leaves the trash, even if
+ * bbPress only moves it to spam temporarily.
+ *
+ * @since 2.6.26 bbPress (r8811)
+ *
+ * @param int $post_id Topic or reply ID.
+ * @return void
+ */
+function bbp_save_trash_meta_before_spam( $post_id = 0 ) {
+
+	// Only trashed posts have a second status to restore
+	if ( empty( $post_id ) || ( bbp_get_trash_status_id() !== get_post_status( $post_id ) ) ) {
+		return;
+	}
+
+	$status = get_post_meta( $post_id, '_wp_trash_meta_status', true );
+	if ( ! is_string( $status ) || ( '' === $status ) ) {
+		return;
+	}
+
+	$trash = array(
+		'status'   => $status,
+		'time'     => get_post_meta( $post_id, '_wp_trash_meta_time', true ),
+		'comments' => metadata_exists( 'post', $post_id, '_wp_trash_meta_comments_status' ),
+	);
+
+	update_post_meta( $post_id, '_bbp_spam_meta_trash', $trash );
+}
+
+/**
+ * Restore the original trash metadata when a topic or reply returns from spam.
+ *
+ * @since 2.6.26 bbPress (r8811)
+ *
+ * @param int $post_id Topic or reply ID.
+ * @return void
+ */
+function bbp_restore_trash_meta_after_spam( $post_id = 0 ) {
+
+	// Bail if the update failed
+	if ( empty( $post_id ) ) {
+		return;
+	}
+
+	$trash = get_post_meta( $post_id, '_bbp_spam_meta_trash', true );
+	if ( ! is_array( $trash ) ) {
+		return;
+	}
+
+	delete_post_meta( $post_id, '_bbp_spam_meta_trash' );
+
+	// Older versions of WordPress leave the original metadata in place
+	if ( ( bbp_get_trash_status_id() !== get_post_status( $post_id ) ) || metadata_exists( 'post', $post_id, '_wp_trash_meta_status' ) ) {
+		return;
+	}
+
+	if ( ! empty( $trash['status'] ) && is_string( $trash['status'] ) ) {
+		update_post_meta( $post_id, '_wp_trash_meta_status', $trash['status'] );
+	}
+
+	if ( ! empty( $trash['time'] ) ) {
+		add_post_meta( $post_id, '_wp_trash_meta_time', $trash['time'], true );
+	}
+
+	// WordPress also restored the comments when the post left the trash
+	if ( ! empty( $trash['comments'] ) && ! metadata_exists( 'post', $post_id, '_wp_trash_meta_comments_status' ) ) {
+		wp_trash_post_comments( $post_id );
+	}
+}
+
+/**
  * Use the previous status when restoring a forum, topic, or reply.
  *
  * Fixes an issue since WordPress 5.6.0. See

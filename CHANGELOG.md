@@ -13,6 +13,11 @@ a WordPress plugin. Earlier standalone releases are preserved in the
 Development for the next bbPress release is in progress. See the active
 [Trac milestones](https://bbpress.trac.wordpress.org/roadmap) for planned work.
 
+### Fixed
+
+- Fixed trashed topics and replies being restored as drafts after moderators
+  marked them as spam and then undid that action.
+
 ## 2.6.25 - 2026-12-19
 
 [Source tag](https://bbpress.svn.wordpress.org/tags/2.6.25) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.25)
