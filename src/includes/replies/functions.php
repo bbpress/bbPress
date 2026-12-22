@@ -1970,22 +1970,16 @@ function bbp_unspam_reply( $reply_id = 0 ) {
 	// Execute pre unspam code
 	do_action( 'bbp_unspam_reply', $reply_id );
 
-	// Get pre spam status
-	$reply->post_status = get_post_meta( $reply_id, '_bbp_spam_meta_status', true );
-
-	// If no previous status, default to publish
-	if ( empty( $reply->post_status ) ) {
-		$reply->post_status = bbp_get_public_status_id();
-	}
-
-	// Delete pre spam meta
-	delete_post_meta( $reply_id, '_bbp_spam_meta_status' );
+	// Restore the status before the most recent Spam action.
+	$reply->post_status = bbp_get_pre_spam_status( $reply_id );
 
 	// No revisions
 	remove_action( 'pre_post_update', 'wp_save_post_revision' );
 
 	// Update the reply
 	$reply_id = wp_update_post( $reply );
+
+	bbp_delete_last_spam_meta( $reply_id, 'status' );
 
 	// Execute post unspam code
 	do_action( 'bbp_unspammed_reply', $reply_id );

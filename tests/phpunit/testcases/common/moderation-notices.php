@@ -192,6 +192,35 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 		return $ids[0];
 	}
 
+	/**
+	 * Undo each Spam and Trash action before clearing the original verdict.
+	 */
+	private function undo_nested_spam( $type, $post_id, $parent_id, $depth ) {
+		$spam   = 'topic' === $type ? 'bbp_spam_topic' : 'bbp_spam_reply';
+		$unspam = 'topic' === $type ? 'bbp_unspam_topic' : 'bbp_unspam_reply';
+
+		for ( $i = 1; $i <= $depth; ++$i ) {
+			wp_trash_post( $post_id );
+			update_post_meta( $post_id, '_wp_trash_meta_time', $i );
+			$spam( $post_id );
+		}
+
+		for ( $i = $depth; $i > 0; --$i ) {
+			$unspam( $post_id );
+			$this->assertSame( bbp_get_trash_status_id(), get_post_status( $post_id ) );
+			$this->assertSame( (string) $i, get_post_meta( $post_id, '_wp_trash_meta_time', true ) );
+
+			if ( 'topic' === $type ) {
+				$this->assertSame( 0, bbp_get_forum_topic_count( $parent_id, false, true ) );
+			} else {
+				$this->assertSame( 0, bbp_get_topic_reply_count( $parent_id, true ) );
+			}
+
+			wp_untrash_post( $post_id );
+			$this->assertSame( bbp_get_spam_status_id(), get_post_status( $post_id ) );
+		}
+	}
+
 	public static function spam_submission_cases() {
 		return array(
 			'held topic'       => array( 'topic', 'pending', 'pending' ),
@@ -201,11 +230,17 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 			'closed topic'     => array( 'topic', 'closed',  'closed'  ),
 			'trashed topic'    => array( 'topic', 'trash',   'trash'   ),
 			'moderator choice' => array( 'topic', 'spam',    'publish' ),
+			'topic in trash'   => array( 'topic', 'publish', 'publish', 1 ),
+			'reply in trash'   => array( 'reply', 'publish', 'publish', 1 ),
+			'held topic twice' => array( 'topic', 'pending', 'pending', 2 ),
+			'held reply twice' => array( 'reply', 'pending', 'pending', 2 ),
 		);
 	}
 
 	/**
 	 * @ticket BBP3809
+	 * @ticket BBP3810
+	 * @covers ::bbp_get_pre_spam_status
 	 * @dataProvider spam_submission_cases
 	 * @covers ::bbp_new_topic_handler
 	 * @covers ::bbp_new_reply_handler
@@ -213,7 +248,7 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 	 * @covers ::bbp_unspam_topic
 	 * @covers ::bbp_unspam_reply
 	 */
-	public function test_unspamming_a_new_submission_restores_its_intended_status( $type, $status, $expected ) {
+	public function test_unspamming_a_new_submission_restores_its_intended_status( $type, $status, $expected, $depth = 0 ) {
 		$forum_id      = $this->factory->forum->create();
 		$subscriber_id = $this->factory->user->create( array( 'role' => bbp_get_participant_role() ) );
 		$moderator_id  = $this->factory->user->create();
@@ -255,6 +290,12 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 		$this->assertCount( 0, $mailer->mock_sent );
 
 		$this->set_current_user( $moderator_id );
+
+		if ( $depth ) {
+			$this->undo_nested_spam( $type, $post_id, $parent_id, $depth );
+			$this->assertCount( 0, $mailer->mock_sent );
+		}
+
 		if ( 'topic' === $type ) {
 			bbp_unspam_topic( $post_id );
 		} else {
@@ -262,6 +303,8 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 		}
 
 		$this->assertSame( $expected, get_post_status( $post_id ) );
+		$this->assertFalse( metadata_exists( 'post', $post_id, '_bbp_spam_meta_status' ) );
+		$this->assertFalse( metadata_exists( 'post', $post_id, '_bbp_spam_meta_trash' ) );
 
 		// Only explicit approval should make held submissions public.
 		if ( $held ) {
@@ -284,5 +327,122 @@ class BBP_Tests_Common_Moderation_Notices extends BBP_UnitTestCase {
 			$this->assertCount( 1, $mailer->mock_sent );
 			$this->assertSame( get_userdata( $subscriber_id )->user_email, $mailer->get_recipient( 'to' )->address );
 		}
+	}
+
+	/**
+	 * @ticket BBP3810
+	 * @covers ::bbp_unspam_topic
+	 * @covers ::bbp_unspam_topic_replies
+	 */
+	public function test_nested_spam_keeps_replies_and_tags_until_the_original_action_is_undone() {
+		$moderator_id = $this->factory->user->create();
+		bbp_set_user_role( $moderator_id, bbp_get_keymaster_role() );
+		$this->set_current_user( $moderator_id );
+
+		$topic_id = $this->factory->topic->create();
+		$reply_id = $this->factory->reply->create( array(
+			'post_parent' => $topic_id,
+			'reply_meta'  => array( 'topic_id' => $topic_id ),
+		) );
+		$taxonomy = bbp_get_topic_tag_tax_id();
+		wp_set_post_terms( $topic_id, array( 'Honey' ), $taxonomy );
+
+		bbp_spam_topic( $topic_id );
+		wp_trash_post( $topic_id );
+		bbp_spam_topic( $topic_id );
+		bbp_unspam_topic( $topic_id );
+
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $reply_id ) );
+		$this->assertEmpty( wp_get_post_terms( $topic_id, $taxonomy ) );
+
+		wp_untrash_post( $topic_id );
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $reply_id ) );
+		bbp_unspam_topic( $topic_id );
+
+		$this->assertSame( bbp_get_public_status_id(), get_post_status( $reply_id ) );
+		$this->assertSame( array( 'Honey' ), wp_get_post_terms( $topic_id, $taxonomy, array( 'fields' => 'names' ) ) );
+	}
+
+	/**
+	 * @ticket BBP3810
+	 * @covers ::bbp_unspam_reply
+	 * @covers ::bbp_delete_last_spam_meta
+	 */
+	public function test_unspam_retry_keeps_the_original_pending_status() {
+		$topic_id = $this->factory->topic->create();
+		$reply_id = $this->factory->reply->create( array(
+			'post_parent' => $topic_id,
+			'post_status' => bbp_get_pending_status_id(),
+			'reply_meta'  => array( 'topic_id' => $topic_id ),
+		) );
+
+		bbp_spam_reply( $reply_id );
+		wp_trash_post( $reply_id );
+		bbp_spam_reply( $reply_id );
+
+		// Simulate another filter keeping the reply in spam.
+		$keep_spam = static function ( $data, $postarr ) use ( $reply_id ) {
+			if ( $reply_id === $postarr['ID'] ) {
+				$data['post_status'] = bbp_get_spam_status_id();
+			}
+
+			return $data;
+		};
+
+		add_filter( 'wp_insert_post_data', $keep_spam, 10, 2 );
+		try {
+			bbp_unspam_reply( $reply_id );
+		} finally {
+			remove_filter( 'wp_insert_post_data', $keep_spam );
+		}
+
+		$this->assertSame( bbp_get_spam_status_id(), get_post_status( $reply_id ) );
+		bbp_unspam_reply( $reply_id );
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $reply_id ) );
+		wp_untrash_post( $reply_id );
+		bbp_unspam_reply( $reply_id );
+		$this->assertSame( bbp_get_pending_status_id(), get_post_status( $reply_id ) );
+	}
+
+	/**
+	 * @ticket BBP3810
+	 * @covers ::bbp_get_pre_spam_status
+	 */
+	public function test_nested_spam_uses_trash_history_when_the_saved_status_is_missing() {
+		$topic_id = $this->factory->topic->create( array( 'post_status' => bbp_get_closed_status_id() ) );
+
+		wp_trash_post( $topic_id );
+		bbp_spam_topic( $topic_id );
+		delete_post_meta( $topic_id, '_bbp_spam_meta_status' );
+
+		bbp_unspam_topic( $topic_id );
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $topic_id ) );
+		wp_untrash_post( $topic_id );
+		$this->assertSame( bbp_get_closed_status_id(), get_post_status( $topic_id ) );
+	}
+
+	/**
+	 * @ticket BBP3810
+	 * @covers ::bbp_fix_untrash_post_status
+	 * @covers ::bbp_restore_trash_meta_after_spam
+	 */
+	public function test_nested_spam_restores_each_trip_to_the_trash_in_reverse_order() {
+		$topic_id = $this->factory->topic->create( array( 'post_status' => bbp_get_closed_status_id() ) );
+
+		wp_trash_post( $topic_id );
+		bbp_spam_topic( $topic_id );
+		wp_trash_post( $topic_id );
+		bbp_spam_topic( $topic_id );
+
+		bbp_unspam_topic( $topic_id );
+		wp_untrash_post( $topic_id );
+		$this->assertSame( bbp_get_spam_status_id(), get_post_status( $topic_id ) );
+
+		bbp_unspam_topic( $topic_id );
+		$this->assertSame( bbp_get_trash_status_id(), get_post_status( $topic_id ) );
+		wp_untrash_post( $topic_id );
+		$this->assertSame( bbp_get_closed_status_id(), get_post_status( $topic_id ) );
+		$this->assertFalse( metadata_exists( 'post', $topic_id, '_bbp_spam_meta_status' ) );
+		$this->assertFalse( metadata_exists( 'post', $topic_id, '_bbp_spam_meta_trash' ) );
 	}
 }
