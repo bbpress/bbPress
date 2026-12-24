@@ -202,6 +202,63 @@ class BBP_Tests_Replies_Functions_Permissions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_reply_enforce_visibility
+	 * @covers ::bbp_current_user_can_access_create_reply_form
+	 * @covers ::bbp_edit_reply_handler
+	 */
+	public function test_reply_edit_respects_parent_topic_visibility() {
+		$user_id  = $this->factory->user->create( array( 'role' => bbp_get_participant_role() ) );
+		$forum_id = $this->factory->forum->create();
+		$topic_id = $this->factory->topic->create(
+			array(
+				'post_parent' => $forum_id,
+				'topic_meta'  => array( 'forum_id' => $forum_id ),
+			)
+		);
+		$reply_id = $this->factory->reply->create(
+			array(
+				'post_author'  => $user_id,
+				'post_parent'  => $topic_id,
+				'post_content' => 'Original reply.',
+				'reply_meta'   => array( 'forum_id' => $forum_id, 'topic_id' => $topic_id ),
+			)
+		);
+
+		bbp_unapprove_topic( $topic_id );
+		$moderator_id = $this->factory->user->create();
+		bbp_set_user_role( $moderator_id, bbp_get_moderator_role() );
+		$this->set_current_user( $moderator_id );
+
+		// WordPress resets the public query variables between tests.
+		$GLOBALS['wp']->add_query_var( bbp_get_edit_rewrite_id() );
+		$this->go_to( bbp_get_reply_edit_url( $reply_id ) );
+
+		$this->assertTrue( bbp_is_reply_edit() );
+		$this->assertSame( $reply_id, bbp_get_reply_id() );
+		bbp_reply_enforce_visibility();
+		$this->assertFalse( is_404() );
+		$this->assertTrue( bbp_current_user_can_access_create_reply_form() );
+
+		$this->set_current_user( $user_id );
+		$this->assertFalse( current_user_can( 'read_topic', $topic_id ) );
+		$this->assertFalse( bbp_current_user_can_access_create_reply_form() );
+
+		bbp_reply_enforce_visibility();
+		$this->assertTrue( is_404() );
+		$this->assertFalse( bbp_is_reply_edit() );
+
+		bbpress()->errors = new WP_Error();
+		$this->assertFalse( $this->submit_reply_edit( $reply_id, 'Updated reply.' ) );
+		$this->assertContains( 'bbp_edit_reply_topic_read', bbpress()->errors->get_error_codes() );
+		$this->assertSame( 'Original reply.', get_post_field( 'post_content', $reply_id ) );
+
+		bbpress()->errors = new WP_Error();
+		$this->assertFalse( $this->submit_reply_edit( $reply_id, '' ) );
+		$this->assertContains( 'bbp_edit_reply_topic_read', bbpress()->errors->get_error_codes() );
+		$this->assertContains( 'bbp_edit_reply_content', bbpress()->errors->get_error_codes() );
+	}
+
+	/**
 	 * @covers ::bbp_edit_reply_handler
 	 */
 	public function test_participant_cannot_edit_reply_after_parent_topic_requires_password() {

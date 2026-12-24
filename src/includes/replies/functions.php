@@ -621,6 +621,11 @@ function bbp_edit_reply_handler( $action = '' ) {
 
 	$topic_id = bbp_get_reply_topic_id( $reply_id );
 
+	// User cannot read parent topic ID
+	if ( ! current_user_can( 'read_topic', $topic_id ) ) {
+		bbp_add_error( 'bbp_edit_reply_topic_read', __( '<strong>Error</strong>: You do not have the capability to read or create new replies in this topic.', 'bbpress' ) );
+	}
+
 	/** Topic Forum ***********************************************************/
 
 	$forum_id = bbp_get_topic_forum_id( $topic_id );
@@ -2323,16 +2328,22 @@ function _bbp_has_replies_where( $where = '', $query = false ) {
  * @since 2.6.20 bbPress (r8013)
  */
 function bbp_reply_enforce_visibility() {
+	$is_edit = bbp_is_reply_edit();
 
-	// Bail if this is not a single reply request.
-	if ( ! bbp_is_single_reply() ) {
+	if ( ! $is_edit && ! bbp_is_single_reply() ) {
 		return;
 	}
 
 	$reply_id = bbp_get_reply_id();
 	$topic_id = bbp_get_reply_topic_id( $reply_id );
 
-	if ( ( ! bbp_is_reply_public( $reply_id ) && ! current_user_can( 'read_reply', $reply_id ) ) || ( ! bbp_is_topic_public( $topic_id ) && ! current_user_can( 'read_topic', $topic_id ) ) ) {
+	if ( ! bbp_is_reply_public( $reply_id ) && ! current_user_can( 'read_reply', $reply_id ) ) {
+		bbp_set_404();
+		return;
+	}
+
+	// Editing always requires the same topic access as saving.
+	if ( ( $is_edit || ! bbp_is_topic_public( $topic_id ) ) && ! current_user_can( 'read_topic', $topic_id ) ) {
 		bbp_set_404();
 	}
 }
