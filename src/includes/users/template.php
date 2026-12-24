@@ -4434,10 +4434,14 @@ function bbp_current_user_can_access_create_reply_form() {
 		$retval = false;
 	}
 
-	// Check the current password before opening an existing reply for editing.
+	// Check access even when the edit form is rendered outside the reply page.
 	if ( $retval && bbp_is_reply_edit() ) {
 		$reply_id = bbp_get_reply_id();
-		if ( ! current_user_can( 'moderate', $reply_id ) && bbp_get_password_required_id( $reply_id ) ) {
+		$topic_id = bbp_get_reply_topic_id( $reply_id );
+
+		if ( ! current_user_can( 'read_topic', $topic_id ) ) {
+			$retval = false;
+		} elseif ( ! current_user_can( 'moderate', $reply_id ) && bbp_get_password_required_id( $reply_id ) ) {
 			$retval = false;
 		}
 	}
