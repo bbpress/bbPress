@@ -220,7 +220,7 @@ if ( ! bbp_is_single_forum() ) : ?>
 
 						<p>
 
-							<label for="bbp_stick_topic"><?php esc_html_e( 'Topic Type:', 'bbpress' ); ?></label><br />
+							<label for="bbp_stick_topic_select"><?php esc_html_e( 'Topic Type:', 'bbpress' ); ?></label><br />
 
 							<?php bbp_form_topic_type_dropdown(); ?>
 
@@ -244,7 +244,7 @@ if ( ! bbp_is_single_forum() ) : ?>
 
 						<p>
 
-							<label for="bbp_topic_status"><?php esc_html_e( 'Topic Status:', 'bbpress' ); ?></label><br />
+							<label for="bbp_topic_status_select"><?php esc_html_e( 'Topic Status:', 'bbpress' ); ?></label><br />
 
 							<?php bbp_form_topic_status_dropdown(); ?>
 
