@@ -1591,7 +1591,7 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
-	public function test_the_content_configures_editor_hooks_and_removes_textarea_escaping() {
+	public function test_the_content_configures_editor_hooks_and_restores_textarea_escaping() {
 		$plugins_seen  = false;
 		$buttons_seen  = false;
 		$quicktags_seen = false;
@@ -1654,9 +1654,9 @@ class BBP_Tests_Common_Template extends BBP_UnitTestCase {
 		$this->assertFalse( has_filter( 'teeny_mce_plugins', 'bbp_get_tiny_mce_plugins' ) );
 		$this->assertFalse( has_filter( 'teeny_mce_buttons', 'bbp_get_teeny_mce_buttons' ) );
 		$this->assertFalse( has_filter( 'quicktags_settings', 'bbp_get_quicktags_settings' ) );
-		$this->assertFalse( has_filter( 'bbp_get_form_forum_content', 'esc_textarea' ) );
-		$this->assertFalse( has_filter( 'bbp_get_form_topic_content', 'esc_textarea' ) );
-		$this->assertFalse( has_filter( 'bbp_get_form_reply_content', 'esc_textarea' ) );
+		$this->assertSame( 10, has_filter( 'bbp_get_form_forum_content', 'esc_textarea' ) );
+		$this->assertSame( 10, has_filter( 'bbp_get_form_topic_content', 'esc_textarea' ) );
+		$this->assertSame( 10, has_filter( 'bbp_get_form_reply_content', 'esc_textarea' ) );
 	}
 
 	/**

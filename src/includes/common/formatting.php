@@ -355,17 +355,52 @@ function bbp_wrap_orphan_list_items( $content = '', $post_id = 0 ) {
 /**
  * Filter the topic or reply content and output code and pre tags.
  *
+ * On the registered bbPress pre-save hooks, input and output are WordPress-slashed.
+ * Direct calls outside those hooks use unslashed content.
+ *
  * @since 2.3.0 bbPress (r4642)
  *
  * @param string $content Topic and reply content.
  * @return string Partially encoded content.
  */
 function bbp_code_trick( $content = '' ) {
+	// The registered pre-save filters receive WordPress-slashed input.
+	$slashed = in_array(
+		current_filter(),
+		array(
+			'bbp_new_forum_pre_content',
+			'bbp_new_topic_pre_content',
+			'bbp_new_reply_pre_content',
+			'bbp_edit_forum_pre_content',
+			'bbp_edit_topic_pre_content',
+			'bbp_edit_reply_pre_content',
+		),
+		true
+	);
+	if ( $slashed ) {
+		$content = wp_unslash( $content );
+	}
 	$content = str_replace( array( "\r\n", "\r" ), "\n", $content );
-	$content = preg_replace_callback('|(`)(.*?)`|',      'bbp_encode_callback', $content ) ?? $content;
-	$content = preg_replace_callback( "!(^|\n)`(.*?)`!s", 'bbp_encode_callback', $content ) ?? $content;
 
-	return $content;
+	// Quotes delimit attribute values only after an equals sign.
+	$attributes = '(?:[\t\n\f /]++|[^\t\n\f />][^\t\n\f />=]*+'
+		. '(?:[\t\n\f ]*+=[\t\n\f ]*+'
+		. '(?:"[^"]*+(?:"|\z)|\'[^\']*+(?:\'|\z)|[^\t\n\f >]*+))?+)*+';
+
+	// A code span may open in text, never inside existing markup.
+	// Groups 1 and 2 retain the callback's inline and block arguments.
+	$markup = '(?is:'
+		. '<!--(?:-?>|.*?(?:--!?>|\z))'
+		. '|<(?:[!?]|/[^a-z>])[^>]*+(?:>|\z)'
+		. '|<(?:(iframe|noembed|noframes|script|style|textarea|title|xmp)(?=[\t\n\f />])'
+		. '|/?[a-z][^\t\n\f />]*+)' . $attributes
+		. '(?:>(?(3).*?(?=</\3[\t\n\f />]|\z))|\z)'
+		. ')(*SKIP)(*F)';
+
+	$content = preg_replace_callback( '~(`)(.*?)`|' . $markup . '~', 'bbp_encode_callback', $content ) ?? $content;
+	$content = preg_replace_callback( '~(^|\n)`(.*?)`|' . $markup . '~s', 'bbp_encode_callback', $content ) ?? $content;
+
+	return $slashed ? wp_slash( $content ) : $content;
 }
 
 /**
@@ -487,8 +522,8 @@ function bbp_encode_callback( $matches = array() ) {
  */
 function bbp_decode_callback( $matches = array() ) {
 
-	// Keep unambiguous HTML when code already contains the shorthand delimiter.
-	if ( false !== strpos( $matches[2], '`' ) ) {
+	// Unfiltered saves cannot safely restore decoded shorthand.
+	if ( current_user_can( 'unfiltered_html' ) || ( false !== strpos( $matches[2], '`' ) ) ) {
 		$content = str_replace( '<br />', '<coded_br />', $matches[2] );
 		$content = str_replace( '<p>',    '<coded_p>',    $content );
 		$content = str_replace( '</p>',   '</coded_p>',   $content );

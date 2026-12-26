@@ -519,7 +519,7 @@ class BBP_Tests_Common_Formatting extends BBP_UnitTestCase {
 		remove_filter( $filter, 'bbp_filter_kses', 30 );
 
 		try {
-			return apply_filters( $filter, $form );
+			return wp_unslash( apply_filters( $filter, wp_slash( $form ) ) );
 		} finally {
 			add_filter( $filter, 'bbp_encode_bad', 10 );
 			add_filter( $filter, 'bbp_filter_kses', 30 );

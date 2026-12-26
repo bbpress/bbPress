@@ -2514,17 +2514,18 @@ function bbp_get_the_content( $args = array() ) {
 		$context = 'topic';
 	}
 
-	// If using tinymce, remove our escaping and trust tinymce
-	if ( bbp_use_wp_editor() && ( false !== $tinymce ) ) {
-		remove_filter( 'bbp_get_form_forum_content', 'esc_textarea' );
-		remove_filter( 'bbp_get_form_topic_content', 'esc_textarea' );
-		remove_filter( 'bbp_get_form_reply_content', 'esc_textarea' );
-	}
-
-	// Assume we are not editing
+	// Keep form filters intact for other editors and textarea consumers.
+	$use_wp_editor    = bbp_use_wp_editor();
 	$content_callback = 'bbp_get_form_' . $context . '_content';
 	$post_content     = is_callable( $content_callback ) ? call_user_func( $content_callback ) : '';
 	$post_content     = bbp_parse_string( $post_content );
+
+	$editor_content = $post_content;
+
+	// Undo the form getter's textarea escaping before WordPress formats it.
+	if ( $use_wp_editor && ( false !== has_filter( $content_callback, 'esc_textarea' ) ) ) {
+		$editor_content = htmlspecialchars_decode( $post_content, ENT_QUOTES );
+	}
 
 	// Start an output buffer
 	ob_start();
@@ -2535,7 +2536,7 @@ function bbp_get_the_content( $args = array() ) {
 	}
 
 	// Use TinyMCE if available
-	if ( bbp_use_wp_editor() ) {
+	if ( $use_wp_editor ) {
 
 		// Enable additional TinyMCE plugins before outputting the editor
 		add_filter( 'tiny_mce_plugins', 'bbp_get_tiny_mce_plugins' );
@@ -2557,12 +2558,24 @@ function bbp_get_the_content( $args = array() ) {
 			'dfw'               => (bool) $r['dfw'],
 		);
 
+		// TinyMCE may be disabled by the user or filtered WordPress settings.
+		// Register the same formatter WordPress uses, so it runs exactly once.
+		$had_editor_formatter = 10 === has_filter( 'the_editor_content', 'format_for_editor' );
+		add_filter( 'the_editor_content', 'format_for_editor', 10, 2 );
+
 		// Output the editor
 		wp_editor(
-			$post_content,
+			$editor_content,
 			'bbp_' . $context . '_content',
 			$editor_settings
 		);
+
+		// WordPress removes its formatter when TinyMCE is active.
+		if ( $had_editor_formatter ) {
+			add_filter( 'the_editor_content', 'format_for_editor', 10, 2 );
+		} else {
+			remove_filter( 'the_editor_content', 'format_for_editor', 10 );
+		}
 
 		// Remove additional TinyMCE plugins after outputting the editor
 		remove_filter( 'tiny_mce_plugins', 'bbp_get_tiny_mce_plugins' );
