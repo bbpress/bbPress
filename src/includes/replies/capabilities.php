@@ -87,6 +87,19 @@ function bbp_map_reply_meta_caps( $caps = array(), $cap = '', $user_id = 0, $arg
 				$_post = bbp_get_post_by_id( $args[0] );
 				if ( ! empty( $_post ) ) {
 
+					// Reading the parent topic also checks its forum and ancestors.
+					$topic_id = bbp_get_reply_topic_id( $_post->ID );
+					if ( ! bbp_is_topic( $topic_id ) ) {
+						// Let keymasters read orphaned content for repair.
+						$caps = array( 'keep_gate' );
+						break;
+					}
+
+					if ( ! user_can( $user_id, 'read_topic', $topic_id ) ) {
+						$caps = array( 'do_not_allow' );
+						break;
+					}
+
 					// Get post type object
 					$post_type = get_post_type_object( $_post->post_type );
 

@@ -192,6 +192,7 @@ Development for the next bbPress release is in progress. See the active
 
 ### Security
 
+- Improved read permission checks for topics and replies in restricted forums.
 - Improved code formatting during front-end edits.
 - Improved permission checks when editing replies.
 - Improved access checks for forum notifications.
