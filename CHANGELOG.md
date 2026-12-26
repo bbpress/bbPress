@@ -28,6 +28,7 @@ Development for the next bbPress release is in progress. See the active
 
 - Improved code formatting during front-end edits.
 - Improved permission checks when editing replies.
+- Improved access checks for forum notifications.
 
 ## 2.6.25 - 2026-12-19
 

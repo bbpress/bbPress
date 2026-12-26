@@ -2196,6 +2196,108 @@ class BBP_Tests_Extend_BuddyPress_Groups extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider group_reply_notification_recipients
+	 * @covers ::bbp_buddypress_add_notification
+	 * @covers ::bbp_format_buddypress_notifications
+	 * @covers ::bbp_buddypress_filter_reply_notification_user_ids
+	 */
+	public function test_group_reply_notifications_require_current_access( $topic_author_leaves ) {
+		$author_id = $this->factory->user->create();
+		$member_id = $this->factory->user->create();
+		$former_id = $this->factory->user->create();
+		$group_id  = $this->bp_factory->group->create( array(
+			'creator_id' => $author_id,
+			'status'     => 'private'
+		) );
+		$forum_id  = $this->factory->forum->create( array( 'post_status' => bbp_get_hidden_status_id() ) );
+
+		bbp_set_user_role( $author_id, bbp_get_participant_role() );
+		bbp_set_user_role( $member_id, bbp_get_participant_role() );
+		bbp_set_user_role( $former_id, bbp_get_participant_role() );
+		groups_join_group( $group_id, $member_id );
+		groups_join_group( $group_id, $former_id );
+		$this->attach_forum_to_group( $forum_id, $group_id );
+		$this->set_group_context( $group_id, $author_id );
+
+		$topic_id = $this->factory->topic->create( array(
+			'post_parent' => $forum_id,
+			'post_author' => $topic_author_leaves ? $former_id : $member_id
+		) );
+		$reply_to = $this->factory->reply->create( array(
+			'post_parent' => $topic_id,
+			'post_author' => $topic_author_leaves ? $member_id : $former_id
+		) );
+
+		$reply_id = $this->factory->reply->create( array(
+			'post_parent' => $topic_id,
+			'post_author' => $author_id
+		) );
+
+		// Both authors can receive a notification while they are members
+		$recipients = array( $member_id, $former_id );
+		$this->assertSame( $recipients, bbp_buddypress_filter_reply_notification_user_ids( $recipients, $reply_id, $topic_id ) );
+
+		// Only the remaining member should be notified
+		$this->assertTrue( groups_leave_group( $group_id, $former_id ) );
+		bbp_buddypress_add_notification( $reply_id, $topic_id, $forum_id, array(), $author_id, false, $reply_to );
+
+		$component = bbp_get_component_name();
+		$action    = 'bbp_new_reply_' . $topic_id;
+		$rows      = BP_Notifications_Notification::get( array(
+			'item_id'          => $reply_id,
+			'component_name'   => $component,
+			'component_action' => $action
+		) );
+		$this->assertSame( array( $member_id ), wp_list_pluck( $rows, 'user_id' ) );
+
+		// Either recipient should see the new reply author
+		$row = reset( $rows );
+		$this->assertSame( $author_id, $row->secondary_item_id );
+
+		// A viewer without access cannot see an eligible recipient's notification
+		$text = 'This notification is no longer available.';
+		$this->set_current_user( $former_id );
+		$this->assertSame( $text, bbp_format_buddypress_notifications( '', $reply_id, $row->secondary_item_id, 1, 'string', $action, $component, $row->id ) );
+
+		// Recheck access when formatting an existing notification
+		$this->set_current_user( $member_id );
+		$notice = bbp_format_buddypress_notifications( '', $reply_id, $row->secondary_item_id, 1, 'object', $action, $component, $row->id );
+		$this->assertStringContainsString( bbp_get_topic_title( $topic_id ), $notice['text'] );
+		$this->assertStringContainsString( 'from ' . bp_core_get_user_displayname( $author_id ), $notice['text'] );
+		$this->assertNotEmpty( $notice['link'] );
+
+		$this->assertTrue( groups_leave_group( $group_id, $member_id ) );
+		$this->assertSame( $text, bbp_format_buddypress_notifications( '', $reply_id, $row->secondary_item_id, 1, 'string', $action, $component, $row->id ) );
+
+		// A privileged viewer must not restore the recipient's access
+		$this->set_current_user( $author_id );
+		$this->assertSame(
+			array( 'text' => $text, 'link' => '' ),
+			bbp_format_buddypress_notifications( '', $reply_id, $row->secondary_item_id, 2, 'object', $action, $component, $row->id )
+		);
+
+		// Closing the topic still lets a returning member read the saved notification
+		$this->assertTrue( groups_join_group( $group_id, $member_id ) );
+		bbp_close_topic( $topic_id );
+		$this->assertTrue( bbp_is_topic_closed( $topic_id ) );
+		$this->assertFalse( bbp_is_reply_published( $reply_id ) );
+		$this->set_current_user( $member_id );
+		$notifications = bp_notifications_get_notifications_for_user( $member_id, 'object' );
+		$matches       = wp_list_filter( $notifications, array( 'component_action' => $action ) );
+		$this->assertCount( 1, $matches );
+		$restored = reset( $matches );
+		$this->assertSame( $notice['text'], $restored->content );
+		$this->assertNotEmpty( $restored->href );
+	}
+
+	public function group_reply_notification_recipients() {
+		return array(
+			'topic author leaves'        => array( true ),
+			'parent reply author leaves' => array( false )
+		);
+	}
+
+	/**
 	 * @covers ::BBP_Forums_Group_Extension::subscription_user_can_view_forum
 	 * @covers ::bbp_filter_subscription_user_ids
 	 */

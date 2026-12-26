@@ -43,21 +43,115 @@ function bbp_filter_notifications_get_registered_components( $component_names = 
 }
 
 /**
+ * Filter users by current access to a reply notification.
+ *
+ * @since 2.6.26 bbPress (r8824)
+ * @access private
+ *
+ * @param int[] $user_ids Recipient or viewer IDs.
+ * @param int   $reply_id Reply ID.
+ * @param int   $topic_id Topic ID.
+ * @return array<array-key, int|string> Users who can read this reply.
+ */
+function bbp_buddypress_filter_reply_notification_user_ids( $user_ids, $reply_id, $topic_id ) {
+	$user_ids = array_filter( $user_ids );
+
+	// In 2.6 the public status checks below do not check the post types
+	if ( empty( $user_ids ) || ! bbp_is_reply( $reply_id ) || ! bbp_is_topic( $topic_id ) ) {
+		return array();
+	}
+
+	if ( ! bbp_is_reply_public( $reply_id ) || ! bbp_is_topic_public( $topic_id ) ) {
+		return array();
+	}
+
+	// Use the current parent forum, even if the topic has moved
+	$forum_id = bbp_get_topic_forum_id( $topic_id );
+	if ( ! bbp_is_forum( $forum_id ) ) {
+		return array();
+	}
+
+	// Share the subscription mailer's permission and group membership checks
+	return bbp_filter_subscription_user_ids( $user_ids, $forum_id, $topic_id, $reply_id );
+}
+
+/**
+ * Get the recipient of a stored BuddyPress notification.
+ *
+ * @since 2.6.26 bbPress (r8824)
+ * @access private
+ *
+ * @param int|string $id Notification ID.
+ * @return int Recipient ID, or zero if unavailable.
+ */
+function bbp_buddypress_get_notification_user_id( $id ) {
+
+	// Older BuddyPress versions pass grouped notification IDs as decimal strings
+	$notification_id = (int) $id;
+	$id_string       = (string) $notification_id;
+	if ( ( $notification_id < 1 ) || ( $id_string !== (string) $id ) ) {
+		return 0;
+	}
+
+	// The notifications screen already has the current row
+	$loop = buddypress()->notifications->query_loop ?? null;
+	if ( ( $loop instanceof BP_Notifications_Template ) && $loop->in_the_loop ) {
+		$row_id  = $loop->notification->id ?? 0;
+		$user_id = $loop->notification->user_id ?? null;
+
+		if ( ( $notification_id === $row_id ) && is_int( $user_id ) ) {
+			return $user_id;
+		}
+	}
+
+	// Reuse the viewer's grouped toolbar notifications
+	$viewer_id = get_current_user_id();
+	if ( $viewer_id && function_exists( 'bp_notifications_get_grouped_notifications_for_user' ) ) {
+		foreach ( bp_notifications_get_grouped_notifications_for_user( $viewer_id ) as $row ) {
+			if ( ! ( $row instanceof stdClass ) || ! isset( $row->id, $row->user_id ) ) {
+				continue;
+			}
+
+			// Match either database representation without a loose comparison
+			if ( ( $row->id !== $notification_id ) && ( $row->id !== $id_string ) ) {
+				continue;
+			}
+
+			if ( is_int( $row->user_id ) ) {
+				return $row->user_id;
+			}
+
+			// Only accept strings that convert to an integer without losing digits
+			if ( is_string( $row->user_id ) ) {
+				$user_id = (int) $row->user_id;
+
+				if ( ( $user_id > 0 ) && ( (string) $user_id === $row->user_id ) ) {
+					return $user_id;
+				}
+			}
+		}
+	}
+
+	// Look up the recipient if neither the active row nor a group matched
+	return (int) bp_notifications_get_notification( $notification_id )->user_id;
+}
+
+/**
  * Format the BuddyBar/Toolbar notifications
  *
  * @since 2.5.0 bbPress (r5155)
  *
  * @package bbPress
  *
- * @param string $content               Component action. Deprecated. Do not do checks against this! Use
- *                                      the 6th parameter instead - $component_action_name.
- * @param int    $item_id               Notification item ID.
- * @param int    $secondary_item_id     Notification secondary item ID.
- * @param int    $action_item_count     Number of notifications with the same action.
- * @param string $format                Format of return. Either 'string' or 'object'.
- * @param string $component_action_name Canonical notification action.
- * @param string $component_name        Notification component ID.
- * @param int    $id                    Notification ID.
+ * @param string          $content               Component action. Deprecated. Do not do checks against this! Use
+ *                                               the 6th parameter instead - $component_action_name.
+ * @param int|string      $item_id               Notification item ID.
+ * @param int|string      $secondary_item_id     Notification secondary item ID.
+ * @param int|string|null $action_item_count     Number of notifications with the same action, or null if unknown.
+ * @param string          $format                Format of return. Either 'string' or 'object'.
+ * @param string          $component_action_name Canonical notification action.
+ * @param string          $component_name        Notification component ID.
+ * @param int|string      $id                    Notification ID.
  */
 function bbp_format_buddypress_notifications( $content, $item_id, $secondary_item_id, $action_item_count, $format, $component_action_name, $component_name, $id ) {
 
@@ -66,8 +160,31 @@ function bbp_format_buddypress_notifications( $content, $item_id, $secondary_ite
 		return $content;
 	}
 
+	// A saved notification can outlive access to the discussion
+	$reply_id  = (int) $item_id;
+	$topic_id  = bbp_get_reply_topic_id( $reply_id );
+	$viewer_id = get_current_user_id();
+	$can_view  = (bool) bbp_buddypress_filter_reply_notification_user_ids( array( $viewer_id ), $reply_id, $topic_id );
+
+	// BuddyPress can also format another user's notifications
+	if ( $can_view && ! empty( $id ) ) {
+		$recipient_id = bbp_buddypress_get_notification_user_id( $id );
+
+		if ( $viewer_id !== $recipient_id ) {
+			$can_view = (bool) bbp_buddypress_filter_reply_notification_user_ids( array( $recipient_id ), $reply_id, $topic_id );
+		}
+	}
+
+	if ( ! $can_view ) {
+		$text = esc_html__( 'This notification is no longer available.', 'bbpress' );
+
+		return ( 'string' === $format ) ? $text : array(
+			'text' => $text,
+			'link' => ''
+		);
+	}
+
 	// New reply notifications
-	$topic_id    = bbp_get_reply_topic_id( $item_id );
 	$topic_title = bbp_get_topic_title( $topic_id );
 	$topic_link  = wp_nonce_url(
 		add_query_arg(
@@ -75,13 +192,13 @@ function bbp_format_buddypress_notifications( $content, $item_id, $secondary_ite
 				'action'   => 'bbp_mark_read',
 				'topic_id' => $topic_id
 			),
-			bbp_get_reply_url( $item_id )
+			bbp_get_reply_url( $reply_id )
 		),
 		'bbp_mark_topic_' . $topic_id
 	);
 
-	// Cast to int
-	$action_item_count = (int) $action_item_count;
+	// Default to one notification when the count is unknown
+	$action_item_count = (int) ( $action_item_count ?? 1 );
 
 	// Multiple
 	if ( $action_item_count > 1 ) {
@@ -109,7 +226,7 @@ function bbp_format_buddypress_notifications( $content, $item_id, $secondary_ite
 				esc_html__( 'You have %1$d new reply to %2$s from %3$s', 'bbpress' ),
 				$action_item_count,
 				$topic_title,
-				bp_core_get_user_displayname( $secondary_item_id )
+				bp_core_get_user_displayname( (int) $secondary_item_id )
 			)
 			: sprintf(
 				/* translators: 1: Number of replies, 2: Topic title */
@@ -163,40 +280,38 @@ function bbp_buddypress_add_notification( $reply_id = 0, $topic_id = 0, $forum_i
 		return;
 	}
 
-	// Bail if the reply is not published
-	if ( ! bbp_is_reply_published( $reply_id ) ) {
+	// Only notify authors of the published reply's own topic
+	$parent_id = bbp_get_reply_topic_id( $reply_id );
+	if ( ( $parent_id !== (int) $topic_id ) || ! bbp_is_reply_published( $reply_id ) ) {
 		return;
 	}
 
-	// Get author information
-	$topic_author_id   = bbp_get_topic_author_id( $topic_id );
-	$secondary_item_id = $author_id;
+	// The topic and parent reply can have the same author
+	$recipients = array( bbp_get_topic_author_id( $topic_id ) );
 
-	// Hierarchical replies
 	if ( ! empty( $reply_to ) ) {
-		$reply_to_item_id = bbp_get_topic_author_id( $reply_to );
+		$recipients[] = bbp_get_topic_author_id( $reply_to );
 	}
 
-	// Get some reply information
+	// Exclude the new reply author and filter the remaining recipients together
+	$recipients = array_unique( $recipients );
+	$recipients = array_diff( $recipients, array( $author_id ) );
+	$recipients = bbp_buddypress_filter_reply_notification_user_ids( $recipients, $reply_id, $topic_id );
+
+	if ( empty( $recipients ) ) {
+		return;
+	}
+
 	$args = array(
-		'user_id'          => $topic_author_id,
-		'item_id'          => $reply_id,
-		'component_name'   => bbp_get_component_name(),
-		'component_action' => 'bbp_new_reply_' . $topic_id,
-		'date_notified'    => get_post( $reply_id )->post_date,
+		'item_id'           => $reply_id,
+		'secondary_item_id' => $author_id,
+		'component_name'    => bbp_get_component_name(),
+		'component_action'  => 'bbp_new_reply_' . $topic_id,
+		'date_notified'     => get_post( $reply_id )->post_date,
 	);
 
-	// Notify the topic author if not the current reply author
-	if ( $author_id !== $topic_author_id ) {
-		$args['secondary_item_id'] = $secondary_item_id;
-
-		bp_notifications_add_notification( $args );
-	}
-
-	// Notify the immediate reply author if not the current reply author
-	if ( ! empty( $reply_to ) && ( $author_id !== $reply_to_item_id ) ) {
-		$args['user_id']           = $reply_to_item_id;
-		$args['secondary_item_id'] = $topic_author_id;
+	foreach ( $recipients as $user_id ) {
+		$args['user_id'] = $user_id;
 
 		bp_notifications_add_notification( $args );
 	}
