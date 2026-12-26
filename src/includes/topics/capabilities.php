@@ -103,6 +103,19 @@ function bbp_map_topic_meta_caps( $caps = array(), $cap = '', $user_id = 0, $arg
 				$_post = get_post( $args[0] );
 				if ( ! empty( $_post ) ) {
 
+					// Check the forum before the topic's own status.
+					$forum_id = bbp_get_topic_forum_id( $_post->ID );
+					if ( ! bbp_is_forum( $forum_id ) ) {
+						// Let keymasters read orphaned content for repair.
+						$caps = array( 'keep_gate' );
+						break;
+					}
+
+					if ( bbp_is_forum_restricted_for_user( $forum_id, $user_id ) ) {
+						$caps = array( 'do_not_allow' );
+						break;
+					}
+
 					// Get caps for post type object
 					$post_type = get_post_type_object( $_post->post_type );
 

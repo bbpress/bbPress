@@ -923,7 +923,7 @@ class BBP_Tests_Replies_Functions_Permissions extends BBP_UnitTestCase {
 		$this->set_current_user( $user_id );
 		bbpress()->errors = new WP_Error();
 
-		$this->assertTrue( current_user_can( 'read_topic', $topic_id ) );
+		$this->assertFalse( current_user_can( 'read_topic', $topic_id ) );
 		$this->assertFalse( current_user_can( 'read_forum', $hidden_forum_id ) );
 		$this->assertTrue( current_user_can( 'read_forum', $public_forum_id ) );
 
@@ -967,7 +967,7 @@ class BBP_Tests_Replies_Functions_Permissions extends BBP_UnitTestCase {
 		$this->set_current_user( $user_id );
 		bbpress()->errors = new WP_Error();
 
-		$this->assertTrue( current_user_can( 'read_topic', $topic_id ) );
+		$this->assertFalse( current_user_can( 'read_topic', $topic_id ) );
 		$this->assertFalse( current_user_can( 'read_forum', $child_forum_id ) );
 		$this->assertTrue( current_user_can( 'read_forum', $public_forum_id ) );
 
