@@ -174,7 +174,7 @@ if ( bbp_is_forum_edit() ) : ?>
 					do_action( 'bbp_theme_before_forum_form_type' ); ?>
 
 					<p>
-						<label for="bbp_forum_type"><?php esc_html_e( 'Forum Type:', 'bbpress' ); ?></label><br />
+						<label for="bbp_forum_type_select"><?php esc_html_e( 'Forum Type:', 'bbpress' ); ?></label><br />
 						<?php bbp_form_forum_type_dropdown(); ?>
 					</p>
 
@@ -195,7 +195,7 @@ if ( bbp_is_forum_edit() ) : ?>
 					do_action( 'bbp_theme_before_forum_form_status' ); ?>
 
 					<p>
-						<label for="bbp_forum_status"><?php esc_html_e( 'Status:', 'bbpress' ); ?></label><br />
+						<label for="bbp_forum_status_select"><?php esc_html_e( 'Status:', 'bbpress' ); ?></label><br />
 						<?php bbp_form_forum_status_dropdown(); ?>
 					</p>
 
@@ -216,7 +216,7 @@ if ( bbp_is_forum_edit() ) : ?>
 					do_action( 'bbp_theme_before_forum_visibility_status' ); ?>
 
 					<p>
-						<label for="bbp_forum_visibility"><?php esc_html_e( 'Visibility:', 'bbpress' ); ?></label><br />
+						<label for="bbp_forum_visibility_select"><?php esc_html_e( 'Visibility:', 'bbpress' ); ?></label><br />
 						<?php bbp_form_forum_visibility_dropdown(); ?>
 					</p>
 

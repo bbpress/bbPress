@@ -219,7 +219,7 @@ if ( bbp_is_reply_edit() ) : ?>
 							do_action( 'bbp_theme_before_reply_form_status' ); ?>
 
 							<p>
-								<label for="bbp_reply_status"><?php esc_html_e( 'Reply Status:', 'bbpress' ); ?></label><br />
+								<label for="bbp_reply_status_select"><?php esc_html_e( 'Reply Status:', 'bbpress' ); ?></label><br />
 								<?php bbp_form_reply_status_dropdown(); ?>
 							</p>
 

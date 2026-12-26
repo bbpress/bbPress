@@ -504,7 +504,7 @@ function bbp_topic_metabox( $post ) {
 
 	<p>
 		<strong class="label"><?php esc_html_e( 'Type:', 'bbpress' ); ?></strong>
-		<label class="screen-reader-text" for="bbp_stick_topic"><?php esc_html_e( 'Topic Type', 'bbpress' ); ?></label>
+		<label class="screen-reader-text" for="bbp_stick_topic_select"><?php esc_html_e( 'Topic Type', 'bbpress' ); ?></label>
 		<?php bbp_form_topic_type_dropdown( array( 'topic_id' => $post->ID ) ); ?>
 	</p>
 
@@ -517,7 +517,7 @@ function bbp_topic_metabox( $post ) {
 	<p>
 		<strong class="label"><?php esc_html_e( 'Status:', 'bbpress' ); ?></strong>
 		<input type="hidden" name="hidden_post_status" id="hidden_post_status" value="<?php echo esc_attr( ( 'auto-draft' === $post->post_status ) ? 'draft' : $post->post_status ); ?>" />
-		<label class="screen-reader-text" for="bbp_open_close_topic"><?php esc_html_e( 'Select whether to open or close the topic.', 'bbpress' ); ?></label>
+		<label class="screen-reader-text" for="post_status_select"><?php esc_html_e( 'Select whether to open or close the topic.', 'bbpress' ); ?></label>
 		<?php bbp_form_topic_status_dropdown(
 			array(
 				'select_id' => 'post_status',
@@ -601,7 +601,7 @@ function bbp_reply_metabox( $post ) {
 	<p>
 		<strong class="label"><?php esc_html_e( 'Status:', 'bbpress' ); ?></strong>
 		<input type="hidden" name="hidden_post_status" id="hidden_post_status" value="<?php echo esc_attr( ( 'auto-draft' === $post->post_status ) ? 'draft' : $post->post_status ); ?>" />
-		<label class="screen-reader-text" for="post_status"><?php esc_html_e( 'Select what status to give the reply.', 'bbpress' ); ?></label>
+		<label class="screen-reader-text" for="post_status_select"><?php esc_html_e( 'Select what status to give the reply.', 'bbpress' ); ?></label>
 		<?php bbp_form_reply_status_dropdown(
 			array(
 				'select_id' => 'post_status',
@@ -638,7 +638,7 @@ function bbp_reply_metabox( $post ) {
 
 	<p>
 		<strong class="label"><?php esc_html_e( 'Topic:', 'bbpress' ); ?></strong>
-		<label class="screen-reader-text" for="parent_id"><?php esc_html_e( 'Topic', 'bbpress' ); ?></label>
+		<label class="screen-reader-text" for="bbp_topic_id"><?php esc_html_e( 'Topic', 'bbpress' ); ?></label>
 		<input name="parent_id" id="bbp_topic_id" type="text" value="<?php echo esc_attr( (string) $reply_topic_id ); ?>" data-saved-topic-id="<?php echo esc_attr( (string) $reply_topic_id ); ?>" data-forum-id="<?php echo esc_attr( (string) $topic_forum_id ); ?>" data-reply-id="<?php echo esc_attr( (string) $post->ID ); ?>" data-forum-nonce="<?php echo esc_attr( wp_create_nonce( 'bbp_reply_topic_forum_' . $post->ID ) ); ?>" data-preview-error="<?php esc_attr_e( 'The forum could not be previewed.', 'bbpress' ); ?>" data-ajax-url="<?php echo esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'bbp_suggest_topic' ), admin_url( 'admin-ajax.php', 'relative' ) ), 'bbp_suggest_topic_nonce' ) ); ?>" />
 	</p>
 
