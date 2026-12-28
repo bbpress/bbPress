@@ -279,6 +279,48 @@ class BBP_Tests_Replies_Functions_Permissions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_reply_edit_link
+	 */
+	public function test_reply_edit_link_requires_access_to_the_parent_topic() {
+		$author_id    = $this->factory->user->create();
+		$moderator_id = $this->factory->user->create();
+		$keymaster_id = $this->factory->user->create();
+		bbp_set_user_role( $author_id, bbp_get_participant_role() );
+		bbp_set_user_role( $moderator_id, bbp_get_moderator_role() );
+		bbp_set_user_role( $keymaster_id, bbp_get_keymaster_role() );
+
+		$topic_id = $this->factory->topic->create( array( 'post_parent' => 0 ) );
+		$reply_id = $this->factory->reply->create( array(
+			'post_author' => $author_id,
+			'post_parent' => $topic_id,
+		) );
+		$args = array( 'id' => $reply_id );
+
+		$this->assertSame( 0, bbp_get_topic_forum_id( $topic_id ) );
+
+		foreach ( array( $author_id, $moderator_id ) as $user_id ) {
+			$this->set_current_user( $user_id );
+			$this->assertTrue( current_user_can( 'edit_reply', $reply_id ) );
+			$this->assertFalse( current_user_can( 'read_topic', $topic_id ) );
+			$this->assertNull( bbp_get_reply_edit_link( $args ) );
+			$this->assertStringNotContainsString( 'bbp-reply-edit-link', (string) bbp_get_reply_admin_links( $args ) );
+		}
+
+		// Keymasters can still reach the reply editor to repair the discussion.
+		$this->set_current_user( $keymaster_id );
+		$this->assertStringContainsString( 'bbp-reply-edit-link', bbp_get_reply_edit_link( $args ) );
+
+		// A valid forum in the topic metadata restores the author's access.
+		$forum_id = $this->factory->forum->create();
+		update_post_meta( $topic_id, '_bbp_forum_id', $forum_id );
+
+		$this->set_current_user( $author_id );
+		$this->assertSame( $forum_id, bbp_get_topic_forum_id( $topic_id ) );
+		$this->assertStringContainsString( 'bbp-reply-edit-link', bbp_get_reply_edit_link( $args ) );
+	}
+
+	/**
+	 * @covers ::bbp_get_reply_edit_link
 	 * @covers ::bbp_reply_enforce_visibility
 	 * @covers ::bbp_current_user_can_access_create_reply_form
 	 * @covers ::bbp_edit_reply_handler
@@ -320,9 +362,11 @@ class BBP_Tests_Replies_Functions_Permissions extends BBP_UnitTestCase {
 		bbp_reply_enforce_visibility();
 		$this->assertFalse( is_404() );
 		$this->assertTrue( bbp_current_user_can_access_create_reply_form() );
+		$this->assertStringContainsString( 'bbp-reply-edit-link', bbp_get_reply_edit_link( array( 'id' => $reply_id ) ) );
 
 		$this->set_current_user( $user_id );
 		$this->assertFalse( current_user_can( 'read_topic', $topic_id ) );
+		$this->assertNull( bbp_get_reply_edit_link( array( 'id' => $reply_id ) ) );
 		$this->assertFalse( bbp_current_user_can_access_create_reply_form() );
 
 		bbp_reply_enforce_visibility();
