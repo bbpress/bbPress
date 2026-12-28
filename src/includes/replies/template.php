@@ -1963,6 +1963,11 @@ function bbp_get_reply_edit_link( $args = array() ) {
 		}
 	}
 
+	// The reply edit screen requires read access to the parent topic.
+	if ( ! current_user_can( 'read_topic', bbp_get_reply_topic_id( $reply->ID ) ) ) {
+		return;
+	}
+
 	// Get uri
 	$uri = bbp_get_reply_edit_url( $r['id'] );
 
