@@ -186,7 +186,7 @@ class BBP_Tests_Core_Sub_Actions extends BBP_UnitTestCase {
 		return array(
 			'XML-RPC call'           => array( 'bbp_xmlrpc_call', array( 'wp.editPost', array( 7, 11 ), $server ) ),
 			'roles init'             => array( 'bbp_roles_init', array( $roles ) ),
-			'profile update'         => array( 'bbp_profile_update', array( 17, $old_user_data ) ),
+			'profile update'         => array( 'bbp_profile_update', array( 17, $old_user_data, array( 'role' => 'subscriber' ) ) ),
 			'user register'          => array( 'bbp_user_register', array( 23 ) ),
 			'generate rewrite rules' => array( 'bbp_generate_rewrite_rules', array( $rewrite ) ),
 		);

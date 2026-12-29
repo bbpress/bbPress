@@ -206,6 +206,8 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Preserve forum role assignments when saving WordPress user profiles.
+
 - Hid reply Edit links when the parent topic cannot be read.
 - Fixed scheduled cleanup skipping topics and replies created directly in
   the Trash. By default, they now await moderator approval when restored.

@@ -48,7 +48,7 @@ class BBP_Tests_Core_Actions extends BBP_UnitTestCase {
 			array( 'after_setup_theme',      'bbp_after_setup_theme',      10, 1 ),
 			array( 'setup_theme',            'bbp_setup_theme',            10, 1 ),
 			array( 'set_current_user',       'bbp_setup_current_user',     10, 1 ),
-			array( 'profile_update',         'bbp_profile_update',         10, 2 ),
+			array( 'profile_update',         'bbp_profile_update',         10, 3 ),
 			array( 'user_register',          'bbp_user_register',          10, 1 ),
 			array( 'login_form_login',       'bbp_login_form_login',       10, 1 ),
 			array( 'template_redirect',      'bbp_template_redirect',       8, 1 ),
