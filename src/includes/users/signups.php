@@ -36,8 +36,8 @@ function bbp_add_user_form_role_field() {
 					? sanitize_key( $_POST['bbp-forums-role'] )
 					: bbp_get_default_role();
 
-				// Get the forum roles
-				$dynamic_roles = bbp_get_dynamic_roles();
+				// Get the forum roles the current user may assign
+				$dynamic_roles = bbp_get_user_editable_forum_roles();
 
 				// Only keymasters can set other keymasters
 				if ( ! bbp_is_user_keymaster() ) {
@@ -269,9 +269,15 @@ function bbp_validate_registration_role( $to_validate = '' ) {
 	/**
 	 * Conditionally accept admin-area posted values for capable users. This is
 	 * to allow for Site/Network Admins to assign a forum role when inviting
-	 * or creating a new User account. Only keymasters can assign keymasters.
+	 * or creating a new User account. Only editable roles may be chosen, and
+	 * only keymasters can assign keymasters.
 	 */
-	if ( is_admin() && ( current_user_can( 'create_users' ) || current_user_can( 'promote_users' ) ) && ( bbp_is_user_keymaster() || ( bbp_get_keymaster_role() !== $to_validate ) ) ) {
+	if (
+		is_admin()
+		&& current_user_can( 'promote_users' )
+		&& ( bbp_is_user_keymaster() || ( bbp_get_keymaster_role() !== $to_validate ) )
+		&& array_key_exists( $to_validate, bbp_get_user_editable_forum_roles() )
+	) {
 		$retval = $to_validate;
 	}
 
