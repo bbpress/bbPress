@@ -35,8 +35,8 @@ function bbp_add_user_form_role_field() {
 					? sanitize_key( $_POST['bbp-forums-role'] )
 					: bbp_get_default_role();
 
-				// Get the folum roles
-				$dynamic_roles = bbp_get_dynamic_roles();
+				// Get the forum roles the current user may assign
+				$dynamic_roles = bbp_get_user_editable_forum_roles();
 
 				// Only keymasters can set other keymasters
 				if ( ! bbp_is_user_keymaster() ) {
@@ -236,8 +236,14 @@ function bbp_validate_registration_role( $to_validate = '' ) {
 	// Default return value
 	$retval = bbp_get_default_role();
 
-	// Conditionally handle posted values for capable users. Only keymasters can assign keymasters.
-	if ( is_admin() && ( current_user_can( 'create_users' ) || current_user_can( 'promote_users' ) ) && ( bbp_is_user_keymaster() || ( bbp_get_keymaster_role() !== $to_validate ) ) ) {
+	// Only accept editable roles from users who can promote others.
+	// Only keymasters can assign keymasters.
+	if (
+		is_admin()
+		&& current_user_can( 'promote_users' )
+		&& ( bbp_is_user_keymaster() || ( bbp_get_keymaster_role() !== $to_validate ) )
+		&& array_key_exists( $to_validate, bbp_get_user_editable_forum_roles() )
+	) {
 		$retval = $to_validate;
 	}
 
