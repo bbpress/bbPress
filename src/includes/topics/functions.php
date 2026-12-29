@@ -4917,11 +4917,25 @@ function bbp_update_topic_tag_count( $terms, $taxonomy ) {
 			$count   += (int) $bbp_db->get_var( $prepare );
 		}
 
-		/** This action is documented in wp-includes/taxonomy.php */
+		/**
+		 * Fires before bbPress updates a topic tag's term taxonomy count.
+		 *
+		 * bbPress passes the term taxonomy ID and taxonomy name for count updates.
+		 *
+		 * @param int|string $term          Term taxonomy ID.
+		 * @param string     $taxonomy_name Taxonomy name.
+		 */
 		do_action( 'edit_term_taxonomy', $term, $taxonomy->name );
 		$bbp_db->update( $bbp_db->term_taxonomy, compact( 'count' ), array( 'term_taxonomy_id' => $term ) );
 
-		/** This action is documented in wp-includes/taxonomy.php */
+		/**
+		 * Fires after bbPress updates a topic tag's term taxonomy count.
+		 *
+		 * bbPress passes the term taxonomy ID and taxonomy name for count updates.
+		 *
+		 * @param int|string $term          Term taxonomy ID.
+		 * @param string     $taxonomy_name Taxonomy name.
+		 */
 		do_action( 'edited_term_taxonomy', $term, $taxonomy->name );
 	}
 }

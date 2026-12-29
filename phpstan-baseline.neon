@@ -3,37 +3,37 @@ parameters:
 		# These callbacks also have direct callers that use their return values.
 		-
 			message: '#^Action callback returns bbPress but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/bbpress.php
 
 		-
 			message: '#^Action callback returns BBP_Admin but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/includes/admin/actions.php
 
 		-
 			message: '#^Action callback returns BBP_Converter but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 2
 			path: src/includes/admin/actions.php
 
 		-
 			message: '#^Action callback returns bool\|null but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/includes/admin/classes/class-bbp-admin.php
 
 		-
 			message: '#^Action callback returns int but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/includes/admin/forums.php
 
 		-
 			message: '#^Action callback returns int but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/includes/admin/replies.php
 
@@ -46,62 +46,62 @@ parameters:
 
 		-
 			message: '#^Action callback returns int but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/includes/admin/topics.php
 
 		-
 			message: '#^Action callback returns WP_Roles\|null but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/includes/core/actions.php
 
 		# The deletion methods also return a result to their direct callers.
 		-
 			message: '#^Action callback returns bool but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 2
 			path: src/includes/extend/buddypress/activity.php
 
 		-
 			message: '#^Action callback returns mixed but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 1
 			path: src/includes/core/actions.php
 
 		-
 			message: '#^Action callback returns bool but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 33
 			path: src/includes/core/actions.php
 
 		-
 			message: '#^Action callback returns bool\|null but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 14
 			path: src/includes/core/actions.php
 
 		-
 			message: '#^Action callback returns false\|null but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 22
 			path: src/includes/core/actions.php
 
 		-
 			message: '#^Action callback returns int\|false but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 2
 			path: src/includes/core/actions.php
 
 		-
 			message: '#^Action callback returns bool\|int but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 2
 			path: src/includes/core/actions.php
 
 		-
 			message: '#^Action callback returns int\|null but should not return anything\.$#'
-			identifier: return.void
+			identifier: phpstanWP.hookCallback.actionReturnValue
 			count: 17
 			path: src/includes/core/actions.php
 
