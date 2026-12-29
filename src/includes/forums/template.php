@@ -822,8 +822,25 @@ function bbp_get_forum_freshness_link( $forum_id = 0 ) {
 		}
 	}
 
+	// Check the forum of the post used to build the link, including ancestors.
+	$rendered_forum_id = 0;
+	if ( bbp_is_topic( $rendered_id ) ) {
+		$rendered_forum_id = bbp_get_topic_forum_id( $rendered_id );
+	} elseif ( bbp_is_reply( $rendered_id ) ) {
+		$rendered_forum_id = bbp_get_reply_forum_id( $rendered_id );
+	}
+	$rendered_is_restricted = ! empty( $rendered_forum_id )
+		&& bbp_is_forum_restricted_for_user( $rendered_forum_id, get_current_user_id() );
+
 	// Existing forum metadata may still point to non-public content
-	if ( ! empty( $active_id ) && ( ! bbp_is_forum_activity_public( $active_id ) || ( ! empty( $rendered_id ) && ! bbp_is_forum_activity_public( $rendered_id ) ) ) ) {
+	if (
+		! empty( $active_id )
+		&& (
+			! bbp_is_forum_activity_public( $active_id )
+			|| $rendered_is_restricted
+			|| ( ! empty( $rendered_id ) && ! bbp_is_forum_activity_public( $rendered_id ) )
+		)
+	) {
 		/** This filter is documented in src/includes/forums/template.php. */
 		$link = apply_filters( 'bbp_get_forum_freshness_link', '-', $forum_id, '', '', '', $active_id );
 		return bbp_parse_string( $link );
