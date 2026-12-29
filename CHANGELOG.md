@@ -329,6 +329,8 @@ Development for the next bbPress release is in progress. See the active
   variables.
 - Prevented PHP deprecation notices in Akismet history and reply-position
   calculations.
+- Fixed missing labels on the title and topic fields of the split topic and
+  move reply forms.
 
 ## 2.6.25 - 2026-12-19
 
