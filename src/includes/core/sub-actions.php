@@ -335,15 +335,28 @@ function bbp_post_updated( $post_id = 0, $post_after = false, $post_before = fal
 /** User Actions **************************************************************/
 
 /**
- * The main action for hooking into when a user account is updated
+ * The main action for hooking into when a user account is updated.
  *
  * @since 2.2.0 bbPress (r4305)
+ * @since 2.6.26 bbPress (r8835) Forward submitted user data to the sub-action.
  *
- * @param int $user_id ID of user being edited
- * @param array $old_user_data The old, unmodified user data
+ * @param int                         $user_id       ID of user being edited.
+ * @param WP_User|array<string, mixed> $old_user_data Old, unmodified user data.
+ * @param array<string, mixed>        $userdata      Submitted user data.
+ * @return void
  */
-function bbp_profile_update( $user_id = 0, $old_user_data = array() ) {
-	do_action( 'bbp_profile_update', $user_id, $old_user_data );
+function bbp_profile_update( $user_id = 0, $old_user_data = array(), $userdata = array() ) {
+	/**
+	 * Fires after a user profile is updated.
+	 *
+	 * @since 2.2.0 bbPress (r4305)
+	 * @since 2.6.26 bbPress (r8835) Added the submitted user data argument.
+	 *
+	 * @param int           $user_id       The user ID.
+	 * @param array|WP_User $old_user_data The user data before the update.
+	 * @param array         $userdata      Submitted user data.
+	 */
+	do_action( 'bbp_profile_update', $user_id, $old_user_data, $userdata );
 }
 
 /**

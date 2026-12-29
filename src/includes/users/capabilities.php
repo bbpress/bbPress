@@ -152,6 +152,40 @@ function bbp_map_primary_meta_caps( $caps = array(), $cap = '', $user_id = 0, $a
 }
 
 /**
+ * Preserve forum roles when saving a WordPress user's site role.
+ *
+ * Forum roles are managed independently through the forum role APIs. An
+ * explicit replacement with another forum role still replaces the old role.
+ *
+ * @since 2.6.26 bbPress (r8835)
+ *
+ * @param int                         $user_id       User ID.
+ * @param WP_User|array<string, mixed> $old_user_data User before the update.
+ * @param array<string, mixed>        $userdata      Submitted user data.
+ * @return void
+ */
+function bbp_restore_user_role( $user_id, $old_user_data, $userdata = array() ) {
+	if ( ! isset( $userdata['role'] ) || ! ( $old_user_data instanceof WP_User ) ) {
+		return;
+	}
+
+	$forum_roles = array_keys( bbp_get_dynamic_roles() );
+	if ( in_array( $userdata['role'], $forum_roles, true ) ) {
+		return;
+	}
+
+	$old_forum_roles = array_intersect( $old_user_data->roles, $forum_roles );
+	if ( empty( $old_forum_roles ) ) {
+		return;
+	}
+
+	$user = new WP_User( $user_id, '', $old_user_data->get_site_id() );
+	foreach ( $old_forum_roles as $forum_role ) {
+		$user->add_role( $forum_role );
+	}
+}
+
+/**
  * Set a user's role in the forums
  *
  * @since 2.2.0 bbPress (r4289)
@@ -489,7 +523,10 @@ function bbp_set_current_user_default_role() {
 	/** Ready *****************************************************************/
 
 	// Load up bbPress once
-	$bbp         = bbpress();
+	$bbp = bbpress();
+	if ( ! ( $bbp->current_user instanceof WP_User ) ) {
+		return;
+	}
 
 	// Get whether or not to add a role to the user account
 	$add_to_site = bbp_allow_global_access();
@@ -511,7 +548,10 @@ function bbp_set_current_user_default_role() {
 
 	// Add the user to the site
 	if ( true === $add_to_site ) {
-		bbp_set_user_role( $user_id, $new_role );
+		if ( bbp_set_user_role( $user_id, $new_role ) ) {
+			$bbp->current_user->caps[ $new_role ] = true;
+			$bbp->current_user->get_role_caps();
+		}
 
 	// Don't add the user, but still give them the correct caps dynamically
 	} else {

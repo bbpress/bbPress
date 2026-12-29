@@ -44,7 +44,7 @@ add_action( 'generate_rewrite_rules',   'bbp_generate_rewrite_rules', 10    );
 add_action( 'after_setup_theme',        'bbp_after_setup_theme',      10    );
 add_action( 'setup_theme',              'bbp_setup_theme',            10    );
 add_action( 'set_current_user',         'bbp_setup_current_user',     10    );
-add_action( 'profile_update',           'bbp_profile_update',         10, 2 ); // user_id and old_user_data
+add_action( 'profile_update',           'bbp_profile_update',         10, 3 ); // user_id, old_user_data, and userdata
 add_action( 'user_register',            'bbp_user_register',          10    );
 add_action( 'login_form_login',         'bbp_login_form_login',       10    );
 add_action( 'template_redirect',        'bbp_template_redirect',      8     ); // Before BuddyPress's 10 [BB2225]
@@ -397,7 +397,8 @@ add_action( 'make_ham_user',  'bbp_make_ham_user'  );
 add_action( 'make_spam_user', 'bbp_make_spam_user' );
 
 // User role
-add_action( 'bbp_profile_update', 'bbp_profile_update_role' );
+add_action( 'bbp_profile_update', 'bbp_restore_user_role',   5, 3 );
+add_action( 'bbp_profile_update', 'bbp_profile_update_role', 10   );
 
 // Hook WordPress admin actions to bbPress profiles on save
 add_action( 'bbp_user_edit_after', 'bbp_user_edit_after' );
