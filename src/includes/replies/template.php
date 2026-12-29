@@ -3245,7 +3245,7 @@ function bbp_get_topic_pagination_count() {
 		// Several replies in a topic with several pages
 		} else {
 			/* translators: 1: Number of replies being viewed, 2: Starting reply number, 3: Ending reply number, 4: Total replies */
-			$retstr = sprintf( _n( 'Viewing %2$s replies (of %4$s total)', 'Viewing %1$s replies - %2$s through %3$s (of %4$s total)', $count_int, 'bbpress' ), $count_num, $from_num, $to_num, $total_num );  //phpcs:ignore
+			$retstr = sprintf( _n( 'Viewing reply %2$s (of %4$s total)', 'Viewing %1$s replies - %2$s through %3$s (of %4$s total)', $count_int, 'bbpress' ), $count_num, $from_num, $to_num, $total_num );  //phpcs:ignore
 		}
 
 	// We are including the lead topic
@@ -3260,7 +3260,7 @@ function bbp_get_topic_pagination_count() {
 		// Several posts in a topic with several pages
 		} else {
 			/* translators: 1: Number of posts being viewed, 2: Starting post number, 3: Ending post number, 4: Total posts */
-			$retstr = sprintf( _n( 'Viewing %2$s post (of %4$s total)', 'Viewing %1$s posts - %2$s through %3$s (of %4$s total)', $count_int, 'bbpress' ), $count_num, $from_num, $to_num, $total_num );  //phpcs:ignore
+			$retstr = sprintf( _n( 'Viewing post %2$s (of %4$s total)', 'Viewing %1$s posts - %2$s through %3$s (of %4$s total)', $count_int, 'bbpress' ), $count_num, $from_num, $to_num, $total_num );  //phpcs:ignore
 		}
 	}
 
