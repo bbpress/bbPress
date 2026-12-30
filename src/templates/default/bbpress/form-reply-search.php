@@ -16,7 +16,7 @@ if ( bbp_allow_search() ) : ?>
 		<form role="search" method="get" id="bbp-reply-search-form" action="<?php echo esc_url( get_pagenum_link( 1 ) ); ?>">
 			<div>
 				<?php bbp_search_form_profile_fields(); ?>
-				<label class="screen-reader-text hidden" for="rs"><?php esc_html_e( 'Search replies:', 'bbpress' ); ?></label>
+				<label class="screen-reader-text" for="rs"><?php esc_html_e( 'Search replies:', 'bbpress' ); ?></label>
 				<input type="text" value="<?php bbp_search_form_terms( 'rs' ); ?>" name="rs" id="rs" />
 				<input class="button" type="submit" id="bbp_search_submit" value="<?php esc_attr_e( 'Search', 'bbpress' ); ?>" />
 			</div>

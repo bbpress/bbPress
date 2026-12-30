@@ -312,6 +312,7 @@ Development for the next bbPress release is in progress. See the active
   variables.
 - Prevented PHP deprecation notices in Akismet history and reply-position
   calculations.
+- Kept search field labels available to screen readers.
 
 ## 2.6.26 - 2026-12-30
 
