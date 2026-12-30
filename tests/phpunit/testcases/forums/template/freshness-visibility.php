@@ -11,6 +11,25 @@ class BBP_Tests_Forums_Template_Freshness_Visibility extends BBP_UnitTestCase {
 
 	public $freshness_filter_args = array();
 
+	public function set_up() {
+		parent::set_up();
+
+		$this->freshness_filter_args = array();
+
+		// Keep repeated link comparisons independent of the current second.
+		add_filter( 'bbp_get_time_since', array( $this, 'fixed_freshness_time' ) );
+	}
+
+	public function tear_down() {
+		remove_filter( 'bbp_get_time_since', array( $this, 'fixed_freshness_time' ) );
+
+		parent::tear_down();
+	}
+
+	public function fixed_freshness_time() {
+		return '1 day ago';
+	}
+
 	/**
 	 * @dataProvider rendered_activity_cases
 	 * @covers ::bbp_get_forum_freshness_link
