@@ -315,6 +315,8 @@ Development for the next bbPress release is in progress. See the active
 - Kept search field labels available to screen readers.
 - Added a screen reader label to the forum filter on the Topics and Replies
   admin screens.
+- Labelled the new topic title and existing topic dropdown for screen readers
+  when splitting a topic or moving a reply.
 
 ## 2.6.26 - 2026-12-30
 
