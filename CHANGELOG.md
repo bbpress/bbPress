@@ -317,6 +317,7 @@ Development for the next bbPress release is in progress. See the active
   admin screens.
 - Labelled the new topic title and existing topic dropdown for screen readers
   when splitting a topic or moving a reply.
+- Corrected the pagination text when a topic page shows one post or reply.
 
 ## 2.6.26 - 2026-12-30
 
