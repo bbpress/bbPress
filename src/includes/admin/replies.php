@@ -1194,6 +1194,7 @@ class BBP_Replies_Admin {
 			: 0;
 
 		// Show the forums dropdown
+		echo '<label class="screen-reader-text" for="bbp_forum_id">' . esc_html__( 'Forum', 'bbpress' ) . '</label>';
 		bbp_dropdown(
 			array(
 				'selected'  => $selected,
