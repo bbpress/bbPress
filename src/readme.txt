@@ -6,7 +6,7 @@ License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP:      7.2
 Requires at least: 6.0
 Tested up to:      7.2
-Stable tag:        2.6.25
+Stable tag:        2.6.26
 
 bbPress is forum software for WordPress.
 
@@ -44,6 +44,12 @@ bbPress is intentionally simple yet infinitely powerful forum software, built by
 * bbPress also comes with built-in support for Akismet and BuddyPress, two very popular and very powerful WordPress plugins. If you're using either, visit your Forum Settings page and ensure that integration appears correct.
 
 == Developer Notes ==
+
+= User profiles and moderation in 2.6.26 =
+
+bbPress preserves an existing forum role when WordPress saves a site role, then applies an intentional forum role change. The `bbp_profile_update` action now receives submitted user data as its third argument; existing two-argument callbacks remain compatible.
+
+New topics and replies created directly in the Trash receive cleanup metadata. Their default restore status is Pending so a moderator can review them before publication. Insertion code can still supply an explicit previous status and trash date. Existing moderation hooks remain available.
 
 = Subscription emails in 2.6.25 =
 
@@ -97,9 +103,30 @@ The upgrade does not synchronously recount every forum. Sites with known stale m
 
 == Changelog ==
 
+= 2.6.26 =
+
+* Refreshed current-user capabilities after saving an automatic forum role.
+* Preserved forum role assignments when saving WordPress user profiles.
+* Hid reply Edit links when the parent topic cannot be read.
+* Fixed scheduled cleanup skipping topics and replies created directly in the Trash. By default, they now await moderator approval when restored.
+* Fixed “Not Spam” taking topics and replies out of the Trash when they had been marked as spam more than once.
+* Fixed “Not Spam” publishing new topics and replies that still needed moderator approval.
+* Fixed trashed topics and replies being restored as drafts after moderators marked them as spam and then undid that action.
+
+* Improved forum visibility checks for activity links.
+* Hardened forum role assignment during user registration.
+* Improved read permission checks for topics and replies in restricted forums.
+* Improved code formatting during front-end edits.
+* Improved permission checks when editing replies.
+* Improved access checks for forum notifications.
+
 Check out the [releases page](https://codex.bbpress.org/releases/)
 
 == Upgrade Notice ==
+
+= 2.6.26 =
+
+Improves forum access checks, user role preservation, code editing, and moderation. WordPress 6.0 and PHP 7.2 remain the minimum requirements. No database upgrade is required.
 
 = 2.6.25 =
 

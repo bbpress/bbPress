@@ -13,12 +13,14 @@ a WordPress plugin. Earlier standalone releases are preserved in the
 Development for the next bbPress release is in progress. See the active
 [Trac milestones](https://bbpress.trac.wordpress.org/roadmap) for planned work.
 
+## 2.6.26 - 2026-12-30
+
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.26) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.26)
+
 ### Fixed
 
-- Refresh current-user capabilities when saving an automatic forum role.
-
-- Preserve forum role assignments when saving WordPress user profiles.
-
+- Refreshed current-user capabilities after saving an automatic forum role.
+- Preserved forum role assignments when saving WordPress user profiles.
 - Hid reply Edit links when the parent topic cannot be read.
 - Fixed scheduled cleanup skipping topics and replies created directly in
   the Trash. By default, they now await moderator approval when restored.
@@ -37,6 +39,10 @@ Development for the next bbPress release is in progress. See the active
 - Improved code formatting during front-end edits.
 - Improved permission checks when editing replies.
 - Improved access checks for forum notifications.
+
+[Upgrade notes](https://codex.bbpress.org/releases/bbpress-2-6-26/)
+
+[Release announcement](https://bbpress.org/blog/2026/12/bbpress-2-6-26-is-out/)
 
 ## 2.6.25 - 2026-12-19
 
