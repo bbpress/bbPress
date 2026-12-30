@@ -192,12 +192,6 @@ Development for the next bbPress release is in progress. See the active
 
 ### Security
 
-- Improved forum visibility checks for activity links.
-- Hardened forum role assignment during user registration.
-- Improved read permission checks for topics and replies in restricted forums.
-- Improved code formatting during front-end edits.
-- Improved permission checks when editing replies.
-- Improved access checks for forum notifications.
 - Kept unsafe markup out of forum, topic, and reply titles across import and direct
   WordPress write paths, including titles stored by earlier versions.
 - Limited block editor topic-tag choices to public discussions in accessible forums.
@@ -206,17 +200,6 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
-- Preserve forum role assignments when saving WordPress user profiles.
-
-- Hid reply Edit links when the parent topic cannot be read.
-- Fixed scheduled cleanup skipping topics and replies created directly in
-  the Trash. By default, they now await moderator approval when restored.
-- Fixed “Not Spam” taking topics and replies out of the Trash when they
-  had been marked as spam more than once.
-- Fixed “Not Spam” publishing new topics and replies that still needed
-  moderator approval.
-- Fixed trashed topics and replies being restored as drafts after moderators
-  marked them as spam and then undid that action.
 - Fixed missing emails for subscribers to topic tags and other terms when a
   reply is approved or restored from spam with direct topic subscriptions off.
 - Fixed stale author names, titles, and links in BuddyPress group activity
@@ -329,6 +312,37 @@ Development for the next bbPress release is in progress. See the active
   variables.
 - Prevented PHP deprecation notices in Akismet history and reply-position
   calculations.
+
+## 2.6.26 - 2026-12-30
+
+[Source tag](https://bbpress.svn.wordpress.org/tags/2.6.26) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.26)
+
+### Fixed
+
+- Refreshed current-user capabilities after saving an automatic forum role.
+- Preserved forum role assignments when saving WordPress user profiles.
+- Hid reply Edit links when the parent topic cannot be read.
+- Fixed scheduled cleanup skipping topics and replies created directly in
+  the Trash. By default, they now await moderator approval when restored.
+- Fixed “Not Spam” taking topics and replies out of the Trash when they
+  had been marked as spam more than once.
+- Fixed “Not Spam” publishing new topics and replies that still needed
+  moderator approval.
+- Fixed trashed topics and replies being restored as drafts after moderators
+  marked them as spam and then undid that action.
+
+### Security
+
+- Improved forum visibility checks for activity links.
+- Hardened forum role assignment during user registration.
+- Improved read permission checks for topics and replies in restricted forums.
+- Improved code formatting during front-end edits.
+- Improved permission checks when editing replies.
+- Improved access checks for forum notifications.
+
+[Upgrade notes](https://codex.bbpress.org/releases/bbpress-2-6-26/)
+
+[Release announcement](https://bbpress.org/blog/2026/12/bbpress-2-6-26-is-out/)
 
 ## 2.6.25 - 2026-12-19
 
