@@ -53,7 +53,7 @@ defined( 'ABSPATH' ) || exit;
 
 							<div>
 								<input name="bbp_topic_split_option" id="bbp_topic_split_option_reply" type="radio" checked="checked" value="reply" />
-								<label for="bbp_topic_split_option_reply">
+								<label for="bbp_topic_split_option_reply" id="bbp_topic_split_option_reply_label">
 									<?php
 									printf(
 										/* translators: %s: Forum title */
@@ -62,7 +62,7 @@ defined( 'ABSPATH' ) || exit;
 									);
 									?>
 								</label>
-								<input type="text" id="bbp_topic_split_destination_title" value="<?php
+								<input type="text" id="bbp_topic_split_destination_title" aria-labelledby="bbp_topic_split_option_reply_label" value="<?php
 								printf(
 									/* translators: %s: Original topic title */
 									esc_attr__( 'Split: %s', 'bbpress' ),
@@ -83,6 +83,7 @@ defined( 'ABSPATH' ) || exit;
 									<input name="bbp_topic_split_option" id="bbp_topic_split_option_existing" type="radio" value="existing" />
 									<label for="bbp_topic_split_option_existing"><?php esc_html_e( 'Use an existing topic in this forum:', 'bbpress' ); ?></label>
 
+									<label class="screen-reader-text" for="bbp_destination_topic"><?php esc_html_e( 'Use an existing topic in this forum:', 'bbpress' ); ?></label>
 									<?php
 										bbp_dropdown(
 											array(
