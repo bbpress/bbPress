@@ -141,6 +141,110 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_current_user_id
+	 * @covers ::bbp_get_user_id
+	 * @covers ::bbp_user_id
+	 */
+	public function test_user_id_fallbacks_during_user_loop() {
+		$bbp           = bbpress();
+		$old_query     = $bbp->user_query;
+		$old_displayed = $bbp->displayed_user;
+		$displayed     = $this->factory->user->create_and_get();
+		$loop_id       = $this->factory->user->create();
+
+		try {
+			$bbp->displayed_user = $displayed;
+
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			// Existing calls still prefer the loop user.
+			$this->assertSame( $loop_id, bbp_get_user_id() );
+			$this->assertSame( $loop_id, bbp_get_user_id( 0, false, true ) );
+			$this->assertSame( $loop_id, bbp_get_displayed_user_id() );
+			$this->assertSame( $this->keymaster_id, bbp_get_current_user_id() );
+
+			// Skipping the loop leaves the other fallbacks independent.
+			$this->assertSame( $displayed->ID, bbp_get_user_id( 0, true, true, false ) );
+			$this->assertSame( $this->keymaster_id, bbp_get_user_id( 0, false, true, false ) );
+			$this->assertSame( 0, bbp_get_user_id( 0, false, false, false ) );
+			$this->assertSame( $displayed->ID, bbp_get_user_id( $displayed->ID, false, false, false ) );
+
+			ob_start();
+			bbp_user_id( 0, false, true, false );
+			$this->assertSame( (string) $this->keymaster_id, ob_get_clean() );
+
+			$this->assertFalse( bbp_users() );
+			$this->assertSame( $displayed->ID, bbp_get_user_id() );
+			$this->assertSame( $this->keymaster_id, bbp_get_current_user_id() );
+		} finally {
+			$bbp->user_query     = $old_query;
+			$bbp->displayed_user = $old_displayed;
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_current_user_id
+	 */
+	public function test_anonymous_current_user_id_during_user_loop() {
+		$old_query = bbpress()->user_query;
+		$loop_id   = $this->factory->user->create();
+
+		try {
+			$this->set_current_user( 0 );
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			$this->assertSame( $loop_id, bbp_get_user_id() );
+			$this->assertSame( 0, bbp_get_current_user_id() );
+		} finally {
+			bbpress()->user_query = $old_query;
+			$this->set_current_user( $this->keymaster_id );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_user_id
+	 * @covers ::bbp_get_current_user_id
+	 */
+	public function test_current_user_id_filter_arguments() {
+		$filter = new MockAction();
+		$id     = $this->keymaster_id;
+
+		add_filter( 'bbp_get_user_id', array( $filter, 'filter' ), 10, 3 );
+		add_filter( 'bbp_get_user_id', array( $filter, 'filter' ), 20, 4 );
+		add_filter( 'bbp_get_user_id', array( $this, 'increment_user_id' ), 30 );
+		add_filter( 'bbp_get_current_user_id', array( $filter, 'filter' ) );
+		add_filter( 'bbp_get_current_user_id', array( $this, 'increment_user_id' ), 20 );
+
+		try {
+			$this->assertSame( $id + 1, bbp_get_user_id( $id ) );
+			$this->assertSame( $id + 2, bbp_get_current_user_id() );
+			$this->assertSame(
+				array(
+					array( $id, true, false ),
+					array( $id, true, false, true ),
+					array( $id, false, true ),
+					array( $id, false, true, false ),
+					array( $id + 1 ),
+				),
+				$filter->get_args()
+			);
+		} finally {
+			remove_filter( 'bbp_get_user_id', array( $filter, 'filter' ), 10 );
+			remove_filter( 'bbp_get_user_id', array( $filter, 'filter' ), 20 );
+			remove_filter( 'bbp_get_user_id', array( $this, 'increment_user_id' ), 30 );
+			remove_filter( 'bbp_get_current_user_id', array( $filter, 'filter' ) );
+			remove_filter( 'bbp_get_current_user_id', array( $this, 'increment_user_id' ), 20 );
+		}
+	}
+
+	// Return a numeric string to check integer conversion after each filter.
+	public function increment_user_id( $user_id ) {
+		return (string) ( $user_id + 1 );
+	}
+
+	/**
 	 * @covers ::bbp_displayed_user_id
 	 * @covers ::bbp_get_displayed_user_id
 	 */
