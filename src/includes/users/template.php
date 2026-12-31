@@ -222,25 +222,29 @@ function bbp_the_user() {
  * Output a validated user id
  *
  * @since 2.0.0 bbPress (r2729)
+ * @since 2.6.27 bbPress (r8852) Added the $loop_user_fallback parameter.
  *
  * @param int $user_id Optional. User id
  * @param bool $displayed_user_fallback Fallback on displayed user?
  * @param bool $current_user_fallback Fallback on current user?
+ * @param bool $loop_user_fallback Fallback on the user in the loop?
  */
-function bbp_user_id( $user_id = 0, $displayed_user_fallback = true, $current_user_fallback = false ) {
-	echo bbp_get_user_id( $user_id, $displayed_user_fallback, $current_user_fallback );
+function bbp_user_id( $user_id = 0, $displayed_user_fallback = true, $current_user_fallback = false, $loop_user_fallback = true ) {
+	echo bbp_get_user_id( $user_id, $displayed_user_fallback, $current_user_fallback, $loop_user_fallback );
 }
 	/**
 	 * Return a validated user id
 	 *
 	 * @since 2.0.0 bbPress (r2729)
+	 * @since 2.6.27 bbPress (r8852) Added the $loop_user_fallback parameter.
 	 *
 	 * @param int $user_id Optional. User id
 	 * @param bool $displayed_user_fallback Fallback on displayed user?
 	 * @param bool $current_user_fallback Fallback on current user?
+	 * @param bool $loop_user_fallback Fallback on the user in the loop?
 	 * @return int Validated user id
 	 */
-	function bbp_get_user_id( $user_id = 0, $displayed_user_fallback = true, $current_user_fallback = false ) {
+	function bbp_get_user_id( $user_id = 0, $displayed_user_fallback = true, $current_user_fallback = false, $loop_user_fallback = true ) {
 		$bbp = bbpress();
 
 		// Easy empty checking
@@ -248,7 +252,7 @@ function bbp_user_id( $user_id = 0, $displayed_user_fallback = true, $current_us
 			$bbp_user_id = $user_id;
 
 		// Currently inside a user loop
-		} elseif ( ! empty( $bbp->user_query->in_the_loop ) && isset( $bbp->user_query->user->ID ) ) {
+		} elseif ( ( true === $loop_user_fallback ) && ! empty( $bbp->user_query->in_the_loop ) && isset( $bbp->user_query->user->ID ) ) {
 			$bbp_user_id = $bbp->user_query->user->ID;
 
 		// Currently viewing or editing a user
@@ -264,8 +268,18 @@ function bbp_user_id( $user_id = 0, $displayed_user_fallback = true, $current_us
 			$bbp_user_id = 0;
 		}
 
-		// Filter & return
-		return (int) apply_filters( 'bbp_get_user_id', (int) $bbp_user_id, $displayed_user_fallback, $current_user_fallback );
+		/**
+		 * Filters a validated user ID.
+		 *
+		 * @since 2.0.0 bbPress (r2729)
+		 * @since 2.6.27 bbPress (r8852) Added the $loop_user_fallback parameter.
+		 *
+		 * @param int  $bbp_user_id             Validated user ID.
+		 * @param bool $displayed_user_fallback Whether to use the displayed user.
+		 * @param bool $current_user_fallback   Whether to use the current user.
+		 * @param bool $loop_user_fallback      Whether to use the user in the loop.
+		 */
+		return (int) apply_filters( 'bbp_get_user_id', (int) $bbp_user_id, $displayed_user_fallback, $current_user_fallback, $loop_user_fallback );
 	}
 
 /**
@@ -286,7 +300,7 @@ function bbp_current_user_id() {
 	function bbp_get_current_user_id() {
 
 		// Filter & return
-		return (int) apply_filters( 'bbp_get_current_user_id', bbp_get_user_id( 0, false, true ) );
+		return (int) apply_filters( 'bbp_get_current_user_id', bbp_get_user_id( 0, false, true, false ) );
 	}
 
 /**
