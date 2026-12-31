@@ -22,6 +22,10 @@ Development for the next bbPress release is in progress. See the active
   when splitting a topic or moving a reply.
 - Corrected the pagination text when a topic page shows one post or reply.
 
+### Security
+
+- Improved access checks for forum activity metadata.
+
 ## 2.6.26 - 2026-12-30
 
 [Source tag](https://bbpress.svn.wordpress.org/tags/2.6.26) | [Trac milestone](https://bbpress.trac.wordpress.org/milestone/2.6.26)
