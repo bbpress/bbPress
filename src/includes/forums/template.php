@@ -678,6 +678,18 @@ function bbp_get_forum_last_active_id( $forum_id = 0 ) {
 }
 
 /**
+ * Does the forum have an activity time to display?
+ *
+ * @since 2.6.27 bbPress (r8850)
+ *
+ * @param int $forum_id Optional. Forum ID.
+ * @return bool Whether the filtered activity time is nonempty.
+ */
+function bbp_has_forum_last_active_time( $forum_id = 0 ) {
+	return (bool) bbp_get_forum_last_active_time( $forum_id );
+}
+
+/**
  * Output the forum's last update date/time (aka freshness).
  *
  * @since 2.0.0 bbPress (r2876)
@@ -700,48 +712,44 @@ function bbp_forum_last_active_time( $forum_id = 0 ) {
 function bbp_get_forum_last_active_time( $forum_id = 0 ) {
 
 	// Verify forum and get last active meta
-	$forum_id    = bbp_get_forum_id( $forum_id );
-	$active_id   = bbp_get_forum_last_active_id( $forum_id );
+	$forum_id  = bbp_get_forum_id( $forum_id );
+	$active_id = bbp_get_forum_last_active_id( $forum_id );
 	if ( empty( $active_id ) ) {
 		$active_id = bbp_get_forum_last_reply_id( $forum_id );
 	}
 	if ( empty( $active_id ) ) {
 		$active_id = bbp_get_forum_last_topic_id( $forum_id );
 	}
-	if ( ! empty( $active_id ) && ! bbp_is_forum_activity_public( $active_id ) ) {
-		/** This filter is documented in src/includes/forums/template.php. */
-		$last_active = apply_filters( 'bbp_get_forum_last_active', '', $forum_id );
-		return bbp_parse_string( $last_active );
-	}
-	$last_active = get_post_meta( $forum_id, '_bbp_last_active_time', true );
 
-	if ( empty( $last_active ) ) {
-		$reply_id = bbp_get_forum_last_reply_id( $forum_id );
+	// Use the checked post for missing dates. Topic times are already formatted.
+	$active_time = '';
+	if ( empty( $active_id ) || bbp_is_forum_activity_public( $active_id ) ) {
+		$last_active = get_post_meta( $forum_id, '_bbp_last_active_time', true );
+		if ( empty( $last_active ) && ! empty( $active_id ) && bbp_is_reply( $active_id ) ) {
+			$last_active = get_post_field( 'post_date', $active_id );
+		}
 
-		if ( ! empty( $reply_id ) ) {
-			$last_active = get_post_field( 'post_date', $reply_id );
-		} else {
-			$topic_id = bbp_get_forum_last_topic_id( $forum_id );
-			if ( ! empty( $topic_id ) ) {
-				$last_active = bbp_get_topic_last_active_time( $topic_id );
-			}
+		$last_active = bbp_parse_string( $last_active );
+		if ( ! empty( $last_active ) ) {
+			$active_time = bbp_get_time_since( bbp_convert_date( $last_active ) );
+		} elseif ( ! empty( $active_id ) && bbp_is_topic( $active_id ) ) {
+			$active_time = bbp_get_topic_last_active_time( $active_id );
 		}
 	}
-
-	$last_active = bbp_parse_string( $last_active );
-	$active_time = ! empty( $last_active )
-		? bbp_get_time_since( bbp_convert_date( $last_active ) )
-		: '';
 
 	/**
 	 * Filters the forum's last update date/time (aka freshness).
 	 *
 	 * @since 2.0.0 bbPress (r2464)
+	 * @since 2.6.27 bbPress (r8850) Added the active post ID.
 	 *
 	 * @param string $active_time Forum last update date/time (freshness).
-	 * @param int $forum_id Forum id.
+	 * @param int    $forum_id    Forum being displayed.
+	 * @param int    $active_id   Topic or reply supplying the activity time, or zero.
 	 */
-	return apply_filters( 'bbp_get_forum_last_active', $active_time, $forum_id );
+	$active_time = apply_filters( 'bbp_get_forum_last_active', $active_time, $forum_id, $active_id );
+
+	return bbp_parse_string( $active_time );
 }
 
 /**
@@ -822,17 +830,10 @@ function bbp_get_forum_freshness_link( $forum_id = 0 ) {
 		}
 	}
 
-	// Check the forum of the post used to build the link, including ancestors.
-	$rendered_forum_id = 0;
-	if ( bbp_is_topic( $rendered_id ) ) {
-		$rendered_forum_id = bbp_get_topic_forum_id( $rendered_id );
-	} elseif ( bbp_is_reply( $rendered_id ) ) {
-		$rendered_forum_id = bbp_get_reply_forum_id( $rendered_id );
-	}
-	$rendered_is_restricted = ! empty( $rendered_forum_id )
-		&& bbp_is_forum_restricted_for_user( $rendered_forum_id, get_current_user_id() );
+	// Check the link target before passing its details to the output filter.
+	$rendered_is_restricted = ! empty( $rendered_id )
+		&& bbp_is_forum_activity_restricted( $rendered_id, get_current_user_id() );
 
-	// Existing forum metadata may still point to non-public content
 	if (
 		! empty( $active_id )
 		&& (
@@ -2677,6 +2678,27 @@ function bbp_get_forum_author_display_name( $forum_id = 0 ) {
 }
 
 /**
+ * Is the forum supplying a topic or reply restricted for this user?
+ *
+ * @since 2.6.27 bbPress (r8850)
+ *
+ * @param int $post_id Topic or reply ID.
+ * @param int $user_id User ID, or zero for an anonymous visitor.
+ * @return bool
+ */
+function bbp_is_forum_activity_restricted( $post_id, $user_id ) {
+	if ( bbp_is_topic( $post_id ) ) {
+		$forum_id = bbp_get_topic_forum_id( $post_id );
+	} elseif ( bbp_is_reply( $post_id ) ) {
+		$forum_id = bbp_get_reply_forum_id( $post_id );
+	} else {
+		return true;
+	}
+
+	return ! bbp_is_forum( $forum_id ) || bbp_is_forum_restricted_for_user( $forum_id, $user_id );
+}
+
+/**
  * Replace forum meta details for users that cannot view them.
  *
  * Forum visibility is inherited from every ancestor. A public descendant of a
@@ -2685,29 +2707,40 @@ function bbp_get_forum_author_display_name( $forum_id = 0 ) {
  * the forum that supplied it, rather than only the forum where it is rendered.
  *
  * @since 2.0.0 bbPress (r3008)
+ * @since 2.6.27 bbPress (r8850) Also filters the forum activity time.
  *
- * @param string $retval      Original forum meta output.
- * @param int    $forum_id    Forum ID.
- * @param string $time_since Formatted time since activity.
- * @param string $link_url   URL for the activity link.
- * @param string $title      Activity link title.
- * @param int    $active_id  ID of the active topic or reply.
+ * @param string     $retval     Original forum meta output.
+ * @param int        $forum_id   Forum ID.
+ * @param string|int $time_since Formatted time on the link filter, active post ID on the time filter.
+ * @param string     $link_url   URL for the activity link.
+ * @param string     $title      Activity link title.
+ * @param int        $active_id  Active post ID on the link filter.
  *
  * @return string
  */
 function bbp_suppress_private_forum_meta( $retval, $forum_id, $time_since = '', $link_url = '', $title = '', $active_id = 0 ) {
 
-	// Check the source forum when filtering a freshness link
-	if ( ! empty( $active_id ) ) {
-		if ( bbp_is_topic( $active_id ) ) {
-			$forum_id = bbp_get_topic_forum_id( $active_id );
-		} elseif ( bbp_is_reply( $active_id ) ) {
-			$forum_id = bbp_get_reply_forum_id( $active_id );
-		}
+	// The time filter passes the active post ID as its third argument.
+	$filter  = current_filter();
+	$is_time = 'bbp_get_forum_last_active' === $filter;
+	if ( $is_time ) {
+		$active_id = (int) $time_since;
 	}
 
-	// Suppress if this forum or an ancestor is restricted from the current user
-	if ( bbp_is_forum_restricted_for_user( $forum_id, bbp_get_current_user_id() ) ) {
+	// Check activity against the visitor, even inside a user loop.
+	$user_id    = ( $is_time || ( 'bbp_get_forum_freshness_link' === $filter ) )
+		? get_current_user_id()
+		: bbp_get_current_user_id();
+	$restricted = ! empty( $active_id )
+		? bbp_is_forum_activity_restricted( $active_id, $user_id )
+		: bbp_is_forum_restricted_for_user( $forum_id, $user_id );
+
+	// The link already filters its own metadata after getting the time.
+	if ( $is_time ) {
+		return $restricted ? '' : $retval;
+	}
+
+	if ( $restricted ) {
 		$retval = '-';
 	}
 

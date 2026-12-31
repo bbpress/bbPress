@@ -192,6 +192,7 @@ Development for the next bbPress release is in progress. See the active
 
 ### Security
 
+- Improved access checks for forum activity metadata.
 - Kept unsafe markup out of forum, topic, and reply titles across import and direct
   WordPress write paths, including titles stored by earlier versions.
 - Limited block editor topic-tag choices to public discussions in accessible forums.

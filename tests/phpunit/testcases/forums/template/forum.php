@@ -456,6 +456,247 @@ class BBP_Tests_Forums_Template_Forum extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider forum_activity_time_cases
+	 * @covers ::bbp_get_forum_last_active_time
+	 * @covers ::bbp_suppress_private_forum_meta
+	 * @covers ::bbp_is_forum_activity_restricted
+	 */
+	public function test_forum_activity_time_respects_the_source_forum( $visibility, $inherited, $with_reply ) {
+		$parent     = $this->factory->forum->create();
+		$restricted = $this->factory->forum->create( array(
+			'post_parent' => $parent,
+			'post_status' => $visibility,
+		) );
+		$source     = $inherited ? $this->factory->forum->create( array( 'post_parent' => $restricted ) ) : $restricted;
+		$topic_date = gmdate( 'Y-m-d H:i:s', time() - ( 100 * HOUR_IN_SECONDS ) );
+		$topic      = $this->factory->topic->create( array(
+			'post_parent'   => $source,
+			'post_date'     => $topic_date,
+			'post_date_gmt' => $topic_date,
+			'topic_meta'    => array( 'forum_id' => $source ),
+		) );
+		$activity   = $topic;
+		$expected   = '4 days, 4 hours ago';
+
+		if ( $with_reply ) {
+			$reply_date = gmdate( 'Y-m-d H:i:s', time() - ( 80 * HOUR_IN_SECONDS ) );
+			$activity   = $this->factory->reply->create( array(
+				'post_parent'   => $topic,
+				'post_date'     => $reply_date,
+				'post_date_gmt' => $reply_date,
+				'reply_meta'    => array(
+					'forum_id' => $source,
+					'topic_id' => $topic,
+				),
+			) );
+			$expected   = '3 days, 8 hours ago';
+		}
+
+		// Exercise the same aggregate metadata across viewer changes.
+		update_post_meta( $parent, '_bbp_last_active_id', $activity );
+		update_post_meta( $parent, '_bbp_last_active_time', get_post_field( 'post_date', $activity ) );
+		update_post_meta( $parent, '_bbp_last_topic_id', $topic );
+		update_post_meta( $parent, '_bbp_last_reply_id', $with_reply ? $activity : 0 );
+
+		$keymaster   = $this->factory->user->create( array( 'role' => 'administrator' ) );
+		$participant = $this->factory->user->create( array( 'role' => bbp_get_participant_role() ) );
+		$moderator   = $this->factory->user->create( array( 'role' => bbp_get_participant_role() ) );
+		bbp_set_user_role( $keymaster, bbp_get_keymaster_role() );
+		bbp_add_moderator( $restricted, $moderator );
+
+		wp_set_current_user( $keymaster );
+		$this->assertSame( $expected, bbp_get_forum_last_active_time( $parent ) );
+		$this->assertStringContainsString( 'Last updated ' . $expected, $this->render_forum_search_result( $parent ) );
+
+		wp_set_current_user( $participant );
+		$this->assertSame( 'private' === $visibility ? $expected : '', bbp_get_forum_last_active_time( $parent ) );
+
+		wp_set_current_user( 0 );
+		$this->assertSame( '', bbp_get_forum_last_active_time( $parent ) );
+		$this->assertSame( $activity, bbp_get_forum_last_active_id( $parent ) );
+		$this->assertTrue( bbp_is_forum_activity_public( $activity ) );
+		$html = $this->render_forum_search_result( $parent );
+		$this->assertStringNotContainsString( 'bbp-forum-post-date', $html );
+		$this->assertStringNotContainsString( 'Last updated', $html );
+		$this->assertStringContainsString( 'bbp-forum-permalink', $html );
+
+		// The visitor stays the same when the loop is displaying another user.
+		$previous_query       = bbpress()->user_query;
+		bbpress()->user_query = (object) array(
+			'in_the_loop' => true,
+			'user'        => get_userdata( $keymaster ),
+		);
+		try {
+			$this->assertSame( '', bbp_get_forum_last_active_time( $parent ) );
+		} finally {
+			bbpress()->user_query = $previous_query;
+		}
+
+		// Check access to the cached time using the last reply or topic.
+		delete_post_meta( $parent, '_bbp_last_active_id' );
+		$this->assertSame( '', bbp_get_forum_last_active_time( $parent ) );
+
+		wp_set_current_user( $moderator );
+		$this->assertSame( $expected, bbp_get_forum_last_active_time( $parent ) );
+		$this->assertStringContainsString( 'Last updated ' . $expected, $this->render_forum_search_result( $parent ) );
+
+		// Without the cached time, use the date of the same reply or topic.
+		wp_set_current_user( 0 );
+		delete_post_meta( $parent, '_bbp_last_active_time' );
+		$this->assertSame( '', bbp_get_forum_last_active_time( $parent ) );
+
+		wp_set_current_user( $moderator );
+		$this->assertSame( $expected, bbp_get_forum_last_active_time( $parent ) );
+		$this->assertStringContainsString( 'Last updated ' . $expected, $this->render_forum_search_result( $parent ) );
+	}
+
+	/**
+	 * @covers ::bbp_get_forum_last_active_time
+	 */
+	public function test_forum_activity_time_uses_the_checked_post_when_the_date_is_missing() {
+		$forum = $this->factory->forum->create();
+		$date  = gmdate( 'Y-m-d H:i:s', time() - ( 100 * HOUR_IN_SECONDS ) );
+		$topic = $this->factory->topic->create( array(
+			'post_parent'   => $forum,
+			'post_date'     => $date,
+			'post_date_gmt' => $date,
+			'topic_meta'    => array( 'forum_id' => $forum ),
+		) );
+
+		wp_set_current_user( 0 );
+		update_post_meta( $forum, '_bbp_last_active_id', $topic );
+		delete_post_meta( $forum, '_bbp_last_active_time' );
+		$this->assertSame( '4 days, 4 hours ago', bbp_get_forum_last_active_time( $forum ) );
+		$this->assertStringContainsString( 'Last updated 4 days, 4 hours ago', $this->render_forum_search_result( $forum ) );
+
+		// An unknown source must not be treated as the displayed forum.
+		add_filter( 'bbp_get_topic_forum_id', '__return_zero' );
+		try {
+			$this->assertSame( '', bbp_get_forum_last_active_time( $forum ) );
+		} finally {
+			remove_filter( 'bbp_get_topic_forum_id', '__return_zero' );
+		}
+	}
+
+	/**
+	 * @dataProvider forum_activity_time_output_cases
+	 * @covers ::bbp_has_forum_last_active_time
+	 * @covers ::bbp_get_forum_last_active_time
+	 * @covers ::bbp_forum_last_active_time
+	 */
+	public function test_forum_activity_time_output_matches_the_getter( $has_time, $expected ) {
+		$forum = $this->factory->forum->create();
+		if ( $has_time ) {
+			update_post_meta( $forum, '_bbp_last_active_time', gmdate( 'Y-m-d H:i:s', time() - ( 100 * HOUR_IN_SECONDS ) ) );
+		}
+
+		$time = bbp_get_forum_last_active_time( $forum );
+		$this->assertSame( $expected, $time );
+		$this->assertSame( $has_time, bbp_has_forum_last_active_time( $forum ) );
+		$this->expectOutputString( $time );
+		bbp_forum_last_active_time( $forum );
+	}
+
+	public static function forum_activity_time_output_cases() {
+		return array(
+			'cached time' => array( true, '4 days, 4 hours ago' ),
+			'no time'     => array( false, '' ),
+		);
+	}
+
+	/**
+	 * @covers ::bbp_forum_last_active_time
+	 * @covers ::bbp_get_forum_last_active_time
+	 * @covers ::bbp_suppress_private_forum_meta
+	 */
+	public function test_forum_activity_time_filter_receives_the_selected_post() {
+		$forum = $this->factory->forum->create();
+		$topic = $this->factory->topic->create( array(
+			'post_parent' => $forum,
+			'topic_meta'  => array( 'forum_id' => $forum ),
+		) );
+		$time  = new MockAction();
+		$meta  = new MockAction();
+
+		$this->assertSame( 10, has_filter( 'bbp_get_forum_last_active', 'bbp_suppress_private_forum_meta' ) );
+		$this->assertSame( $topic, bbp_get_forum_last_active_id( $forum ) );
+
+		// Keep two-argument formatters working alongside the new third argument.
+		add_filter( 'bbp_get_forum_last_active', array( $this, 'format_forum_time' ), 15, 2 );
+		add_filter( 'bbp_get_forum_last_active', array( $time, 'filter' ), 20, 3 );
+		add_filter( 'bbp_suppress_private_forum_meta', array( $meta, 'filter' ) );
+		try {
+			$expected = '<em>' . $forum . '</em>';
+			$this->expectOutputString( $expected );
+			bbp_forum_last_active_time( $forum );
+			$this->assertSame( array( array( $expected, $forum, $topic ) ), $time->get_args() );
+
+			// Search checks the filtered time before printing it, even with a fallback topic.
+			delete_post_meta( $forum, '_bbp_last_active_id' );
+			$time->reset();
+			$html = $this->render_forum_search_result( $forum );
+			$args = array( $expected, $forum, $topic );
+			$this->assertStringContainsString( 'Last updated ' . esc_html( $expected ), $html );
+			$this->assertSame( array( $args, $args ), $time->get_args() );
+			$this->assertSame( 0, $meta->get_call_count() );
+
+			// A later filter can hide the time without leaving an empty label.
+			add_filter( 'bbp_get_forum_last_active', '__return_empty_string', 30 );
+			$time->reset();
+			try {
+				$html = $this->render_forum_search_result( $forum );
+				$this->assertStringNotContainsString( 'bbp-forum-post-date', $html );
+				$this->assertStringNotContainsString( 'Last updated', $html );
+				$this->assertSame( array( $args ), $time->get_args() );
+			} finally {
+				remove_filter( 'bbp_get_forum_last_active', '__return_empty_string', 30 );
+			}
+
+			// The link filters its metadata once, even though it also gets the time.
+			$this->assertStringContainsString( '<a href=', bbp_get_forum_freshness_link( $forum ) );
+			$this->assertSame( 1, $meta->get_call_count() );
+		} finally {
+			remove_filter( 'bbp_get_forum_last_active', array( $this, 'format_forum_time' ), 15 );
+			remove_filter( 'bbp_get_forum_last_active', array( $time, 'filter' ), 20 );
+			remove_filter( 'bbp_suppress_private_forum_meta', array( $meta, 'filter' ) );
+		}
+	}
+
+	public function format_forum_time( $time, $forum_id ) {
+		return '' === $time ? '' : '<em>' . $forum_id . '</em>';
+	}
+
+	public static function forum_activity_time_cases() {
+		return array(
+			'private topic'           => array( 'private', false, false ),
+			'private reply'           => array( 'private', false, true ),
+			'hidden topic'            => array( 'hidden', false, false ),
+			'hidden reply'            => array( 'hidden', false, true ),
+			'inherited private topic' => array( 'private', true, false ),
+			'inherited private reply' => array( 'private', true, true ),
+			'inherited hidden topic'  => array( 'hidden', true, false ),
+			'inherited hidden reply'  => array( 'hidden', true, true ),
+		);
+	}
+
+	private function render_forum_search_result( $forum_id ) {
+		$previous_query         = bbpress()->search_query;
+		bbpress()->search_query = (object) array(
+			'in_the_loop' => true,
+			'post'        => get_post( $forum_id ),
+		);
+
+		ob_start();
+		try {
+			require BBP_PLUGIN_DIR . 'templates/default/bbpress/loop-search-forum.php';
+			return ob_get_contents();
+		} finally {
+			ob_end_clean();
+			bbpress()->search_query = $previous_query;
+		}
+	}
+
+	/**
 	 * A public parent must not expose activity behind a child or ancestor password.
 	 *
 	 * @covers ::bbp_is_forum_activity_public
