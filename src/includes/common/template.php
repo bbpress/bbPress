@@ -3452,7 +3452,7 @@ function bbp_template_notices( $context = '' ) {
 	// Display errors first...
 	if ( ! empty( $errors ) ) { ?>
 
-		<div class="<?php bbp_template_notice_class( 'error', 'errors' ); ?>" role="alert" tabindex="-1">
+		<div class="<?php bbp_template_notice_class( 'error', 'errors' ); ?>" role="alert" tabindex="-1" data-bbp-errors>
 			<ul>
 				<li><?php echo implode( "</li>\n<li>", $errors ); ?></li>
 			</ul>

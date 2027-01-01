@@ -211,6 +211,14 @@ class BBP_Default extends BBP_Theme_Compat {
 			);
 		}
 
+		// Move focus to errors, for example after a form is submitted
+		if ( bbp_has_errors() ) {
+			$scripts['bbpress-notices'] = array(
+				'file'         => 'js/notices.js',
+				'dependencies' => array()
+			);
+		}
+
 		// Subscription profile controls
 		if ( bbp_is_subscriptions() ) {
 			$scripts['bbpress-user-subscriptions'] = array(
