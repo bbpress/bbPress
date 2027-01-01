@@ -110,7 +110,13 @@ body.reply-edit .reply {
 
 #bbpress-forums ul.status-closed,
 #bbpress-forums ul.status-closed a {
-	color: #ccc;
+	color: #6b6b6b;
+}
+
+#bbpress-forums .bbp-topic-closed-label {
+	border: 1px solid;
+	font-size: 11px;
+	padding: 0 4px;
 }
 
 #bbpress-forums ul.bbp-threaded-replies {

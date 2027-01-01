@@ -85,6 +85,12 @@ defined( 'ABSPATH' ) || exit;
 		/** This action is documented in src/templates/default/bbpress/loop-search-topic.php. */
 		do_action( 'bbp_theme_before_topic_title' ); ?>
 
+		<?php if ( bbp_is_topic_closed() ) : ?>
+
+			<span class="bbp-topic-closed-label"><?php echo esc_html_x( 'Closed', 'Close the topic', 'bbpress' ); ?></span>
+
+		<?php endif; ?>
+
 		<a class="bbp-topic-permalink" href="<?php bbp_topic_permalink(); ?>"><?php bbp_topic_title(); ?></a>
 
 		<?php
