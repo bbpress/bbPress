@@ -30,8 +30,8 @@ defined( 'ABSPATH' ) || exit;
 				<?php bbp_forum_subscription_link(
 					array(
 						'before'      => '',
-						'subscribe'   => '+',
-						'unsubscribe' => '&times;'
+						'subscribe'   => '<span aria-hidden="true">+</span><span class="screen-reader-text">' . esc_html__( 'Subscribe', 'bbpress' ) . '</span>',
+						'unsubscribe' => '<span aria-hidden="true">&times;</span><span class="screen-reader-text">' . esc_html__( 'Unsubscribe', 'bbpress' ) . '</span>'
 					)
 				); ?>
 
