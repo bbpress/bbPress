@@ -504,10 +504,20 @@ class BBP_User_Engagements_User extends BBP_User_Engagements_Base {
 	 * @return array<mixed> Query arguments after the bbPress argument filter. An empty array means callers must not run a query.
 	 */
 	public function get_query( $args = array(), $context_key = '', $meta_key = '', $meta_type = 'post' ) {
-		$user_arg   = is_array( $args ) ? 0 : $args;
-		$user_id    = bbp_get_user_id( $user_arg, true, true );
-		$option_key = $this->get_user_option_key( $meta_key, $meta_type, 0, false, $context_key );
-		$object_ids = $this->parse_comma_list( get_user_option( $option_key, $user_id ) );
+		// Match the other strategies when listing users on a profile.
+		$use_displayed_user = is_array( $args ) && ! empty( bbpress()->user_query->in_the_loop );
+		$user_arg           = is_array( $args ) ? 0 : $args;
+		$user_id            = $use_displayed_user
+			? bbp_get_displayed_user_id()
+			: bbp_get_user_id( $user_arg, true, true );
+
+		// A zero user ID would make get_user_option() read the current user's options.
+		if ( $use_displayed_user && empty( $user_id ) ) {
+			$object_ids = array();
+		} else {
+			$option_key = $this->get_user_option_key( $meta_key, $meta_type, 0, false, $context_key );
+			$object_ids = $this->parse_comma_list( get_user_option( $option_key, $user_id ) );
+		}
 
 		// Limit the query to these objects
 		$type = bbp_get_engagement_type( $meta_type );

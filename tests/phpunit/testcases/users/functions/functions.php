@@ -16,6 +16,187 @@
 	}
 
 	/**
+	 * @covers ::bbp_get_user_topics_started
+	 * @covers ::bbp_get_user_replies_created
+	 */
+	public function test_user_loop_queries_use_the_displayed_author_or_the_loop_user() {
+		$bbp           = bbpress();
+		$old_displayed = $bbp->displayed_user;
+		$old_users     = $bbp->user_query;
+		$old_topics    = $bbp->topic_query;
+		$old_replies   = $bbp->reply_query;
+		$loop_id       = $this->factory->user->create();
+		$other_id      = $this->factory->user->create();
+
+		try {
+			$bbp->displayed_user = new WP_User();
+			$topics              = array();
+			$replies             = array();
+
+			foreach ( array( $loop_id, $other_id ) as $author ) {
+				$topics[ $author ]  = $this->factory->topic->create( array( 'post_author' => $author ) );
+				$replies[ $author ] = $this->factory->reply->create( array(
+					'post_author' => $author,
+					'post_parent' => $topics[ $author ],
+					'reply_meta'  => array( 'topic_id' => $topics[ $author ] ),
+				) );
+			}
+
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			// An implicit author must not become an unrestricted author query.
+			$this->assertTrue( bbp_get_user_topics_started() );
+			$this->assertSame( array( $topics[ $loop_id ] ), wp_list_pluck( $bbp->topic_query->posts, 'ID' ) );
+			$this->assertTrue( bbp_get_user_replies_created() );
+			$this->assertSame( array( $replies[ $loop_id ] ), wp_list_pluck( $bbp->reply_query->posts, 'ID' ) );
+
+			// Profile queries follow the displayed user, even inside another user loop.
+			$bbp->displayed_user = get_userdata( $other_id );
+			$this->assertTrue( bbp_get_user_topics_started() );
+			$this->assertSame( array( $topics[ $other_id ] ), wp_list_pluck( $bbp->topic_query->posts, 'ID' ) );
+			$this->assertTrue( bbp_get_user_replies_created() );
+			$this->assertSame( array( $replies[ $other_id ] ), wp_list_pluck( $bbp->reply_query->posts, 'ID' ) );
+
+			// An explicit author still takes precedence over the displayed user.
+			$this->assertTrue( bbp_get_user_topics_started( $loop_id ) );
+			$this->assertSame( array( $topics[ $loop_id ] ), wp_list_pluck( $bbp->topic_query->posts, 'ID' ) );
+			$this->assertTrue( bbp_get_user_replies_created( array( 'author' => $loop_id ) ) );
+			$this->assertSame( array( $replies[ $loop_id ] ), wp_list_pluck( $bbp->reply_query->posts, 'ID' ) );
+		} finally {
+			$bbp->displayed_user = $old_displayed;
+			$bbp->user_query     = $old_users;
+			$bbp->topic_query    = $old_topics;
+			$bbp->reply_query    = $old_replies;
+		}
+	}
+
+	/**
+	 * @dataProvider user_loop_engagement_strategies
+	 * @covers ::bbp_get_user_favorites
+	 * @covers ::bbp_get_user_engagements
+	 * @covers ::bbp_get_user_topic_subscriptions
+	 * @covers ::bbp_get_user_forum_subscriptions
+	 */
+	public function test_user_loop_queries_for_relationships( $strategy ) {
+		$bbp           = bbpress();
+		$old_displayed = $bbp->displayed_user;
+		$old_users     = $bbp->user_query;
+		$old_topics    = $bbp->topic_query;
+		$old_forums    = $bbp->forum_query;
+		$old_strategy  = $bbp->engagements;
+		$old_viewer    = get_current_user_id();
+		$viewer_id     = $this->factory->user->create();
+		$loop_id       = $this->factory->user->create();
+
+		try {
+			$bbp->displayed_user = new WP_User();
+			$bbp->engagements    = new $strategy();
+			$profile_id          = $this->factory->user->create();
+			$forums              = array();
+			$topics              = array();
+
+			foreach ( array( $loop_id, $profile_id, $viewer_id ) as $user_id ) {
+				$forums[ $user_id ] = $this->factory->forum->create();
+				$topics[ $user_id ] = $this->factory->topic->create( array( 'post_parent' => $forums[ $user_id ] ) );
+
+				bbp_add_user_favorite( $user_id, $topics[ $user_id ] );
+				bbp_add_user_engagement( $user_id, $topics[ $user_id ] );
+				bbp_add_user_topic_subscription( $user_id, $topics[ $user_id ] );
+				bbp_add_user_forum_subscription( $user_id, $forums[ $user_id ] );
+			}
+
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			foreach ( array( $loop_id, $profile_id ) as $user_id ) {
+				if ( $user_id === $profile_id ) {
+					$bbp->displayed_user = get_userdata( $profile_id );
+				}
+
+				$this->assertTrue( bbp_get_user_favorites() );
+				$this->assertSame( array( $topics[ $user_id ] ), wp_list_pluck( $bbp->topic_query->posts, 'ID' ) );
+				$this->assertTrue( bbp_get_user_engagements() );
+				$this->assertSame( array( $topics[ $user_id ] ), wp_list_pluck( $bbp->topic_query->posts, 'ID' ) );
+				$this->assertTrue( bbp_get_user_topic_subscriptions() );
+				$this->assertSame( array( $topics[ $user_id ] ), wp_list_pluck( $bbp->topic_query->posts, 'ID' ) );
+				$this->assertTrue( bbp_get_user_forum_subscriptions() );
+				$this->assertSame( array( $forums[ $user_id ] ), wp_list_pluck( $bbp->forum_query->posts, 'ID' ) );
+			}
+
+			// Clearing the profile ID must not load the signed-in user's relationships.
+			$this->set_current_user( $viewer_id );
+			add_filter( 'bbp_get_displayed_user_id', '__return_zero' );
+			$this->assertEmpty( bbp_get_user_favorites() );
+			$this->assertEmpty( bbp_get_user_engagements() );
+			$this->assertEmpty( bbp_get_user_topic_subscriptions() );
+			$this->assertEmpty( bbp_get_user_forum_subscriptions() );
+
+			// An explicit user ID still takes precedence.
+			$this->assertTrue( bbp_get_user_favorites( $loop_id ) );
+			$this->assertSame( array( $topics[ $loop_id ] ), wp_list_pluck( $bbp->topic_query->posts, 'ID' ) );
+		} finally {
+			remove_filter( 'bbp_get_displayed_user_id', '__return_zero' );
+			$this->set_current_user( $old_viewer );
+			$bbp->displayed_user = $old_displayed;
+			$bbp->user_query     = $old_users;
+			$bbp->topic_query    = $old_topics;
+			$bbp->forum_query    = $old_forums;
+			$bbp->engagements    = $old_strategy;
+		}
+	}
+
+	public static function user_loop_engagement_strategies() {
+		return array(
+			'meta' => array( 'BBP_User_Engagements_Meta' ),
+			'term' => array( 'BBP_User_Engagements_Term' ),
+			'user' => array( 'BBP_User_Engagements_User' ),
+		);
+	}
+
+	/**
+	 * @dataProvider user_loop_pagination_sections
+	 * @covers ::bbp_get_topics_pagination_base
+	 * @covers ::bbp_get_replies_pagination_base
+	 * @covers ::bbp_get_search_pagination_base
+	 */
+	public function test_user_loop_queries_keep_pagination_on_the_displayed_profile( $section, $pagination ) {
+		$bbp           = bbpress();
+		$old_displayed = $bbp->displayed_user;
+		$old_users     = $bbp->user_query;
+		$loop_id       = $this->factory->user->create();
+
+		$this->set_permalink_structure( '/%postname%/' );
+		add_filter( $section, '__return_true' );
+
+		try {
+			$bbp->displayed_user = $this->factory->user->create_and_get();
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			$this->assertStringStartsWith( trailingslashit( bbp_get_user_profile_url( $bbp->displayed_user->ID ) ), $pagination() );
+		} finally {
+			remove_filter( $section, '__return_true' );
+			$this->set_permalink_structure();
+			$bbp->displayed_user = $old_displayed;
+			$bbp->user_query     = $old_users;
+		}
+	}
+
+	public static function user_loop_pagination_sections() {
+		return array(
+			'topics'          => array( 'bbp_is_single_user_topics', 'bbp_get_topics_pagination_base' ),
+			'replies'         => array( 'bbp_is_single_user_replies', 'bbp_get_replies_pagination_base' ),
+			'engagements'     => array( 'bbp_is_single_user_engagements', 'bbp_get_topics_pagination_base' ),
+			'favorites'       => array( 'bbp_is_favorites', 'bbp_get_topics_pagination_base' ),
+			'subscriptions'   => array( 'bbp_is_subscriptions', 'bbp_get_topics_pagination_base' ),
+			'profile posts'   => array( 'bbp_is_single_user', 'bbp_get_topics_pagination_base' ),
+			'profile replies' => array( 'bbp_is_single_user', 'bbp_get_replies_pagination_base' ),
+			'mentions'        => array( 'bbp_is_single_user_mentions', 'bbp_get_search_pagination_base' ),
+		);
+	}
+
+	/**
 	 * @covers ::bbp_redirect_login
 	 */
 	public function test_bbp_redirect_login() {

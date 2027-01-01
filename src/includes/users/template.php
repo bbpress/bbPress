@@ -824,13 +824,23 @@ function bbp_displayed_user_id() {
 }
 
 /**
- * Return ID of displayed user.
+ * Return the displayed user ID, falling back to the user in the loop.
  *
  * @since 2.0.0 bbPress (r2688)
  *
  * @return int Displayed user id.
  */
 function bbp_get_displayed_user_id() {
+	$user_id = bbp_get_user_id( 0, true, false, false );
+
+	// Fall back to the user in the loop after integrations can supply a profile.
+	if ( empty( $user_id ) ) {
+		$query = bbpress()->user_query;
+
+		if ( ! empty( $query->in_the_loop ) && ! empty( $query->user->ID ) ) {
+			$user_id = (int) $query->user->ID;
+		}
+	}
 
 	/**
 	 * Filters the displayed user ID.
@@ -839,7 +849,7 @@ function bbp_get_displayed_user_id() {
 	 *
 	 * @param int $value Displayed user id.
 	 */
-	return apply_filters( 'bbp_get_displayed_user_id', bbp_get_user_id( 0, true, false ) );
+	return apply_filters( 'bbp_get_displayed_user_id', $user_id );
 }
 
 /**

@@ -560,7 +560,9 @@ function bbp_send_mention_notifications() {
  * @return bool Whether the current user can view the history.
  */
 function bbp_current_user_can_view_mentions( $user_id = 0 ) {
-	$user_id = bbp_get_user_id( $user_id );
+	$user_id = ( 0 === $user_id )
+		? bbp_get_displayed_user_id()
+		: bbp_get_user_id( $user_id );
 
 	return $user_id && current_user_can( 'spectate' ) && ( ( get_current_user_id() === $user_id ) || current_user_can( 'edit_user', $user_id ) );
 }
@@ -581,7 +583,10 @@ function bbp_current_user_can_view_mentions( $user_id = 0 ) {
  * @return bool Whether there are mentions to display.
  */
 function bbp_get_user_mentions( $user_id = 0 ) {
-	$user_id      = bbp_get_user_id( $user_id );
+	$user_id = ( 0 === $user_id )
+		? bbp_get_displayed_user_id()
+		: bbp_get_user_id( $user_id );
+
 	$bbp_db       = bbp_db();
 	$forums_query = new WP_Query();
 	$posts_query  = new WP_Query();

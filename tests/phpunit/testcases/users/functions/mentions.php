@@ -944,6 +944,30 @@ class BBP_Tests_Users_Functions_Mentions extends BBP_UnitTestCase {
 		$this->assertStringNotContainsString( 'bbp_mention_parent', $query->request );
 	}
 
+	/**
+	 * @covers ::bbp_get_user_mentions
+	 * @covers ::bbp_current_user_can_view_mentions
+	 */
+	public function test_mentions_follow_the_displayed_user_during_a_user_loop() {
+		$bbp       = bbpress();
+		$old_query = $bbp->user_query;
+		$topic_id  = $this->topic();
+
+		try {
+			$this->set_current_user( $this->recipient );
+			$bbp->displayed_user = get_userdata( $this->recipient );
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $this->author ) ) ) );
+			bbp_the_user();
+
+			$this->assertTrue( bbp_current_user_can_view_mentions() );
+			$this->assertTrue( bbp_get_user_mentions() );
+			$this->assertSame( array( $topic_id ), wp_list_pluck( $bbp->search_query->posts, 'ID' ) );
+			$this->assertFalse( bbp_current_user_can_view_mentions( $this->author ) );
+		} finally {
+			$bbp->user_query = $old_query;
+		}
+	}
+
 	public function test_history_counts_follow_mention_edits_and_post_status_changes() {
 		$topic = $this->topic( array( 'post_content' => 'No mention.' ) );
 		$reply = $this->factory->reply->create( array( 'post_parent' => $topic, 'post_content' => '@mention-user @mention-user', 'reply_meta' => array( 'topic_id' => $topic, 'forum_id' => $this->forum ) ) );
