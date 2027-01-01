@@ -56,6 +56,8 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 
 	/**
 	 * @covers ::bbp_get_current_user_id
+	 * @covers ::bbp_get_displayed_user_id
+	 * @covers ::bbp_displayed_user_id
 	 * @covers ::bbp_get_user_id
 	 * @covers ::bbp_user_id
 	 */
@@ -72,10 +74,18 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
 			bbp_the_user();
 
-			// Existing calls still prefer the loop user.
+			// Generic lookups still prefer the loop user.
 			$this->assertSame( $loop_id, bbp_get_user_id() );
 			$this->assertSame( $loop_id, bbp_get_user_id( 0, false, true ) );
-			$this->assertSame( $loop_id, bbp_get_displayed_user_id() );
+			$this->assertSame( $loop_id, bbp_get_user_id( 0, true, false ) );
+
+			// The displayed profile and current user are independent of the loop.
+			$this->assertSame( $displayed->ID, bbp_get_displayed_user_id() );
+			$this->assertSame( $displayed->user_nicename, bbp_get_displayed_user_field( 'user_nicename', 'raw' ) );
+			ob_start();
+			bbp_displayed_user_id();
+			$this->assertSame( (string) $displayed->ID, ob_get_clean() );
+
 			$this->assertSame( $this->keymaster_id, bbp_get_current_user_id() );
 
 			// Skipping the loop leaves the other fallbacks independent.
@@ -90,6 +100,7 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 
 			$this->assertFalse( bbp_users() );
 			$this->assertSame( $displayed->ID, bbp_get_user_id() );
+			$this->assertSame( $displayed->ID, bbp_get_displayed_user_id() );
 			$this->assertSame( $this->keymaster_id, bbp_get_current_user_id() );
 		} finally {
 			$bbp->user_query     = $old_query;
@@ -159,15 +170,101 @@ class BBP_Tests_Users_Template_User extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_displayed_user_id
+	 */
+	public function test_user_loop_without_a_displayed_profile() {
+		$bbp           = bbpress();
+		$old_query     = $bbp->user_query;
+		$old_displayed = $bbp->displayed_user;
+		$loop_id       = $this->factory->user->create();
+
+		try {
+			$bbp->displayed_user = new WP_User();
+			$this->assertSame( 0, bbp_get_displayed_user_id() );
+
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			$this->assertSame( $loop_id, bbp_get_user_id() );
+			$this->assertSame( $loop_id, bbp_get_displayed_user_id() );
+
+			$this->set_current_user( 0 );
+			$this->assertSame( $loop_id, bbp_get_user_id() );
+			$this->assertSame( $loop_id, bbp_get_displayed_user_id() );
+
+			$this->assertFalse( bbp_users() );
+			$this->assertSame( 0, bbp_get_displayed_user_id() );
+		} finally {
+			$bbp->user_query     = $old_query;
+			$bbp->displayed_user = $old_displayed;
+			$this->set_current_user( $this->keymaster_id );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_get_displayed_user_id
+	 */
+	public function test_displayed_user_id_filter_arguments() {
+		$bbp           = bbpress();
+		$old_query     = $bbp->user_query;
+		$old_displayed = $bbp->displayed_user;
+		$loop_id       = $this->factory->user->create();
+		$filter        = new MockAction();
+
+		try {
+			$bbp->displayed_user = new WP_User();
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			add_filter( 'bbp_get_user_id', array( $filter, 'filter' ), 10, 4 );
+			add_filter( 'bbp_get_displayed_user_id', array( $filter, 'filter' ) );
+
+			// Each filter runs once, even when the loop supplies the ID.
+			$this->assertSame( $loop_id, bbp_get_displayed_user_id() );
+
+			// A profile supplied by the generic filter takes precedence.
+			add_filter( 'bbp_get_user_id', array( $this, 'increment_user_id' ), 20 );
+			$this->assertSame( 1, bbp_get_displayed_user_id() );
+
+			// The displayed user filter can clear the ID even during a loop.
+			add_filter( 'bbp_get_displayed_user_id', '__return_zero', 20 );
+			$this->assertSame( 0, bbp_get_displayed_user_id() );
+			$this->assertSame(
+				array(
+					array( 0, true, false, false ),
+					array( $loop_id ),
+					array( 0, true, false, false ),
+					array( 1 ),
+					array( 0, true, false, false ),
+					array( 1 ),
+				),
+				$filter->get_args()
+			);
+		} finally {
+			remove_filter( 'bbp_get_displayed_user_id', '__return_zero', 20 );
+			remove_filter( 'bbp_get_user_id', array( $filter, 'filter' ), 10 );
+			remove_filter( 'bbp_get_user_id', array( $this, 'increment_user_id' ), 20 );
+			remove_filter( 'bbp_get_displayed_user_id', array( $filter, 'filter' ) );
+			$bbp->user_query     = $old_query;
+			$bbp->displayed_user = $old_displayed;
+		}
+	}
+
+	/**
 	 * @covers ::bbp_displayed_user_id
 	 * @covers ::bbp_get_displayed_user_id
-	 * @todo   Implement test_bbp_get_displayed_user_id().
 	 */
 	public function test_bbp_get_displayed_user_id() {
-		// Remove the following lines when you implement this test.
-		$this->markTestIncomplete(
-			'This test has not been implemented yet.'
-		);
+		$old_displayed_user       = bbpress()->displayed_user;
+		bbpress()->displayed_user = $this->keymaster_userdata;
+
+		try {
+			$this->assertSame( $this->keymaster_id, bbp_get_displayed_user_id() );
+			$this->expectOutputString( (string) $this->keymaster_id );
+			bbp_displayed_user_id();
+		} finally {
+			bbpress()->displayed_user = $old_displayed_user;
+		}
 	}
 
 	/**

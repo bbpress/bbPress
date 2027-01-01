@@ -66,6 +66,32 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_get_displayed_user_id
+	 */
+	public function test_buddypress_profile_during_bbpress_user_loop() {
+		$bbp           = bbpress();
+		$old_query     = $bbp->user_query;
+		$old_displayed = $bbp->displayed_user;
+		$member        = $this->factory->user->create_and_get();
+		$loop_id       = $this->factory->user->create();
+
+		try {
+			$bbp->displayed_user         = new WP_User();
+			buddypress()->displayed_user = (object) array( 'id' => $member->ID, 'userdata' => $member );
+
+			$this->assertSame( $member->ID, bbp_get_displayed_user_id() );
+			$this->assertTrue( bbp_has_users( array( 'include' => array( $loop_id ) ) ) );
+			bbp_the_user();
+
+			$this->assertSame( $loop_id, bbp_get_user_id() );
+			$this->assertSame( $member->ID, bbp_get_displayed_user_id() );
+		} finally {
+			$bbp->user_query     = $old_query;
+			$bbp->displayed_user = $old_displayed;
+		}
+	}
+
+	/**
 	 * @covers ::BBP_BuddyPress_Members::get_user_profile_url
 	 * @covers ::BBP_BuddyPress_Members::get_topics_created_url
 	 */

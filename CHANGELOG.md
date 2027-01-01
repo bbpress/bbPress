@@ -15,6 +15,7 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Kept the displayed profile ID consistent while looping through other users.
 - Corrected how template functions identify the current user in user lists.
 - Kept search field labels available to screen readers.
 - Added a screen reader label to the forum filter on the Topics and Replies
