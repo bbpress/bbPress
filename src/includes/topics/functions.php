@@ -843,9 +843,9 @@ function bbp_update_topic( $topic_id = 0, $forum_id = 0, $anonymous_data = array
 		return;
 	}
 
-	// Check author_id
+	// Check author_id, fallback to the stored post author
 	if ( empty( $author_id ) ) {
-		$author_id = bbp_get_current_user_id();
+		$author_id = bbp_get_topic_author_id( $topic_id );
 	}
 
 	// Forum/Topic meta (early, for use in downstream functions)
@@ -899,7 +899,9 @@ function bbp_update_topic( $topic_id = 0, $forum_id = 0, $anonymous_data = array
 	if ( empty( $is_edit ) ) {
 
 		// Update poster activity time
-		bbp_update_user_last_posted( $author_id );
+		if ( ! empty( $author_id ) ) {
+			bbp_update_user_last_posted( $author_id );
+		}
 
 		// Update poster IP
 		update_post_meta( $topic_id, '_bbp_author_ip', bbp_current_author_ip(), false );
@@ -3038,7 +3040,7 @@ function bbp_update_topic_revision_log( $args = array() ) {
 	// Populate the variables
 	$r['reason']      = bbp_format_revision_reason( $r['reason'] );
 	$r['topic_id']    = bbp_get_topic_id( $r['topic_id'] );
-	$r['author_id']   = bbp_get_user_id ( $r['author_id'], false, true );
+	$r['author_id']   = bbp_get_user_id ( $r['author_id'], false, true, false );
 	$r['revision_id'] = (int) $r['revision_id'];
 
 	// Get the logs and append the new one to those

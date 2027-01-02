@@ -371,7 +371,7 @@ function bbp_profile_update_role( $user_id = 0 ) {
  * @since 2.6.17 bbPress (r7514)
  * @since 2.6.19 bbPress (r7686) Allow site administrators to assign staff roles.
  *
- * @param int $user_id User being edited. Defaults to the displayed user.
+ * @param int $user_id User being edited. Defaults to the user in the loop.
  * @return array Filtered array of editable forum roles.
  */
 function bbp_get_user_editable_forum_roles( $user_id = 0 ) {
@@ -398,7 +398,7 @@ function bbp_get_user_editable_forum_roles( $user_id = 0 ) {
  *
  * @param string $field   Profile field group: profile, email, password,
  *                        site_role, or forum_role.
- * @param int    $user_id User being edited. Defaults to the displayed user.
+ * @param int    $user_id User being edited. Defaults to the user in the loop.
  * @return bool Whether the field may be edited.
  */
 function bbp_current_user_can_edit_user_field( $field = 'profile', $user_id = 0 ) {
@@ -856,7 +856,7 @@ function bbp_is_user_deleted( $user_id = 0 ) {
 function bbp_is_user_active( $user_id = 0 ) {
 
 	// No user to check
-	$user_id = bbp_get_user_id( $user_id, false, true );
+	$user_id = bbp_get_user_id( $user_id, false, true, false );
 	if ( empty( $user_id ) ) {
 		return false;
 	}

@@ -835,18 +835,18 @@ function bbp_get_user_reply_count_raw( $user_id = 0 ) {
  * @since 2.6.0 bbPress (r5309)
  * @since 2.6.17 bbPress (r7451) Rebuild the count when the user option is missing.
  *
- * @param int $user_id
+ * @param int $user_id Explicit user ID. Empty IDs do not update counts.
  * @param int $difference
  */
 function bbp_bump_user_topic_count( $user_id = 0, $difference = 1 ) {
 
-	// Bail if no bump
-	if ( empty( $difference ) ) {
+	// Bail if no user or bump
+	if ( empty( $user_id ) || empty( $difference ) ) {
 		return false;
 	}
 
 	// Validate user ID
-	$user_id = bbp_get_user_id( $user_id );
+	$user_id = bbp_get_user_id( $user_id, false, false, false );
 	if ( empty( $user_id ) ) {
 		return false;
 	}
@@ -876,18 +876,18 @@ function bbp_bump_user_topic_count( $user_id = 0, $difference = 1 ) {
  * @since 2.6.0 bbPress (r5309)
  * @since 2.6.17 bbPress (r7451) Rebuild the count when the user option is missing.
  *
- * @param int $user_id
+ * @param int $user_id Explicit user ID. Empty IDs do not update counts.
  * @param int $difference
  */
 function bbp_bump_user_reply_count( $user_id = 0, $difference = 1 ) {
 
-	// Bail if no bump
-	if ( empty( $difference ) ) {
+	// Bail if no user or bump
+	if ( empty( $user_id ) || empty( $difference ) ) {
 		return false;
 	}
 
 	// Validate user ID
-	$user_id = bbp_get_user_id( $user_id );
+	$user_id = bbp_get_user_id( $user_id, false, false, false );
 	if ( empty( $user_id ) ) {
 		return false;
 	}
@@ -964,6 +964,9 @@ function bbp_update_counts_on_post_author_change( $post_id = 0, $post_after = fa
 	// Repair both authors after the transition callback targeted the new author
 	} else {
 		foreach ( bbp_get_unique_array_values( array( $post_before->post_author, $post_after->post_author ) ) as $user_id ) {
+			if ( empty( $user_id ) ) {
+				continue;
+			}
 			if ( $is_topic ) {
 				bbp_update_user_topic_count( $user_id, bbp_get_user_topic_count_raw( $user_id ) );
 			} else {

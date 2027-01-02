@@ -746,7 +746,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Validate activity data
-		$user_id  = bbp_get_user_id( $topic_author_id );
+		$user_id  = bbp_get_user_id( $topic_author_id, false, false, false );
 		$topic_id = bbp_get_topic_id( $topic_id );
 		$forum_id = bbp_get_forum_id( $forum_id );
 
@@ -757,7 +757,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Bail if user is not active
-		if ( bbp_is_user_inactive( $user_id ) ) {
+		if ( empty( $user_id ) || bbp_is_user_inactive( $user_id ) ) {
 			return;
 		}
 
@@ -894,7 +894,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Validate activity data
-		$user_id  = bbp_get_user_id( $reply_author_id );
+		$user_id  = bbp_get_user_id( $reply_author_id, false, false, false );
 		$reply_id = bbp_get_reply_id( $reply_id );
 		$topic_id = bbp_get_topic_id( $topic_id );
 		$forum_id = bbp_get_forum_id( $forum_id );
@@ -906,7 +906,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Bail if user is not active
-		if ( bbp_is_user_inactive( $user_id ) ) {
+		if ( empty( $user_id ) || bbp_is_user_inactive( $user_id ) ) {
 			return;
 		}
 
