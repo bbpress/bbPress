@@ -32,8 +32,8 @@ defined( 'ABSPATH' ) || exit;
 					<?php bbp_topic_favorite_link(
 						array(
 							'before'    => '',
-							'favorite'  => '+',
-							'favorited' => '&times;'
+							'favorite'  => '<span aria-hidden="true">+</span><span class="screen-reader-text">' . esc_html__( 'Favorite', 'bbpress' ) . '</span>',
+							'favorited' => '<span aria-hidden="true">&times;</span><span class="screen-reader-text">' . esc_html__( 'Unfavorite', 'bbpress' ) . '</span>'
 						)
 					); ?>
 
@@ -62,8 +62,8 @@ defined( 'ABSPATH' ) || exit;
 					<?php bbp_topic_subscription_link(
 						array(
 							'before'      => '',
-							'subscribe'   => '+',
-							'unsubscribe' => '&times;'
+							'subscribe'   => '<span aria-hidden="true">+</span><span class="screen-reader-text">' . esc_html__( 'Subscribe', 'bbpress' ) . '</span>',
+							'unsubscribe' => '<span aria-hidden="true">&times;</span><span class="screen-reader-text">' . esc_html__( 'Unsubscribe', 'bbpress' ) . '</span>'
 						)
 					); ?>
 
