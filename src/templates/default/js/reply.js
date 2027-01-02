@@ -35,6 +35,7 @@ var addReply = {
 		}
 
 		t.respondId = respondId;
+		t.replyId   = replyId;
 		postId      = postId || false;
 
 		/* Setup a temporary div for relocating back when clicking cancel */
@@ -64,13 +65,14 @@ var addReply = {
 		 * When canceling a Reply.
 		 *
 		 * @since 2.6.2 bbPress (r6964)
-		 * @returns {void}
+		 * @returns {undefined|Boolean}
 		 */
 		cancel.onclick = function () {
-			t.cancelForm( this );
+			return t.cancelForm( this );
 		};
 
 		t.scrollToForm();
+		t.focusEditor();
 
 		/* Prevent click from going through */
 		return false;
@@ -80,9 +82,10 @@ var addReply = {
 	 * Cancel the reply form.
 	 *
 	 * @since 2.6.6 bbPress (r7148)
-	 * @returns {void}
+	 * @param {HTMLElement} [link] The "Cancel" link, when it was used.
+	 * @returns {undefined|Boolean}
 	 */
-	cancelForm: function () {
+	cancelForm: function ( link ) {
 		var r       = addReply,
 			temp    = r.getElement( 'bbp-temp-form-div' ),
 			cancel  = r.getElement( 'bbp-cancel-reply-to-link' ),
@@ -104,10 +107,45 @@ var addReply = {
 		cancel.onclick       = null;
 
 		r.addEditor();
-		r.scrollToForm();
+
+		/* "Cancel" goes back to the "Reply" link that was used, other links go to the form */
+		var reply  = r.getElement( r.replyId ),
+			opener = link && reply && reply.querySelector( '.bbp-reply-to-link' );
+
+		if ( opener ) {
+			opener.focus();
+		} else {
+			r.scrollToForm();
+			r.focusEditor();
+		}
 
 		/* Prevent click from going through */
 		return false;
+	},
+
+	/**
+	 * Put keyboard focus in the first reply field that needs input.
+	 *
+	 * @since 2.7.0 bbPress
+	 * @returns {void}
+	 */
+	focusEditor: function () {
+		var editor = typeof ( tinyMCE ) !== 'undefined' && tinyMCE.get( 'bbp_reply_content' ),
+			field  = this.getElement( 'bbp_reply_content' ),
+			author = this.getElement( 'bbp_anonymous_author' );
+
+		/* A guest with no name yet starts at the name field, above the content */
+		if ( author && ! author.value ) {
+			author.focus( { preventScroll: true } );
+		} else if ( editor && ! editor.isHidden() ) {
+
+			/* Focusing a just-moved editor at once adds an empty paragraph in Firefox */
+			window.setTimeout( function () {
+				editor.focus();
+			}, 100 );
+		} else if ( field ) {
+			field.focus( { preventScroll: true } );
+		}
 	},
 
 	/**
@@ -122,7 +160,7 @@ var addReply = {
 		var t           = this,
 			form        = t.getElement( 'new-post' ),
 			elemRect    = form.getBoundingClientRect(),
-			position    = (window.pageYOffset || document.scrollTop)  - (document.clientTop || 0),
+			position    = window.pageYOffset - (document.clientTop || 0),
 			destination = ( position + elemRect.top ),
 			negative    = ( destination < position ),
 			adminbar    = t.getElement( 'wpadminbar'),
