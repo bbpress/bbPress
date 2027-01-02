@@ -85,6 +85,22 @@ defined( 'ABSPATH' ) || exit;
 		/** This action is documented in src/templates/default/bbpress/loop-search-topic.php. */
 		do_action( 'bbp_theme_before_topic_title' ); ?>
 
+		<?php if ( bbp_is_topic_sticky() ) : ?>
+
+			<span class="bbp-topic-sticky"><?php echo bbp_is_topic_super_sticky() ? esc_html_x( 'Super Sticky', 'Topic type', 'bbpress' ) : esc_html_x( 'Sticky', 'Topic type', 'bbpress' ); ?></span>
+
+		<?php endif; ?>
+
+		<?php if ( bbp_is_topic_closed() ) : ?>
+
+			<span class="bbp-topic-closed"><?php echo esc_html_x( 'Closed', 'Topic status', 'bbpress' ); ?></span>
+
+		<?php elseif ( bbp_is_topic_published() ) : ?>
+
+			<span class="bbp-topic-open screen-reader-text"><?php echo esc_html_x( 'Open', 'Topic status', 'bbpress' ); ?></span>
+
+		<?php endif; ?>
+
 		<a class="bbp-topic-permalink" href="<?php bbp_topic_permalink(); ?>"><?php bbp_topic_title(); ?></a>
 
 		<?php

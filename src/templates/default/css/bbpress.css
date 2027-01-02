@@ -110,7 +110,65 @@ body.reply-edit .reply {
 
 #bbpress-forums ul.status-closed,
 #bbpress-forums ul.status-closed a {
-	color: #ccc;
+	color: #6b6b6b;
+}
+
+/* Let topic titles wrap beside their status icons. */
+#bbpress-forums .status-closed .bbp-topic-permalink,
+#bbpress-forums .sticky .bbp-topic-permalink,
+#bbpress-forums .super-sticky .bbp-topic-permalink {
+	display: inline;
+}
+
+/* Show the translated labels when CSS masks are unavailable. */
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+
+	/* Keep the label available to screen readers when themes hide the icon. */
+	#bbpress-forums .bbp-topic-closed,
+	#bbpress-forums .bbp-topic-sticky {
+		display: inline-flex;
+		overflow: hidden;
+		line-height: 0;
+		text-indent: -100em;
+		white-space: nowrap;
+		vertical-align: middle;
+	}
+
+	#bbpress-forums .bbp-topic-closed::before,
+	#bbpress-forums .bbp-topic-sticky::before {
+		content: "";
+		width: 20px;
+		height: 20px;
+		line-height: 1;
+		text-indent: 0;
+		background-color: currentcolor;
+		-webkit-mask-repeat: no-repeat;
+		mask-repeat: no-repeat;
+		-webkit-mask-position: center;
+		mask-position: center;
+		-webkit-mask-size: contain;
+		mask-size: contain;
+	}
+
+	/* Theme stylesheet copies need the icons directory or updated mask URLs. */
+	#bbpress-forums .bbp-topic-closed::before {
+		-webkit-mask-image: url(../icons/lock.svg);
+		mask-image: url(../icons/lock.svg);
+	}
+
+	#bbpress-forums .bbp-topic-sticky::before {
+		-webkit-mask-image: url(../icons/pin.svg);
+		mask-image: url(../icons/pin.svg);
+	}
+
+	@media (forced-colors: active) {
+
+		#bbpress-forums .bbp-topic-closed::before,
+		#bbpress-forums .bbp-topic-sticky::before {
+			background-color: canvastext;
+			forced-color-adjust: none;
+		}
+	}
 }
 
 #bbpress-forums ul.bbp-threaded-replies {

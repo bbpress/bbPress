@@ -328,6 +328,8 @@ Development for the next bbPress release is in progress. See the active
   when splitting a topic or moving a reply.
 - Corrected the pagination text when a topic page shows one post or reply.
 - Moved keyboard focus to error notices after failed form submissions.
+- Improved closed topic contrast and added lock and sticky pin icons styled
+  through CSS, with accessible topic status and type text.
 
 ## 2.6.26 - 2026-12-30
 
