@@ -19,6 +19,7 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 	protected $old_server;
 	protected $old_errors;
 	protected $network_user_managers = array();
+	protected $intercepted_user_ids  = array();
 
 	public function setUp(): void {
 		parent::setUp();
@@ -210,6 +211,61 @@ class BBP_Tests_Extend_BuddyPress_Members extends BBP_UnitTestCase {
 				}
 			}
 		}
+	}
+
+	/**
+	 * User URL argument capture must preserve BuddyPress interception.
+	 */
+	public function test_user_url_interception_preserves_resolved_buddypress_users() {
+		$user      = $this->factory->user->create_and_get();
+		$displayed = bbpress()->displayed_user;
+		$query     = bbpress()->user_query;
+		$members   = bbpress()->extend->buddypress->members;
+		$getters   = array(
+			'bbp_get_user_profile_url'         => 'get_user_profile_url',
+			'bbp_get_user_topics_created_url'  => 'get_topics_created_url',
+			'bbp_get_user_replies_created_url' => 'get_replies_created_url',
+			'bbp_get_user_engagements_url'     => 'get_engagements_permalink',
+			'bbp_get_user_mentions_url'        => 'get_mentions_permalink',
+			'bbp_get_favorites_permalink'      => 'get_favorites_permalink',
+			'bbp_get_subscriptions_permalink'  => 'get_subscriptions_permalink',
+		);
+
+		bbpress()->displayed_user = $user;
+		bbpress()->user_query     = new BBP_User_Query();
+
+		try {
+			foreach ( array( '/%postname%/', '' ) as $structure ) {
+				$this->set_permalink_structure( $structure );
+
+				foreach ( $getters as $getter => $method ) {
+					$hook                       = str_replace( 'bbp_', 'bbp_pre_', $getter );
+					$expected                   = $members->$method( $user->ID );
+					$this->intercepted_user_ids = array();
+					add_filter( $hook, array( $this, 'record_intercepted_user_id' ), 9 );
+
+					try {
+						$this->assertNotEmpty( $expected, $getter );
+						$this->assertSame( $expected, $getter(), $getter );
+						$this->assertSame( $expected, $getter( 0 ), $getter );
+						$this->assertSame( $expected, $getter( null ), $getter );
+						$this->assertSame( $expected, $getter( (string) $user->ID ), $getter );
+						$this->assertSame( array_fill( 0, 4, $user->ID ), $this->intercepted_user_ids, $getter );
+					} finally {
+						remove_filter( $hook, array( $this, 'record_intercepted_user_id' ), 9 );
+					}
+				}
+			}
+		} finally {
+			bbpress()->displayed_user = $displayed;
+			bbpress()->user_query     = $query;
+		}
+	}
+
+	/** Record the resolved user without replacing BuddyPress's URL callback. */
+	public function record_intercepted_user_id( $user_id ) {
+		$this->intercepted_user_ids[] = $user_id;
+		return $user_id;
 	}
 
 	/**

@@ -1178,6 +1178,9 @@ function bbp_user_profile_url( $user_id = 0, $user_nicename = '' ) {
  */
 function bbp_get_user_profile_url( $user_id = 0, $user_nicename = '' ) {
 
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	// Use displayed user ID if there is one, and one isn't requested
 	$user_id = bbp_get_user_id( $user_id );
 	if ( empty( $user_id ) ) {
@@ -1185,7 +1188,7 @@ function bbp_get_user_profile_url( $user_id = 0, $user_nicename = '' ) {
 	}
 
 	// Bail if intercepted
-	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$args[0]   = $user_id;
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_profile_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
@@ -1310,13 +1313,21 @@ function bbp_user_profile_edit_url( $user_id = 0, $user_nicename = '' ) {
  */
 function bbp_get_user_profile_edit_url( $user_id = 0, $user_nicename = '' ) {
 
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	$user_id = bbp_get_user_id( $user_id );
 	if ( empty( $user_id ) ) {
 		return false;
 	}
 
+	// Preserve the omitted argument list for the profile edit hook
+	if ( ! empty( $args ) ) {
+		$args[0] = $user_id;
+	}
+
 	// Bail if intercepted
-	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_profile_edit_url', func_get_args() );
+	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_profile_edit_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
 	}
@@ -1765,6 +1776,9 @@ function bbp_favorites_permalink( $user_id = 0 ) {
  */
 function bbp_get_favorites_permalink( $user_id = 0 ) {
 
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	// Use displayed user ID if there is one, and one isn't requested
 	$user_id = bbp_get_user_id( $user_id );
 	if ( empty( $user_id ) ) {
@@ -1772,7 +1786,7 @@ function bbp_get_favorites_permalink( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$args[0]   = $user_id;
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_favorites_permalink', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
@@ -1988,6 +2002,9 @@ function bbp_subscriptions_permalink( $user_id = 0 ) {
  */
 function bbp_get_subscriptions_permalink( $user_id = 0 ) {
 
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	// Use displayed user ID if there is one, and one isn't requested
 	$user_id = bbp_get_user_id( $user_id );
 	if ( empty( $user_id ) ) {
@@ -1995,7 +2012,7 @@ function bbp_get_subscriptions_permalink( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$args[0]   = $user_id;
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_subscriptions_permalink', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
@@ -3317,6 +3334,9 @@ function bbp_user_topics_created_url( $user_id = 0 ) {
  */
 function bbp_get_user_topics_created_url( $user_id = 0 ) {
 
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	// Use displayed user ID if there is one, and one isn't requested
 	$user_id = bbp_get_user_id( $user_id );
 	if ( empty( $user_id ) ) {
@@ -3324,7 +3344,7 @@ function bbp_get_user_topics_created_url( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$args[0]   = $user_id;
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_topics_created_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
@@ -3386,6 +3406,9 @@ function bbp_user_replies_created_url( $user_id = 0 ) {
  */
 function bbp_get_user_replies_created_url( $user_id = 0 ) {
 
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	// Use displayed user ID if there is one, and one isn't requested
 	$user_id = bbp_get_user_id( $user_id );
 	if ( empty( $user_id ) ) {
@@ -3393,7 +3416,7 @@ function bbp_get_user_replies_created_url( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$args[0]   = $user_id;
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_replies_created_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
@@ -3455,6 +3478,9 @@ function bbp_user_engagements_url( $user_id = 0 ) {
  */
 function bbp_get_user_engagements_url( $user_id = 0 ) {
 
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	// Use displayed user ID if there is one, and one isn't requested
 	$user_id = bbp_get_user_id( $user_id );
 	if ( empty( $user_id ) ) {
@@ -3462,7 +3488,7 @@ function bbp_get_user_engagements_url( $user_id = 0 ) {
 	}
 
 	// Bail if intercepted
-	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$args[0]   = $user_id;
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_engagements_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
@@ -3511,12 +3537,16 @@ function bbp_get_user_engagements_url( $user_id = 0 ) {
  * @return string|false
  */
 function bbp_get_user_mentions_url( $user_id = 0 ) {
+
+	// Capture supplied arguments before resolving the user ID
+	$args = func_get_args();
+
 	$user_id = bbp_get_user_id( $user_id );
 	if ( ! $user_id ) {
 		return false;
 	}
 
-	$args      = func_num_args() ? func_get_args() : array( $user_id );
+	$args[0]   = $user_id;
 	$intercept = bbp_maybe_intercept( 'bbp_pre_get_user_mentions_url', $args );
 	if ( bbp_is_intercepted( $intercept ) ) {
 		return bbp_validate_url( $intercept );
