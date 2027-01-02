@@ -26,6 +26,7 @@ Development for the next bbPress release is in progress. See the active
 
 ### Security
 
+- Improved user identity checks in forum access helpers.
 - Improved access checks for forum activity metadata.
 
 ## 2.6.26 - 2026-12-30

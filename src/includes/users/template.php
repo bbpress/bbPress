@@ -2252,7 +2252,7 @@ function bbp_user_can_view_forum( $args = array() ) {
 	);
 
 	// Validate parsed values
-	$user_id  = bbp_get_user_id( $r['user_id'], false, false );
+	$user_id  = bbp_get_user_id( $r['user_id'], false, false, false );
 	$forum_id = bbp_get_forum_id( $r['forum_id'] );
 	$retval   = false;
 

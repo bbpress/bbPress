@@ -217,7 +217,7 @@ class BBP_Forums_Group_Extension extends BP_Group_Extension {
 	 *                   normal bbPress permissions apply.
 	 */
 	public function user_can_view_group_forum( $user_id = 0, $forum_id = 0 ) {
-		$user_id   = bbp_get_user_id( $user_id, false, false );
+		$user_id   = bbp_get_user_id( $user_id, false, false, false );
 		$forum_id  = bbp_get_forum_id( $forum_id );
 		$group_ids = bbp_get_forum_group_ids( $forum_id );
 

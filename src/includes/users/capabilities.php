@@ -896,7 +896,7 @@ function bbp_is_user_inactive( $user_id = 0 ) {
  * @return bool True if keymaster, false if not
  */
 function bbp_is_user_keymaster( $user_id = 0 ) {
-	$_user_id = bbp_get_user_id( $user_id, false, true );
+	$_user_id = bbp_get_user_id( $user_id, false, true, false );
 	$retval   = user_can( $_user_id, 'keep_gate' );
 
 	// Filter & return
