@@ -16,7 +16,15 @@ jQuery( document ).ready( function ( $ ) {
 
 		$.post( bbpEngagementJS.bbp_ajaxurl, $data, function ( response ) {
 			if ( response.success ) {
-				$( update_selector ).html( response.content );
+				var $target  = $( update_selector ),
+					hadFocus = $target.find( document.activeElement ).length > 0;
+
+				$target.html( response.content );
+
+				// Replacing the link drops keyboard focus, so give it to the new link
+				if ( hadFocus ) {
+					$target.find( 'a' ).trigger( 'focus' );
+				}
 			} else {
 				if ( !response.content ) {
 					response.content = bbpEngagementJS.generic_ajax_error;
