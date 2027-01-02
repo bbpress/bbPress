@@ -34,6 +34,13 @@ if ( ! class_exists( 'BBP_Default' ) ) :
  */
 class BBP_Default extends BBP_Theme_Compat {
 
+	/**
+	 * Whether the filtered notice script is available to enqueue.
+	 *
+	 * @var bool
+	 */
+	private $notices_script_registered = false;
+
 	/** Functions *************************************************************/
 
 	/**
@@ -74,11 +81,12 @@ class BBP_Default extends BBP_Theme_Compat {
 
 		/** Scripts ***********************************************************/
 
-		add_action( 'bbp_enqueue_scripts',         array( $this, 'enqueue_styles'        ) ); // Enqueue theme CSS
-		add_action( 'bbp_enqueue_scripts',         array( $this, 'enqueue_scripts'       ) ); // Enqueue theme JS
-		add_action( 'bbp_enqueue_scripts',         array( $this, 'localize_topic_script' ) ); // Enqueue theme script localization
-		add_action( 'bbp_ajax_favorite',           array( $this, 'ajax_favorite'         ) ); // Handles the topic ajax favorite/unfavorite
-		add_action( 'bbp_ajax_subscription',       array( $this, 'ajax_subscription'     ) ); // Handles the topic ajax subscribe/unsubscribe
+		add_action( 'bbp_enqueue_scripts',         array( $this, 'enqueue_styles'         )     ); // Enqueue theme CSS
+		add_action( 'bbp_enqueue_scripts',         array( $this, 'enqueue_scripts'        )     ); // Enqueue theme JS
+		add_action( 'bbp_enqueue_scripts',         array( $this, 'localize_topic_script'  )     ); // Enqueue theme script localization
+		add_action( 'bbp_template_notices',        array( $this, 'enqueue_notices_script' ), 21 ); // Enqueue the registered notice script
+		add_action( 'bbp_ajax_favorite',           array( $this, 'ajax_favorite'          )     ); // Handles the topic ajax favorite/unfavorite
+		add_action( 'bbp_ajax_subscription',       array( $this, 'ajax_subscription'      )     ); // Handles the topic ajax subscribe/unsubscribe
 
 		/** Template Wrappers *************************************************/
 
@@ -181,18 +189,25 @@ class BBP_Default extends BBP_Theme_Compat {
 	}
 
 	/**
-	 * Enqueue the required JavaScript files
+	 * Register notice assets and enqueue the required JavaScript files
 	 *
 	 * @since 2.1.0 bbPress (r3734)
 	 * @since 2.7.0 bbPress (r8370) Support topic-tag subscription links.
 	 * @since 2.7.0 bbPress (r8762) Add subscription profile controls.
 	 * @since 2.7.0 bbPress (r8763) Add profile search controls.
+	 * @since 2.7.0 bbPress (r8860) Register notices before errors are available.
 	 * @return void
 	 */
 	public function enqueue_scripts() {
 
-		// Setup scripts array
-		$scripts = array();
+		// Register notices even when errors have not been added yet
+		$this->notices_script_registered = false;
+		$scripts                        = array(
+			'bbpress-notices' => array(
+				'file'         => 'js/notices.js',
+				'dependencies' => array()
+			)
+		);
 
 		// Editor scripts
 		// @see https://bbpress.trac.wordpress.org/ticket/2930
@@ -264,7 +279,7 @@ class BBP_Default extends BBP_Theme_Compat {
 			return;
 		}
 
-		// Enqueue the scripts
+		// Register notices and enqueue the other scripts
 		foreach ( $scripts as $handle => $attributes ) {
 			if ( ! is_array( $attributes ) && ! ( $attributes instanceof ArrayAccess ) ) {
 				continue;
@@ -273,7 +288,26 @@ class BBP_Default extends BBP_Theme_Compat {
 			$handle       = bbp_parse_string( $handle );
 			$file         = bbp_parse_string( $attributes['file'] ?? '' );
 			$dependencies = $attributes['dependencies'] ?? array();
-			bbp_enqueue_script( $handle, $file, $dependencies, $this->version, true );
+
+			if ( 'bbpress-notices' === $handle ) {
+				$this->notices_script_registered = (bool) bbp_register_script( $handle, $file, $dependencies, $this->version, true );
+			} else {
+				bbp_enqueue_script( $handle, $file, $dependencies, $this->version, true );
+			}
+		}
+
+		$this->enqueue_notices_script();
+	}
+
+	/**
+	 * Enqueue the registered notice script when errors are available.
+	 *
+	 * @since 2.7.0 bbPress (r8860)
+	 * @return void
+	 */
+	public function enqueue_notices_script() {
+		if ( $this->notices_script_registered && bbp_has_errors() && wp_script_is( 'bbpress-notices', 'registered' ) ) {
+			wp_enqueue_script( 'bbpress-notices' );
 		}
 	}
 

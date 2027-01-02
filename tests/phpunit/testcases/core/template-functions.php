@@ -689,6 +689,69 @@ class BBP_Tests_Core_Template_Functions extends BBP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::bbp_register_script
+	 */
+	public function test_register_script_keeps_the_located_asset_out_of_the_queue_until_enqueued_by_handle() {
+		$callback = $this->register_fixture_template_stack();
+		$handle   = 'bbp-test-register-only';
+		$suffix   = bbp_doing_script_debug() ? '/assets/probe.js' : '/assets/probe.min.js';
+
+		try {
+			$url        = bbp_register_script( $handle, 'assets/probe.js', array( '', 'jquery' ), '1.2.3', true );
+			$registered = wp_scripts()->registered[ $handle ];
+
+			$this->assertStringEndsWith( $suffix, $url );
+			$this->assertFalse( wp_script_is( $handle, 'enqueued' ) );
+			$this->assertSame( array( 'jquery' ), $registered->deps );
+			$this->assertSame( '1.2.3', $registered->ver );
+			$this->assertSame( 1, $registered->extra['group'] );
+
+			wp_enqueue_script( $handle );
+
+			$this->assertTrue( wp_script_is( $handle, 'enqueued' ) );
+			$this->assertSame( $registered, wp_scripts()->registered[ $handle ] );
+		} finally {
+			wp_dequeue_script( $handle );
+			wp_deregister_script( $handle );
+			bbp_deregister_template_stack( $callback, -100 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_register_script
+	 * @covers ::bbp_enqueue_script
+	 */
+	public function test_register_script_preserves_existing_registrations_and_enqueue_wrapper_behavior() {
+		$callback = $this->register_fixture_template_stack();
+		$handle   = 'bbp-test-existing-registration';
+		wp_register_script( $handle, 'https://example.org/existing.js', array(), 'existing', false );
+		$registered = wp_scripts()->registered[ $handle ];
+
+		try {
+			$this->assertIsString( bbp_register_script( $handle, 'assets/probe.js', array( 'jquery' ), 'new', true ) );
+			$this->assertSame( $registered, wp_scripts()->registered[ $handle ] );
+			$this->assertFalse( wp_script_is( $handle, 'enqueued' ) );
+			$this->assertIsString( bbp_enqueue_script( $handle, 'assets/probe.js' ) );
+			$this->assertTrue( wp_script_is( $handle, 'enqueued' ) );
+			$this->assertSame( $registered, wp_scripts()->registered[ $handle ] );
+		} finally {
+			wp_dequeue_script( $handle );
+			wp_deregister_script( $handle );
+			bbp_deregister_template_stack( $callback, -100 );
+		}
+	}
+
+	/**
+	 * @covers ::bbp_register_script
+	 */
+	public function test_register_script_rejects_empty_handles_and_missing_files() {
+		$this->assertFalse( bbp_register_script( '', 'assets/probe.js' ) );
+		$this->assertFalse( bbp_register_script( 'bbp-missing-registration', 'missing.js' ) );
+		$this->assertFalse( wp_script_is( 'bbp-missing-registration', 'registered' ) );
+		$this->assertFalse( wp_script_is( 'bbp-missing-registration', 'enqueued' ) );
+	}
+
+	/**
 	 * @covers ::bbp_register_template_stack
 	 * @covers ::bbp_deregister_template_stack
 	 */

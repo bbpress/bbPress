@@ -419,6 +419,30 @@ function bbp_enqueue_style( $handle = '', $file = '', $deps = array(), $ver = fa
  * @return string|false The script URL if located, false otherwise.
  */
 function bbp_enqueue_script( $handle = '', $file = '', $deps = array(), $ver = false, $in_footer = false ) {
+	$located = bbp_register_script( $handle, $file, $deps, $ver, $in_footer );
+
+	if ( ! empty( $located ) ) {
+		wp_enqueue_script( $handle );
+	}
+
+	return $located;
+}
+
+/**
+ * Register a script from the highest priority location in the template stack.
+ *
+ * Does not overwrite an existing registration or enqueue the script.
+ *
+ * @since 2.7.0 bbPress (r8860)
+ *
+ * @param string       $handle    Name of the script.
+ * @param string|false $file      Relative path to the script, or false when unavailable.
+ * @param mixed        $deps      Registered script handles this script depends on.
+ * @param string|bool  $ver       Optional. Script version. Defaults to the asset version.
+ * @param bool         $in_footer Optional. Whether to print the script in the footer.
+ * @return string|false The script URL if located, false otherwise.
+ */
+function bbp_register_script( $handle = '', $file = '', $deps = array(), $ver = false, $in_footer = false ) {
 	if ( '' === $handle ) {
 		return false;
 	}
@@ -426,7 +450,7 @@ function bbp_enqueue_script( $handle = '', $file = '', $deps = array(), $ver = f
 	// Attempt to locate an enqueueable
 	$located = bbp_locate_enqueueable( $file );
 
-	// Enqueue if located
+	// Register if located
 	if ( ! empty( $located ) ) {
 
 		// Make sure there is always a version
@@ -443,9 +467,6 @@ function bbp_enqueue_script( $handle = '', $file = '', $deps = array(), $ver = f
 
 		// Register the script
 		wp_register_script( $handle, $located, $deps, $ver, $in_footer );
-
-		// Enqueue the script
-		wp_enqueue_script( $handle );
 	}
 
 	return $located;
