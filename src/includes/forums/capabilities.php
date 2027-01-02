@@ -334,7 +334,7 @@ function bbp_map_forum_meta_caps( $caps = array(), $cap = '', $user_id = 0, $arg
  * @return bool Return true if user is moderator of forum.
  */
 function bbp_is_user_forum_moderator( $user_id = 0, $forum_id = 0 ) {
-	$user_id  = bbp_get_user_id( $user_id, false, empty( $user_id ) );
+	$user_id  = bbp_get_user_id( $user_id, false, empty( $user_id ), false );
 	$forum_id = bbp_get_forum_id( $forum_id );
 	$retval   = user_can( $user_id, 'moderate', $forum_id );
 
@@ -369,7 +369,7 @@ function bbp_is_user_forum_moderator( $user_id = 0, $forum_id = 0 ) {
  * @return array<array-key, int|string>
  */
 function bbp_allow_forums_of_user( $forum_ids = array(), $user_id = 0 ) {
-	$user_id = bbp_get_user_id( $user_id, false, empty( $user_id ) );
+	$user_id = bbp_get_user_id( $user_id, false, empty( $user_id ), false );
 
 	// Store the original forum IDs
 	$original_forum_ids = $forum_ids;

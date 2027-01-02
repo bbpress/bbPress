@@ -4110,7 +4110,7 @@ function bbp_user_can_view_forum( $args = array() ) {
 	// Validate parsed values
 	$user_id         = bbp_parse_int( $r['user_id'] );
 	$forum_id        = bbp_parse_int( $r['forum_id'] );
-	$user_id         = bbp_get_user_id( $user_id, false, false );
+	$user_id         = bbp_get_user_id( $user_id, false, false, false );
 	$forum_id        = bbp_get_forum_id( $forum_id );
 	$check_ancestors = (bool) $r['check_ancestors'];
 	$retval          = false;
