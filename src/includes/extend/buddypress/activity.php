@@ -829,7 +829,7 @@ class BBP_BuddyPress_Activity {
 	 * @param int                  $topic_id        Topic ID.
 	 * @param int                  $forum_id        Forum ID.
 	 * @param array<string, mixed> $anonymous_data  Anonymous poster data, if applicable.
-	 * @param int                  $topic_author_id Topic author ID.
+	 * @param int                  $topic_author_id Topic author ID. Zero does not record activity.
 	 * @return void
 	 */
 	public function topic_create( $topic_id = 0, $forum_id = 0, $anonymous_data = array(), $topic_author_id = 0 ) {
@@ -845,7 +845,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Validate activity data
-		$user_id  = bbp_get_user_id( $topic_author_id );
+		$user_id  = bbp_get_user_id( $topic_author_id, false, false, false );
 		$topic_id = bbp_get_topic_id( $topic_id );
 		$forum_id = bbp_get_forum_id( $forum_id );
 
@@ -856,7 +856,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Bail if user is not active
-		if ( bbp_is_user_inactive( $user_id ) ) {
+		if ( empty( $user_id ) || bbp_is_user_inactive( $user_id ) ) {
 			return;
 		}
 
@@ -998,7 +998,7 @@ class BBP_BuddyPress_Activity {
 	 * @param int                  $topic_id        Topic ID.
 	 * @param int                  $forum_id        Forum ID.
 	 * @param array<string, mixed> $anonymous_data  Anonymous poster data, if applicable.
-	 * @param int                  $reply_author_id Reply author ID.
+	 * @param int                  $reply_author_id Reply author ID. Zero does not record activity.
 	 * @return void
 	 */
 	public function reply_create( $reply_id = 0, $topic_id = 0, $forum_id = 0, $anonymous_data = array(), $reply_author_id = 0 ) {
@@ -1014,7 +1014,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Validate activity data
-		$user_id  = bbp_get_user_id( $reply_author_id );
+		$user_id  = bbp_get_user_id( $reply_author_id, false, false, false );
 		$reply_id = bbp_get_reply_id( $reply_id );
 		$topic_id = bbp_get_topic_id( $topic_id );
 		$forum_id = bbp_get_forum_id( $forum_id );
@@ -1026,7 +1026,7 @@ class BBP_BuddyPress_Activity {
 		}
 
 		// Bail if user is not active
-		if ( bbp_is_user_inactive( $user_id ) ) {
+		if ( empty( $user_id ) || bbp_is_user_inactive( $user_id ) ) {
 			return;
 		}
 

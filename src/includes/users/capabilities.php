@@ -1015,7 +1015,7 @@ function bbp_profile_update_auto_role_exclusion( $user_id = 0 ) {
  * @since 2.6.17 bbPress (r7513)
  * @since 2.6.19 bbPress (r7685) Allow site administrators to assign staff roles.
  *
- * @param int $user_id User being edited. Defaults to the displayed user.
+ * @param int $user_id User being edited. Defaults to the user in the loop.
  * @return array<string, array{name:string, capabilities:array<string, bool>}> Filtered array of editable forum roles.
  */
 function bbp_get_user_editable_forum_roles( $user_id = 0 ) {
@@ -1036,7 +1036,7 @@ function bbp_get_user_editable_forum_roles( $user_id = 0 ) {
 	 * @since 2.6.16 bbPress (r7513)
 	 *
 	 * @param array<string, array{name:string, capabilities:array<string, bool>}> $roles Filtered array of editable forum roles.
-	 * @param int $user_id User being edited. Defaults to the displayed user.
+	 * @param int $user_id User being edited. Defaults to the user in the loop.
 	 * @param int $current_user_id Current user id.
 	 */
 	return (array) apply_filters( 'bbp_get_user_editable_forum_roles', $roles, $user_id, bbp_get_current_user_id() );
@@ -1050,7 +1050,7 @@ function bbp_get_user_editable_forum_roles( $user_id = 0 ) {
  *
  * @param string $field   Profile field group: profile, email, password,
  *                        site_role, or forum_role.
- * @param int    $user_id User being edited. Defaults to the displayed user.
+ * @param int    $user_id User being edited. Defaults to the user in the loop.
  * @return bool Whether the field may be edited.
  */
 function bbp_current_user_can_edit_user_field( $field = 'profile', $user_id = 0 ) {
@@ -1101,7 +1101,7 @@ function bbp_current_user_can_edit_user_field( $field = 'profile', $user_id = 0 
 	 *
 	 * @param bool $retval Whether the field may be edited.
 	 * @param string $field Profile field group: profile, email, password, site_role, or forum_role.
-	 * @param int $user_id User being edited. Defaults to the displayed user.
+	 * @param int $user_id User being edited. Defaults to the user in the loop.
 	 * @param int $current_user_id Current user id.
 	 */
 	return (bool) apply_filters( 'bbp_current_user_can_edit_user_field', $retval, $field, $user_id, $current_user_id );
@@ -1566,7 +1566,7 @@ function bbp_is_user_deleted( $user_id = 0 ) {
 function bbp_is_user_active( $user_id = 0 ) {
 
 	// No user to check
-	$user_id = bbp_get_user_id( $user_id, false, true );
+	$user_id = bbp_get_user_id( $user_id, false, true, false );
 	if ( empty( $user_id ) ) {
 		return false;
 	}

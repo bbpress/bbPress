@@ -372,11 +372,11 @@ function bbp_user_can_read_mention( $post_id = 0, $user_id = 0 ) {
  *
  * @since 2.7.0 bbPress (r8264)
  *
- * @param int $user_id Recipient ID.
+ * @param int $user_id Recipient ID. Defaults to the current user.
  * @return bool Whether mention email is enabled.
  */
 function bbp_is_user_mention_email_enabled( $user_id = 0 ) {
-	$user_id = bbp_get_user_id( $user_id, false, true );
+	$user_id = bbp_get_user_id( $user_id, false, true, false );
 	$setting = bbp_get_user_notification_preference( $user_id, 'mentions' );
 	$enabled = bbp_is_user_notification_enabled( $user_id, 'mentions' );
 

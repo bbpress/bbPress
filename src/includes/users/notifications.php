@@ -51,12 +51,12 @@ function bbp_get_notification_types() {
  *
  * @since 2.7.0 bbPress (r8363)
  *
- * @param int|string $user_id User ID.
+ * @param int|string $user_id User ID. Defaults to the current user.
  * @param string $type    Registered notification type.
  * @return bool|null Explicit preference, or null when unset.
  */
 function bbp_get_user_notification_preference( $user_id = 0, $type = '' ) {
-	$user_id = bbp_get_user_id( $user_id, false, true );
+	$user_id = bbp_get_user_id( $user_id, false, true, false );
 	$types   = bbp_get_notification_types();
 
 	if ( empty( $user_id ) || ! is_string( $type ) || ! isset( $types[ $type ] ) ) {
@@ -75,12 +75,12 @@ function bbp_get_user_notification_preference( $user_id = 0, $type = '' ) {
  *
  * @since 2.7.0 bbPress (r8376)
  *
- * @param int|string $user_id User ID.
+ * @param int|string $user_id User ID. Defaults to the current user.
  * @param string $type    Registered notification type.
  * @return bool Whether the default sends email.
  */
 function bbp_get_user_notification_default( $user_id = 0, $type = '' ) {
-	$user_id = bbp_get_user_id( $user_id, false, true );
+	$user_id = bbp_get_user_id( $user_id, false, true, false );
 	$types   = bbp_get_notification_types();
 
 	if ( empty( $user_id ) || ! is_string( $type ) || ! isset( $types[ $type ] ) ) {
@@ -111,12 +111,12 @@ function bbp_get_user_notification_default( $user_id = 0, $type = '' ) {
  *
  * @since 2.7.0 bbPress (r8363)
  *
- * @param int|string $user_id User ID.
+ * @param int|string $user_id User ID. Defaults to the current user.
  * @param string $type    Registered notification type.
  * @return bool Whether the notification is enabled.
  */
 function bbp_is_user_notification_enabled( $user_id = 0, $type = '' ) {
-	$user_id = bbp_get_user_id( $user_id, false, true );
+	$user_id = bbp_get_user_id( $user_id, false, true, false );
 	$types   = bbp_get_notification_types();
 
 	if ( empty( $user_id ) || ! is_string( $type ) || ! isset( $types[ $type ] ) ) {
@@ -141,7 +141,7 @@ function bbp_is_user_notification_enabled( $user_id = 0, $type = '' ) {
 	 * @since 2.7.0 bbPress (r8363)
 	 *
 	 * @param bool $enabled Whether the notification is enabled.
-	 * @param int|string $user_id User ID.
+	 * @param int|string $user_id User ID. Defaults to the current user.
 	 * @param string $type Registered notification type.
 	 * @param bool|null $preference Explicit notification preference, or null when inherited.
 	 */
@@ -156,12 +156,12 @@ function bbp_is_user_notification_enabled( $user_id = 0, $type = '' ) {
  *
  * @since 2.7.0 bbPress (r8363)
  *
- * @param int|string $user_id User ID.
+ * @param int|string $user_id User ID. Defaults to the current user.
  * @param array<array-key, mixed> $changes Preferences keyed by notification type.
  * @return bool Whether the preferences were accepted.
  */
 function bbp_update_user_notification_preferences( $user_id = 0, $changes = array() ) {
-	$user_id = bbp_get_user_id( $user_id, false, true );
+	$user_id = bbp_get_user_id( $user_id, false, true, false );
 	if ( empty( $user_id ) || ! is_array( $changes ) ) {
 		return false;
 	}

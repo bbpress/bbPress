@@ -202,6 +202,11 @@ Development for the next bbPress release is in progress. See the active
 
 ### Fixed
 
+- Kept post counts and posting times tied to their stored authors.
+- Required an explicit user ID when bumping user post counts.
+- Kept revision authors and current-user activity checks independent of user loops.
+- Required a registered author when recording BuddyPress forum activity.
+- Kept notification preference defaults tied to the current user.
 - Kept the displayed profile ID consistent while looping through other users.
 - Corrected how template functions identify the current user in user lists.
 - Fixed missing emails for subscribers to topic tags and other terms when a
